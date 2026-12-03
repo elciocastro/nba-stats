@@ -171,11 +171,12 @@ def test_zonas_de_arremesso_formato_real(conn):
     assert (rows["canto3"]["fgm"], rows["canto3"]["fga"]) == (38, 90)
     assert rows["frente3"]["kind"] == "team_opp" and rows["frente3"]["entity_id"] == 1610612737
 
-    from nbastats.ingest import sync_shot_zones
-    assert sync_shot_zones(conn, src, 2026)["stats"] == 5
-    assert sync_shot_zones(conn, src, 2026)["stats"] == 5
-    assert conn.execute("SELECT COUNT(*) FROM shot_zones").fetchone()[0] == 5  # idempotente
     from datetime import date
+
+    from nbastats.ingest import sync_shot_zones
+    assert sync_shot_zones(conn, src, 2026, today=date(2026, 11, 19))["stats"] == 5
+    assert sync_shot_zones(conn, src, 2026, today=date(2026, 11, 19))["stats"] == 5
+    assert conn.execute("SELECT COUNT(*) FROM shot_zones").fetchone()[0] == 5  # idempotente
     sync_shot_zones(conn, src, 2026, today=date(2026, 11, 20))
     days = conn.execute("SELECT date, COUNT(*) FROM shot_zones_daily GROUP BY date ORDER BY date").fetchall()
     assert [tuple(d) for d in days][-1] == ("2026-11-20", 5) and len(days) == 2  # uma foto por dia
