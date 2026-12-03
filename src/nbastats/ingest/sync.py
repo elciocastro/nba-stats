@@ -195,6 +195,19 @@ def sync_range(conn, source: DataSource, start_date: str, end_date: str) -> dict
     return _run(conn, source, "range", {"start_date": start_date, "end_date": end_date})
 
 
+def range_start(conn, today: date, days: int) -> str:
+    """Início da carga incremental: ``days`` dias atrás, ou antes se a carga ficou
+    parada (PC desligado). Volta até a véspera do último dia já buscado, porque
+    os jogos desse dia podiam não ter terminado quando a carga rodou."""
+    start = today - timedelta(days=days)
+    last = conn.execute(
+        "SELECT MAX(json_extract(params, '$.end_date')) FROM sync_log WHERE kind = 'range' AND status = 'ok'"
+    ).fetchone()[0]
+    if last:
+        start = min(start, date.fromisoformat(last) - timedelta(days=1))
+    return start.isoformat()
+
+
 def sync_schedule(conn, source: DataSource, dates: list[str]) -> dict[str, int]:
     """Grava os jogos dos dias pedidos, inclusive os que ainda vão acontecer.
 
@@ -285,7 +298,8 @@ def refresh(conn, source: DataSource, injury_source: InjurySource | None,
             min_interval_min: float = 15, force: bool = False,
             today: date | None = None, now: datetime | None = None,
             news_source: NewsSource | None = None) -> dict[str, Any]:
-    """Atualização do dia: estatísticas dos últimos 2 dias, agenda de hoje e
+    """Atualização do dia: estatísticas dos últimos 2 dias (ou desde a
+    última carga, se ela ficou parada), agenda de hoje e
     amanhã e o injury report. Se a última foi há menos de ``min_interval_min``
     minutos, não refaz (a menos que ``force``) e diz quando foi.
     """
@@ -299,7 +313,7 @@ def refresh(conn, source: DataSource, injury_source: InjurySource | None,
     today = today or date.today()
 
     def work() -> dict[str, Any]:
-        stats = sync_range(conn, source, (today - timedelta(days=2)).isoformat(), today.isoformat())
+        stats = sync_range(conn, source, range_start(conn, today, 2), today.isoformat())
         agenda = sync_schedule(conn, source, [today.isoformat(), (today + timedelta(days=1)).isoformat()])
         inj = sync_injuries(conn, injury_source) if injury_source else {"injuries": 0}
         # zonas de arremesso: fotografia da temporada, basta uma vez a cada 12 h
