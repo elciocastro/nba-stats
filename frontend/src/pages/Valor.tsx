@@ -6,7 +6,9 @@ import { api3, ValorComOdd, ValorSemOdd } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { num, pct, Recolhe, useCelular } from "../components";
 
-const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM" };
+const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM",
+  pr: "PR", pa: "PA", ra: "RA", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos",
+  turnover: "Turnovers", dd: "Duplo-duplo", td: "Triplo-duplo" };
 const pp = (x: number) => `${x >= 0 ? "+" : ""}${(100 * x).toFixed(1)} p.p.`;
 const sinal = (x: number) => `${x >= 0 ? "+" : ""}${Math.round(100 * x)}%`;
 const prop = (r: { lado: string; linha: number | null; mercado: string }) =>

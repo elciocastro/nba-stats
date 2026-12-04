@@ -52,3 +52,9 @@ def test_jogo_comecado_ou_encerrado_fica_de_fora():
     assert n(datetime(2026, 11, 7, 19, 30)) == 0
     assert vl.started({"status": "Final"}, datetime(2026, 11, 7))
     assert vl.started({**agenda, "home_team_score": 100}, datetime(2026, 11, 7))
+
+
+def test_odd_digitada_vale_com_media_baixa_e_fora_dos_principais():
+    rep = {"stl": [{"jogadores": [_p(1, 0.60, odd_over=2.0, l10=None), _p(2, 0.90, linha_ref=True)]}]}
+    out = vl.value_bets(rep, None, {"stl": 5}, mercados_sem_odd=("pts",))
+    assert [r["player_id"] for r in out["com_odd"]] == [1] and out["sem_odd"] == []

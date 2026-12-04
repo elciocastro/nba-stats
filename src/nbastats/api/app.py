@@ -352,9 +352,12 @@ def valor(data: str | None = None, conn=Depends(get_conn)):
     """Props com edge: nossa chance acima da chance implícita na odd (metrics/valor.py)."""
     day = _day(data)
     version = last_refresh(conn)
-    reports = {s: day_report(conn, day, s, version, None) for s in dq.HOME_MARKETS}
+    # os principais e os que têm linha digitada no dia (calcular os 18 sempre seria lento)
+    com_linha = [r[0] for r in conn.execute("SELECT DISTINCT market FROM lines WHERE date = ? ORDER BY market", (day,))]
+    mercados = dict.fromkeys([*dq.HOME_MARKETS, *(m for m in com_linha if m in MARKETS)])
+    reports = {s: day_report(conn, day, s, version, None) for s in mercados}
     mins = (bt.load_betaniag().get("destaques") or {}).get("min_media") or dq.MIN_MEDIA
-    out = vl.value_bets(reports, ap.load_bet_config().get("valor"), mins)
+    out = vl.value_bets(reports, ap.load_bet_config().get("valor"), mins, mercados_sem_odd=dq.HOME_MARKETS)
     return {"data": day, **out}
 
 
@@ -448,7 +451,10 @@ class Linha(BaseModel):
 def put_line(body: Linha, conn=Depends(get_conn)):
     if body.mercado not in MARKETS:
         raise HTTPException(400, "mercado inválido")
-    save_line(conn, body.data, body.player_id, body.mercado, body.linha, body.odd_over, body.odd_under)
+    try:
+        save_line(conn, body.data, body.player_id, body.mercado, body.linha, body.odd_over, body.odd_under)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     return {"ok": True}
 
 
@@ -457,6 +463,8 @@ def put_lines(body: list[Linha], conn=Depends(get_conn)):
     for b in body:
         if b.mercado not in MARKETS:
             raise HTTPException(400, f"mercado inválido: {b.mercado}")
+        if any(o is not None and o <= 1 for o in (b.odd_over, b.odd_under)):
+            raise HTTPException(400, "Odd decimal deve ser maior que 1.")
     for b in body:
         save_line(conn, b.data, b.player_id, b.mercado, b.linha, b.odd_over, b.odd_under)
     return {"ok": True, "salvas": len(body)}

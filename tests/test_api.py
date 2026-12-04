@@ -318,3 +318,19 @@ def test_valor(client, monkeypatch):
     monkeypatch.setattr(valor, "now_et", lambda: datetime(2026, 11, 7, 23))
     r = client.get("/api/valor", params={"data": "2026-11-07"}).json()
     assert r["com_odd"] == [] and r["sem_odd"] == []  # o jogo já começou
+
+
+def test_valor_mercado_com_linha_digitada(client, monkeypatch):
+    from datetime import datetime
+
+    from nbastats.metrics import valor
+    monkeypatch.setattr(valor, "now_et", lambda: datetime(2026, 11, 7, 12))
+    q = {"data": "2026-11-07", "mercado": "pr"}
+    pid = client.get("/api/props", params=q).json()["jogadores"][0]["player_id"]
+    linha = {**q, "player_id": pid, "linha": 0.5, "odd_over": 1.5}
+    assert client.put("/api/linhas", json={**linha, "odd_over": 1.0}).status_code == 400
+    assert client.put("/api/linhas/lote", json=[{**linha, "odd_over": 0.5}]).status_code == 400
+    assert client.put("/api/linhas", json=linha).status_code == 200
+    r = client.get("/api/valor", params={"data": "2026-11-07"}).json()
+    assert any(x["mercado"] == "pr" for x in r["com_odd"])
+    assert all(x["mercado"] != "pr" for x in r["sem_odd"])

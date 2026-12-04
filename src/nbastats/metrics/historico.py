@@ -20,6 +20,7 @@ from datetime import date
 from statistics import mean
 from typing import Any
 
+from .linhas import over_pct
 from .matchup import _COLS, MATCHUP_STATS, _derive
 
 SPLITS = {
@@ -103,7 +104,7 @@ def _rate(games: list[dict[str, Any]], stat: str, line: float | None) -> dict[st
     return {
         "jogos": len(vals),
         "over": over,
-        "pct": round(100 * over / len(vals)) if vals and line is not None else None,
+        "pct": over_pct(vals, line),
         "media": round(mean(vals), 1) if vals else None,
     }
 
