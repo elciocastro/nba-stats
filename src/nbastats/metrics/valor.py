@@ -101,24 +101,29 @@ def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
             for p in g["jogadores"]:
                 if p.get("p_over") is None or p.get("lesao") in FORA:
                     continue
-                sides = {"over": (p["p_over"], p.get("odd_over")), "under": (p["p_under"], p.get("odd_under"))}
+                # uma opção por casa (ou só a linha digitada); fica a melhor de cada lado
+                opcoes = p.get("odds_casas") or ([] if p.get("linha_ref") else [p])
                 has_odd = False
-                for lado, (prob, odd) in sides.items():
-                    if p.get("linha_ref") or not odd:
-                        continue
-                    has_odd = True
-                    avaliadas += 1
-                    e = edge(prob, odd)
-                    if e is None or e < edge_min:
-                        continue
-                    mkt = _market_no_vig(p, lado)
-                    com_odd.append({**_base(p, stat), "lado": lado, "chance": prob, "odd": odd,
-                                    "implicita": implied(odd), "edge": e, "ev": expected_value(prob, odd, p.get("p_push")),
-                                    "odd_justa": fair_odd(prob), "chance_mercado": mkt})
+                for lado in ("over", "under"):
+                    melhor = None
+                    for o in opcoes:
+                        odd, prob = o.get(f"odd_{lado}"), o.get(f"p_{lado}")
+                        if not odd or prob is None:
+                            continue
+                        has_odd = True
+                        avaliadas += 1
+                        e = edge(prob, odd)
+                        if e is not None and e >= edge_min and (melhor is None or e > melhor["edge"]):
+                            melhor = {**_base(p, stat), "linha": o["linha"], "linha_ref": False, "casa": o.get("casa"),
+                                      "lado": lado, "chance": prob, "odd": odd, "implicita": implied(odd), "edge": e,
+                                      "ev": expected_value(prob, odd, o.get("p_push")), "p_push": o.get("p_push"),
+                                      "odd_justa": fair_odd(prob), "chance_mercado": _market_no_vig(o, lado)}
+                    if melhor:
+                        com_odd.append(melhor)
                 # média baixa: a casa nem oferece (mas odd digitada é sempre avaliada)
                 if not has_odd and stat in mercados_sem_odd and (p.get("l10") or 0) >= min_media.get(stat, 0):
                     lado = "over" if p["p_over"] >= 0.5 else "under"
-                    prob = sides[lado][0]
+                    prob = p[f"p_{lado}"]
                     sem_odd.append({**_base(p, stat), "lado": lado, "chance": prob,
                                     "odd_justa": fair_odd(prob), "odd_minima": min_odd(prob, edge_min)})
     com_odd.sort(key=lambda r: r["edge"], reverse=True)

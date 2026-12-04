@@ -530,3 +530,5 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .atu.quatro { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .liga3 table.t td, .liga3 table.t th { padding: 5px 5px; }
 .vermais { width: 100%; margin-top: 8px; }
+
+.aviso-valor { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-t); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: .88rem; }

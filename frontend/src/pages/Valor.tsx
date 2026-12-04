@@ -2,7 +2,7 @@
 // A conta fica em metrics/valor.py; aqui só a tela.
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { api3, ValorComOdd, ValorSemOdd } from "../api";
+import { api3, nomeCasa, ValorComOdd, ValorSemOdd } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { num, pct, Recolhe, useCelular } from "../components";
 
@@ -31,6 +31,8 @@ export default function Valor() {
         de 60% perde 4 em cada 10. Quer dizer que o preço está bom para a chance, e só compensa repetida muitas vezes.
       </p>
 
+      <div className="aviso-valor"><b>Em ajuste:</b> nossas projeções estão saindo cerca de 3% abaixo do real, o que faz o <b>under</b> parecer
+        melhor do que é. Não use o edge sozinho para decidir.</div>
       <Recolhe titulo="Como funciona o edge">
         <ul className="small" style={{ margin: "4px 0", paddingLeft: 18, lineHeight: 1.6 }}>
           <li><b>Chance implícita</b> da odd = 1 ÷ odd. Odd 2,00 → 50%; odd 1,80 → 55,6%.</li>
@@ -46,9 +48,8 @@ export default function Valor() {
       <h2>Com odd da casa</h2>
       {!v.com_odd.length ? (
         <p className="muted">
-          {v.avaliadas ? `Nenhuma das ${v.avaliadas} odds digitadas tem edge de ${min} p.p. ou mais.`
-            : "Nenhuma odd digitada para esta data."} As odds entram pela página do jogador (linha da casa) ou por
-          <code> nbastats linha</code>; ainda não há busca automática nas casas.
+          {v.avaliadas ? `Nenhuma das ${v.avaliadas} odds tem edge de ${min} p.p. ou mais.`
+            : "Nenhuma odd recente para esta data."} As odds vêm das casas a cada 15 minutos; você também pode digitar na página do jogador.
         </p>
       ) : <TabelaComOdd linhas={v.com_odd} abrir={abrir} />}
 
@@ -80,19 +81,19 @@ function TabelaComOdd({ linhas, abrir }: { linhas: ValorComOdd[]; abrir: (id: nu
   const cel = useCelular();
   if (cel) return <div className="valor-lista">{linhas.map((r) => (
     <Cartao key={`${r.player_id}-${r.mercado}-${r.lado}`} r={r} abrir={abrir}>
-      <span>odd <b>{num(r.odd, 2)}</b> ({pct(r.implicita)})</span><span>nossa <b>{pct(r.chance)}</b></span>
+      <span>{nomeCasa(r.casa)} <b>{num(r.odd, 2)}</b> ({pct(r.implicita)})</span><span>nossa <b>{pct(r.chance)}</b></span>
       <span className="over">edge <b>{pp(r.edge)}</b></span><span className="over">EV {sinal(r.ev)}</span>
     </Cartao>))}</div>;
   return (
     <div className="tw"><table className="t">
-      <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Odd</th><th>Implícita</th><th>Nossa</th><th>Edge</th><th>EV</th>
+      <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Casa</th><th>Odd</th><th>Implícita</th><th>Nossa</th><th>Edge</th><th>EV</th>
         <th>Odd justa</th><th>Mercado s/ margem</th></tr></thead>
       <tbody>{linhas.map((r) => (
         <tr key={`${r.player_id}-${r.mercado}-${r.lado}`} style={{ cursor: "pointer" }} onClick={() => abrir(r.player_id, r.mercado)}>
           <td style={{ textAlign: "left" }}><b>{r.jogador}</b> <span className="muted small">{r.time} × {r.adversario}</span>
             {r.lesao && <span className="chip hot" style={{ marginLeft: 6 }}>{r.lesao}</span>}</td>
           <td style={{ textAlign: "left" }}>{prop(r)}</td>
-          <td>{num(r.odd, 2)}</td><td>{pct(r.implicita)}</td><td><b>{pct(r.chance)}</b></td>
+          <td>{nomeCasa(r.casa)}</td><td>{num(r.odd, 2)}</td><td>{pct(r.implicita)}</td><td><b>{pct(r.chance)}</b></td>
           <td className="over"><b>{pp(r.edge)}</b></td><td className="over">{sinal(r.ev)}</td>
           <td>{num(r.odd_justa, 2)}</td><td>{pct(r.chance_mercado)}</td>
         </tr>))}</tbody>

@@ -41,7 +41,7 @@ from nbastats.metrics import ranking as rk
 from nbastats.metrics import sistema as si
 from nbastats.metrics import valor as vl
 from nbastats.metrics.comparar import _season_of
-from nbastats.metrics.linhas import prob_over, prob_push, save_line
+from nbastats.metrics.linhas import markets_with_lines, prob_over, prob_push, save_line
 from nbastats.metrics.matchup import dvp_table, load_matchup_rules
 from nbastats.metrics.painel import day_report
 from nbastats.metrics.potencial import load_rules, rank_potenciais
@@ -191,7 +191,7 @@ def _player_row(p: dict[str, Any], stat: str, n: int = 20) -> dict[str, Any]:
         "player_id": p["player_id"], "jogador": p["jogador"], "time": p["time"],
         "adversario": p["adversario"], "game_id": p["game_id"], "grupo": p.get("grupo"),
         "posicao_est": p.get("posicao_est"), "lesao": p.get("lesao"), "lesao_motivo": p.get("lesao_motivo"),
-        "linha": p.get("linha"), "linha_ref": p.get("linha_ref"),
+        "linha": p.get("linha"), "linha_ref": p.get("linha_ref"), "casa": p.get("casa"), "odds_casas": p.get("odds_casas") or [],
         "odd_over": p.get("odd_over"), "odd_under": p.get("odd_under"),
         "proj": p.get("proj"), "diff": p.get("proj_vs_linha"),
         "p_over": p.get("p_over"), "p_under": p.get("p_under"),
@@ -355,7 +355,7 @@ def valor(data: str | None = None, conn=Depends(get_conn)):
     day = _day(data)
     version = last_refresh(conn)
     # os principais e os que têm linha digitada no dia (calcular os 18 sempre seria lento)
-    com_linha = [r[0] for r in conn.execute("SELECT DISTINCT market FROM lines WHERE date = ? ORDER BY market", (day,))]
+    com_linha = markets_with_lines(conn, day)
     mercados = dict.fromkeys([*dq.HOME_MARKETS, *(m for m in com_linha if m in MARKETS)])
     reports = {s: day_report(conn, day, s, version, None) for s in mercados}
     mins = (bt.load_betaniag().get("destaques") or {}).get("min_media") or dq.MIN_MEDIA
@@ -946,9 +946,14 @@ def ao_vivo(mercado: str = "pts", alvo: str = "linha", conn=Depends(get_conn), l
     return {"data": day, "jogos": out, "destaques": top[:15], "atualizado_ha": round(__import__("time").time() - _LIVE["t"])}
 
 
+_VIVAS: dict[str, Any] = {"t": 0.0, "chave": None, "linhas": []}
+MAX_VIVAS = 80
+
+
 @app.get("/api/aovivo/linhas")
-def ao_vivo_linhas(conn=Depends(get_conn), live=Depends(get_live)):
-    """As linhas digitadas do dia, de qualquer mercado, acompanhadas ao vivo."""
+def ao_vivo_linhas(request: Request, conn=Depends(get_conn), live=Depends(get_live)):
+    """Linhas do dia ao vivo: as digitadas, as dos favoritos e as das casas."""
+    import time
     try:
         games = _live_games(live)
     except Exception as exc:
@@ -956,13 +961,20 @@ def ao_vivo_linhas(conn=Depends(get_conn), live=Depends(get_live)):
     if not games:
         return {"data": None, "linhas": []}
     day, params, version = games[0]["data"], load_projection_params(), last_refresh(conn)
-    out = []
-    for (m,) in conn.execute("SELECT DISTINCT market FROM lines WHERE date = ? ORDER BY market", (day,)).fetchall():
-        if m in MARKETS:
-            pre = av.pre_from_report(day_report(conn, day, m, version, None))
-            out += av.tracked(av.live_report(games, pre, m, params), pre, m)
-    out.sort(key=lambda r: (r["jogo_status"] != 2, -(r["chance"] or 0)))
-    return {"data": day, "linhas": out}
+    digitadas = [tuple(r) for r in conn.execute("SELECT id, updated_at FROM lines WHERE date = ? ORDER BY id", (day,))]
+    chave = (day, version, _LIVE["t"], tuple(digitadas))
+    if _VIVAS["chave"] != chave or time.time() - _VIVAS["t"] > 120:
+        todas = []
+        for m in markets_with_lines(conn, day):
+            if m in MARKETS:
+                pre = av.pre_from_report(day_report(conn, day, m, version, None))
+                todas += av.tracked(av.live_report(games, pre, m, params), pre, m)
+        _VIVAS.update(t=time.time(), chave=chave, linhas=todas)
+    favs = {f["entity_id"] for f in fv.list_favorites(conn, _uid(request))["jogador"]}
+    out = [{**r, "minha": r.get("casa") == "manual" or r["player_id"] in favs} for r in _VIVAS["linhas"]]
+    # minhas primeiro; depois jogo em andamento, quem ainda não bateu e tem mais chance
+    out.sort(key=lambda r: (not r["minha"], r["jogo_status"] != 2, r["status"] == "bateu", -(r["chance"] or 0)))
+    return {"data": day, "linhas": out[:MAX_VIVAS]}
 
 
 # ---------- site (frontend/dist), se montado ----------

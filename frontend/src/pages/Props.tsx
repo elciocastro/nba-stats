@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
-import { api, Filtro, FiltroParams, filtros, Jogador, Jogo, LinhaIn, Potencial } from "../api";
+import { api, Filtro, FiltroParams, filtros, Jogador, Jogo, LinhaIn, Potencial, nomeCasa } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { baixarCsv, Bars, DataTable, num, Photo, SealBadge, Star, Taxa, useFavs, useMobile } from "../components";
 
@@ -166,7 +166,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
   const columns = useMemo<ColumnDef<Jogador, any>[]>(() => [
     ch.accessor("jogador", { header: "Jogador", cell: (c) => <PlayerName p={c.row.original} /> }),
     ...(!temSelo ? [] : [ch.accessor((p) => p.selo?.nivel ?? "", { id: "selo", header: "BetânIAG", cell: (c) => <SealBadge s={c.row.original.selo} /> })]),
-    ch.accessor("linha", { header: "Linha", cell: (c) => c.getValue() == null ? "—" : <><b>{c.getValue()}</b>{c.row.original.linha_ref && <span className="muted small"> ref</span>}</> }),
+    ch.accessor("linha", { header: "Linha", cell: (c) => c.getValue() == null ? "—" : <><b>{c.getValue()}</b><span className="muted small"> {c.row.original.linha_ref ? "ref" : nomeCasa(c.row.original.casa)}</span></> }),
     ...(!temOdd ? [] : [ch.accessor("odd_over", { header: "O", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd over" }),
     ch.accessor("odd_under", { header: "U", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd under" })]),
     ...rateCols.map((k) => ch.accessor((p) => p.janelas?.[k]?.pct ?? -1, {

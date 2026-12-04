@@ -1,0 +1,96 @@
+from datetime import datetime, timezone
+
+from nbastats.ingest import refresh, sync_odds
+from nbastats.metrics import linhas as ln
+from nbastats.metrics import valor as vl
+from nbastats.sources.propline import PropLine, decimal
+
+NOW = datetime(2026, 12, 3, 20, tzinfo=timezone.utc)
+CFG = {"casas": ["draftkings", "fanduel"], "idade_max_min": 90}
+
+
+def _m(key="player_points", linha=20.5, over=-110, under=-110, **kw):
+    return {"key": key, "line_type": "main", "period": None, "suspended_at": None, **kw, "outcomes": [
+        {"name": n, "point": linha, "price": v, "player_id": "nba:7"} for n, v in (("Over", over), ("Under", under))]}
+
+
+def _fonte(*mercados, casa="draftkings", live=False, inicio="2026-12-04T01:00:00Z"):
+    ev = [{"commence_time": inicio, "live": live, "bookmakers": [{"key": casa, "markets": list(mercados)}]}]
+    return PropLine("x", CFG["casas"], get=lambda: ev)
+
+
+class Fixa:
+    def __init__(self, odds):
+        self._o = odds
+
+    def odds(self):
+        if isinstance(self._o, Exception):
+            raise self._o
+        return self._o
+
+
+def _o(casa="draftkings", over=2.0, linha=20.5):
+    return {"date": "2026-12-03", "player_id": 7, "market": "pts", "book": casa, "line": linha,
+            "odd_over": over, "odd_under": 1.8, "starts_at": "2026-12-04T01:00:00+00:00"}
+
+
+def test_odd_americana_em_decimal():
+    assert decimal(100) == 2.0 and decimal(-110) == 1.909 and decimal(150) == 2.5
+
+
+def test_propline_normaliza_e_filtra():
+    r = _fonte(_m()).odds(now=NOW)
+    assert len(r) == 1 and r[0]["date"] == "2026-12-03"  # 01h UTC do dia 4 = dia 3 nos EUA
+    assert (r[0]["player_id"], r[0]["market"], r[0]["line"]) == (7, "pts", 20.5)
+    assert _fonte(_m(line_type="alternate"), _m(suspended_at="x"), _m(key="outro")).odds(now=NOW) == []
+    assert _fonte(_m(over=300, under=300)).odds(now=NOW) == []            # margem impossível
+    assert _fonte(_m(), live=True).odds(now=NOW) == []
+    assert _fonte(_m(), inicio="2026-12-03T19:00:00Z").odds(now=NOW) == []  # já começou
+    assert _fonte(_m(), casa="outra").odds(now=NOW) == []
+    duas = _fonte(_m(linha=25.5, over=200, under=-280), _m()).odds(now=NOW)
+    assert [d["line"] for d in duas] == [20.5]                            # a mais equilibrada
+
+
+def test_gravacao_idempotente_e_atualiza(conn):
+    for over in (2.0, 2.0, 2.1):
+        assert sync_odds(conn, Fixa([_o(over=over)]), now=NOW)["stats"] == 1
+    assert [tuple(r) for r in conn.execute("SELECT odd_over FROM odds")] == [(2.1,)]
+
+
+def test_ordem_das_casas_e_odd_velha(conn):
+    sync_odds(conn, Fixa([_o("fanduel"), _o("draftkings")]), now=NOW)
+    r = ln.odds_for(conn, "2026-12-03", "pts", CFG, NOW)
+    assert [o["casa"] for o in r[7]] == ["draftkings", "fanduel"]
+    assert ln.odds_for(conn, "2026-12-03", "pts", CFG, NOW.replace(hour=22)) == {}  # 2 h sem atualizar
+    sync_odds(conn, Fixa([_o()]), now=datetime(2026, 12, 4, 0, 50, tzinfo=timezone.utc))
+    depois = ln.odds_for(conn, "2026-12-03", "pts", CFG, datetime(2026, 12, 9, tzinfo=timezone.utc))
+    assert [o["casa"] for o in depois[7]] == ["draftkings"]                # fechamento continua valendo
+
+
+def test_digitada_vale_mais():
+    auto = {7: [{"casa": "draftkings", "linha": 20.5, "odd_over": 2.0, "odd_under": 1.8}]}
+
+    def linha(salvas):
+        rep = [{"jogadores": [{"player_id": 7, "proj": 22, "l10": 21}]}]
+        return ln.attach_lines(rep, "pts", salvas, {"mercados": {"pts": {"dist": "normal"}}}, auto)[0]["jogadores"][0]
+    a = linha({})
+    assert (a["linha"], a["casa"], a["linha_ref"]) == (20.5, "draftkings", False)
+    m = linha({7: {"line": 22.5, "odd_over": None, "odd_under": None, "source": "manual"}})
+    assert (m["linha"], m["casa"], m["odds_casas"]) == (22.5, "manual", [])
+
+
+def test_valor_escolhe_a_melhor_casa():
+    casas = [{"casa": c, "linha": li, "odd_over": o, "odd_under": 1.5, "p_over": p, "p_under": 1 - p, "p_push": 0}
+             for c, li, o, p in (("draftkings", 20.5, 1.9, 0.6), ("fanduel", 19.5, 1.9, 0.66))]
+    p = {"player_id": 7, "jogador": "A", "time": "X", "adversario": "Y", "linha": 20.5, "linha_ref": False, "l10": 20,
+         "p_over": 0.6, "p_under": 0.4, "odd_over": 1.9, "odd_under": 1.5, "odds_casas": casas}
+    r = vl.value_bets({"pts": [{"jogadores": [p]}]})
+    assert [(x["casa"], x["linha"], x["lado"]) for x in r["com_odd"]] == [("fanduel", 19.5, "over")]
+    assert r["sem_odd"] == []
+
+
+def test_falha_das_odds_nao_derruba_a_carga(conn, source):
+    from datetime import date
+    r = refresh(conn, source, None, today=date(2026, 11, 6), odds_source=Fixa(RuntimeError("fora do ar")))
+    assert r["pulado"] is False and r["odds"] is None
+    assert conn.execute("SELECT status FROM sync_log WHERE kind = 'odds'").fetchone()[0] == "error"

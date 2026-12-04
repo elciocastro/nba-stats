@@ -117,6 +117,21 @@ CREATE TABLE IF NOT EXISTS lines (
 );
 CREATE INDEX IF NOT EXISTS idx_lines_date ON lines (date, market);
 
+-- Odds automáticas, uma por casa. Só grava antes do jogo: a última é a de fechamento.
+CREATE TABLE IF NOT EXISTS odds (
+    id          TEXT PRIMARY KEY,     -- data:jogador:mercado:casa
+    date        TEXT NOT NULL,        -- dia do jogo (ET)
+    player_id   INTEGER NOT NULL,
+    market      TEXT NOT NULL,
+    book        TEXT NOT NULL,
+    line        REAL NOT NULL,
+    odd_over    REAL NOT NULL,
+    odd_under   REAL NOT NULL,
+    starts_at   TEXT NOT NULL,        -- início do jogo (UTC)
+    updated_at  TEXT NOT NULL         -- última vez que a casa mostrou (UTC)
+);
+CREATE INDEX IF NOT EXISTS idx_odds_date ON odds (date, market);
+
 -- Apostas registradas. Guarda a fotografia do momento (chance, projeção,
 -- valor esperado) para medir o método depois; a conferência é automática.
 CREATE TABLE IF NOT EXISTS bets (
