@@ -288,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
 
     elif args.cmd == "apostar":
         from .metrics.apostas import add_bet
-        from .metrics.linhas import find_player, prob_over
+        from .metrics.linhas import expected_value, find_player, prob_over, prob_push
         found = find_player(conn, args.jogador)
         if len(found) != 1:
             print(f"{len(found)} jogadores com esse nome. Seja mais específico.")
@@ -296,20 +296,21 @@ def main(argv: list[str] | None = None) -> int:
         pl, day = found[0], args.data or date.today().isoformat()
         # fotografia do momento: projeção e chance do lado apostado
         params = load_projection_params()
-        prob = proj = game_id = None
+        prob = proj = push = game_id = None
         for g in matchup_report(conn, day, args.mercado, load_matchup_rules(), params):
             for p in g["jogadores"]:
                 if p["player_id"] == pl["id"]:
                     proj, game_id = p.get("proj"), g["jogo"]["id"]
-                    po = prob_over(proj, args.linha, (params.get("mercados") or {}).get(args.mercado) or {})
+                    market = (params.get("mercados") or {}).get(args.mercado) or {}
+                    po, push = prob_over(proj, args.linha, market), prob_push(proj, args.linha, market)
                     prob = None if po is None else (po if args.lado == "over" else 1 - po)
         if game_id is None:
             print(f"Aviso: nenhum jogo de {pl['first_name']} {pl['last_name']} em {day} na base "
                   "(confira a data ou rode `nbastats atualizar`). A aposta fica pendente sem chance calculada.")
         bid = add_bet(conn, day=day, player_id=pl["id"], market=args.mercado, side=args.lado,
                       line=args.linha, odd=args.odd, units=args.unidades, game_id=game_id,
-                      bookmaker=args.casa, prob=prob, proj=proj)
-        extra = f" · chance {100 * prob:.0f}% · valor esperado {100 * (prob * args.odd - 1):+.1f}%" if prob else ""
+                      bookmaker=args.casa, prob=prob, proj=proj, push=push)
+        extra = f" · chance {100 * prob:.0f}% · valor esperado {100 * expected_value(prob, args.odd, push):+.1f}%" if prob else ""
         print(f"Aposta #{bid}: {pl['first_name']} {pl['last_name']} {args.lado} {args.linha:g} "
               f"{args.mercado} @ {args.odd} ({args.unidades:g} u){extra}")
 

@@ -10,7 +10,7 @@ Para cada jogador em quadra no jogo:
   taxa ao vivo (parcial / minutos jogados); a ao vivo pesa pouco porque é
   ruidosa (poucos minutos);
 - **chance** de passar do alvo com a mesma distribuição calibrada da
-  pré-análise (metrics/linhas.prob_over), aplicada ao que falta.
+  pré-análise (metrics/linhas.prob_above), aplicada ao que falta.
 
 Parâmetros em ``config/projecao.yaml`` (bloco ``ao_vivo``), com padrões aqui.
 """
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .linhas import prob_over
+from .linhas import prob_above
 
 DEFAULTS = {
     "peso_ao_vivo": 0.3,          # peso da taxa ao vivo no ritmo
@@ -78,7 +78,7 @@ def player_live(atual: float, minutos: float, faltas: int, pre: dict[str, Any], 
     elif restante <= 0:
         chance = 0.0
     else:
-        chance = prob_over(mu, alvo - atual, market)
+        chance = prob_above(mu, alvo - atual, market)
     if alvo is not None and atual > alvo:
         status = "bateu"
     elif chance is None:

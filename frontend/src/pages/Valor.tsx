@@ -34,6 +34,7 @@ export default function Valor() {
           <li><b>Chance implícita</b> da odd = 1 ÷ odd. Odd 2,00 → 50%; odd 1,80 → 55,6%.</li>
           <li><b>Edge</b> = nossa chance − chance implícita. Nós 60% numa odd 2,00 → <b>+10 p.p.</b></li>
           <li><b>Valor esperado (EV)</b> = chance × odd − 1: o que a aposta tende a devolver por unidade. 60% × 2,00 − 1 = +20%.</li>
+          <li><b>Linha inteira</b>: se empatar, a casa devolve o dinheiro. A chance não conta o empate, e o EV desconta a devolução.</li>
           <li><b>Odd justa</b> = 1 ÷ nossa chance: o empate. Acima dela há valor; abaixo, a casa leva.</li>
           <li><b>Mercado sem margem</b>: com as odds de over e under, a chance que a casa precifica tirando a margem dela.</li>
           <li>Entra quem tem edge de pelo menos {min} p.p. (Administração → Apostas). Confira na página Conferência se as nossas chances acertam.</li>
@@ -41,9 +42,6 @@ export default function Valor() {
       </Recolhe>
 
       <h2>Com odd da casa</h2>
-      {v.linhas_inteiras > 0 && <p className="muted small">
-        {v.linhas_inteiras} {v.linhas_inteiras === 1 ? "linha inteira ficou" : "linhas inteiras ficaram"} de fora: nelas o
-        empate devolve a aposta, e a nossa conta ainda não separa o empate.</p>}
       {!v.com_odd.length ? (
         <p className="muted">
           {v.avaliadas ? `Nenhuma das ${v.avaliadas} odds digitadas tem edge de ${min} p.p. ou mais.`

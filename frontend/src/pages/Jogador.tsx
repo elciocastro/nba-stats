@@ -89,6 +89,7 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
   const ch = useQuery({ queryKey: ["chance", mercado, proj?.toFixed(2), line], enabled: proj != null,
                         queryFn: () => api.chance(mercado, proj!, line) });
   const po = ch.data?.p_over ?? null;
+  const push = ch.data?.p_push ?? 0;  // linha inteira: o empate devolve a aposta
   const qc = useQueryClient();
   const save = useMutation({
     mutationFn: () => api.salvarLinha({ data, player_id: d.player_id, mercado, linha: line,
@@ -109,7 +110,7 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
   const avg = games.length ? games.reduce((a, g) => a + (g[mercado] as number), 0) / games.length : 0;
   const ev = [["over", po, oo], ["under", po == null ? null : 1 - po, ou]]
     .filter(([, p, o]) => p != null && o)
-    .map(([l, p, o]) => [l, (p as number) * (o as number) - 1] as const)
+    .map(([l, p, o]) => [l, (1 - push) * ((p as number) * (o as number) - 1)] as const)
     .sort((a, b) => b[1] - a[1])[0];
 
   const chartData = [...games].reverse().map((g) => ({
@@ -222,6 +223,7 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
               <div className="s">{proj != null ? `${(proj - line > 0 ? "+" : "")}${(proj - line).toFixed(1)} vs linha` : ""}</div></div>
             <div className="kpi"><div className="l">Over</div><div className="v">{pct(po)}</div><div className="s">odd justa {po ? (1 / po).toFixed(2) : "—"}</div></div>
             <div className="kpi"><div className="l">Under</div><div className="v">{pct(po == null ? null : 1 - po)}</div><div className="s">odd justa {po != null && po < 1 ? (1 / (1 - po)).toFixed(2) : "—"}</div></div>
+            {push > 0 && <div className="kpi"><div className="l">Empate</div><div className="v">{pct(push)}</div><div className="s">devolve a aposta</div></div>}
             {ev && <div className="kpi"><div className="l">Valor esp.</div><div className={`v ${ev[1] > 0 ? "over" : "under"}`}>{ev[1] > 0 ? "+" : ""}{(100 * ev[1]).toFixed(1)}%</div><div className="s">no {ev[0]}</div></div>}
             <div className="kpi"><div className="l">DvP</div><div className={`v ${(d.dvp_rank ?? 15) >= 21 ? "over" : (d.dvp_rank ?? 15) <= 10 ? "under" : ""}`}>{d.dvp_rank ?? "—"}º</div><div className="s">30 = cede mais</div></div>
           </div>

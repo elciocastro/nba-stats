@@ -41,7 +41,7 @@ from nbastats.metrics import ranking as rk
 from nbastats.metrics import sistema as si
 from nbastats.metrics import valor as vl
 from nbastats.metrics.comparar import _season_of
-from nbastats.metrics.linhas import prob_over, save_line
+from nbastats.metrics.linhas import prob_over, prob_push, save_line
 from nbastats.metrics.matchup import dvp_table, load_matchup_rules
 from nbastats.metrics.painel import day_report
 from nbastats.metrics.potencial import load_rules, rank_potenciais
@@ -431,7 +431,8 @@ def chance(mercado: str, proj: float, linha: float):
     """Chance de over para uma projeção e linha (usada no 'e se jogar X minutos')."""
     market = (load_projection_params().get("mercados") or {}).get(mercado) or {}
     po = prob_over(proj, linha, market)
-    return {"p_over": po, "p_under": None if po is None else 1 - po}
+    return {"p_over": po, "p_under": None if po is None else 1 - po,
+            "p_push": prob_push(proj, linha, market)}
 
 
 class Linha(BaseModel):
@@ -565,16 +566,17 @@ def add_bet(body: Aposta, request: Request, conn=Depends(get_conn)):
         return JSONResponse({"detail": " ".join(lim["avisos"]), "avisos": lim["avisos"], "limites": lim}, status_code=409)
     report = day_report(conn, body.data, body.mercado, last_refresh(conn), None)
     p = next((p for g in report for p in g["jogadores"] if p["player_id"] == body.player_id), None)
-    prob = proj = None
+    prob = proj = push = None
     if p is not None:
         market = (load_projection_params().get("mercados") or {}).get(body.mercado) or {}
         po = prob_over(p.get("proj"), body.linha, market)
         prob = None if po is None else (po if body.lado == "over" else 1 - po)
+        push = prob_push(p.get("proj"), body.linha, market)
         proj = p.get("proj")
     try:
         bet_id = ap.add_bet(conn, day=body.data, player_id=body.player_id, market=body.mercado, side=body.lado,
                             line=body.linha, odd=body.odd, units=body.unidades,
-                            game_id=p.get("game_id") if p else None, bookmaker=body.casa, prob=prob, proj=proj,
+                            game_id=p.get("game_id") if p else None, bookmaker=body.casa, prob=prob, proj=proj, push=push,
                             note=body.obs, tags=body.etiquetas, user_id=_uid(request))
     except ValueError as e:
         raise HTTPException(400, str(e))

@@ -123,7 +123,7 @@ export const api = {
   jogador: (id: number, data: string, mercado: string, betaniag: boolean) =>
     call<Detalhe>(`/api/jogador/${id}?${qs({ data, mercado, betaniag })}`),
   chance: (mercado: string, proj: number, linha: number) =>
-    call<{ p_over: number | null }>(`/api/chance?${qs({ mercado, proj, linha })}`),
+    call<{ p_over: number | null; p_push: number | null }>(`/api/chance?${qs({ mercado, proj, linha })}`),
   salvarLinha: (b: { data: string; player_id: number; mercado: string; linha: number | null;
                      odd_over: number | null; odd_under: number | null }) =>
     call<{ ok: boolean }>("/api/linhas", { method: "PUT", body: JSON.stringify(b) }),
@@ -236,10 +236,10 @@ export type Sistema = { carga: { ultima_ok: string | null; horas: number | null;
 
 export type ValorBase = { player_id: number; jogador: string; time: string; adversario: string; mercado: string;
   linha: number | null; linha_ref: boolean; proj: number | null; lesao: string | null; lado: "over" | "under";
-  chance: number; odd_justa: number | null };
+  p_push: number | null; chance: number; odd_justa: number | null };
 export type ValorComOdd = ValorBase & { odd: number; implicita: number; edge: number; ev: number; chance_mercado: number | null };
 export type ValorSemOdd = ValorBase & { odd_minima: number | null };
-export type Valor = { data: string; edge_minimo: number; avaliadas: number; linhas_inteiras: number; com_odd: ValorComOdd[]; sem_odd: ValorSemOdd[] };
+export type Valor = { data: string; edge_minimo: number; avaliadas: number; com_odd: ValorComOdd[]; sem_odd: ValorSemOdd[] };
 
 export const api3 = {
   valor: (data: string) => call<Valor>(`/api/valor?${qs({ data })}`),

@@ -23,6 +23,7 @@ from typing import Any
 import yaml
 
 from .. import ajustes as _aj
+from .linhas import expected_value
 from .matchup import _COLS, _derive
 
 DEFAULT_BET_CONFIG = Path("config/apostas.yaml")
@@ -42,13 +43,13 @@ def _now() -> str:
 
 def add_bet(conn: sqlite3.Connection, *, day: str, player_id: int, market: str, side: str,
             line: float, odd: float, units: float, game_id: int | None = None,
-            bookmaker: str | None = None, prob: float | None = None, proj: float | None = None,
+            bookmaker: str | None = None, prob: float | None = None, proj: float | None = None, push: float | None = None,
             note: str | None = None, tags: list[str] | None = None, user_id: int | None = None) -> int:
     if side not in SIDES:
         raise ValueError(f"Lado inválido: {side}. Use over ou under.")
     if odd <= 1 or units <= 0:
         raise ValueError("Odd decimal deve ser maior que 1 e unidades maiores que 0.")
-    ev = prob * odd - 1 if prob is not None else None
+    ev = expected_value(prob, odd, push)
     cur = conn.execute(
         "INSERT INTO bets (created_at, date, game_id, player_id, market, side, line, odd, units,"
         " bookmaker, prob, proj, ev, note, tags, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
