@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { headshot, Selo } from "./api";
+import { headshot, Selo, teamLogo } from "./api";
 
 // Taxa de over -> cor (verde forte a vermelho forte). Só visual.
 export function heat(pct: number | null | undefined): { background: string; color: string } {
@@ -32,6 +32,19 @@ export function Photo({ id, big }: { id: number; big?: boolean }) {
   const [ok, setOk] = useState(true);
   return ok ? <img className={big ? "ph big" : "ph"} src={headshot(id)} loading="lazy" alt="" onError={() => setOk(false)} />
     : <div className={big ? "ph big" : "ph"} />;
+}
+
+export function TeamLogo({ id, size = 22 }: { id: number; size?: number }) {
+  const [ok, setOk] = useState(true);
+  const st = { width: size, height: size };
+  return ok ? <img className="tl" style={st} src={teamLogo(id)} alt="" loading="lazy" onError={() => setOk(false)} /> : <span className="tl" style={st} />;
+}
+
+// Taxa de over numa pílula: cor suave, mais forte quanto mais longe de 50%.
+export function Taxa({ v, dica }: { v: number | null | undefined; dica?: string }) {
+  if (v == null) return <span className="taxa nada">—</span>;
+  const nivel = v >= 70 ? "f2" : v >= 58 ? "f1" : v >= 43 ? "" : v >= 31 ? "c1" : "c2";
+  return <span className={`taxa ${nivel}`} title={dica}>{v}%</span>;
 }
 
 export function SealBadge({ s, children }: { s: Selo | null | undefined; children?: React.ReactNode }) {

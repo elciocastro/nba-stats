@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { api, Filtro, FiltroParams, filtros, Jogador, Jogo, LinhaIn, Potencial } from "../api";
 import { usePrefs, Esqueleto } from "../App";
-import { baixarCsv, Bars, DataTable, heat, num, Photo, SealBadge, Star, useFavs, useMobile } from "../components";
+import { baixarCsv, Bars, DataTable, num, Photo, SealBadge, Star, Taxa, useFavs, useMobile } from "../components";
 
 export const MARKETS: Record<string, string> = {
   pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", pr: "PR", pa: "PA", ra: "RA", fg3m: "3FM",
@@ -160,27 +160,31 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
   const [win, setWin] = useState("L10");
   const open = (p: Jogador) => nav(`/jogador/${p.player_id}?mercado=${mercado}`);
   const vals = (p: Jogador) => { const v = p.valores.map((x) => x.valor); return WIN[win] ? v.slice(-WIN[win]!) : v; };
+  const temOdd = players.some((p) => p.odd_over != null || p.odd_under != null);  // sem odd no dia, some a coluna vazia
+  const temSelo = players.some((p) => p.selo);
   const rateCols = [temp, "H2H", "L5", "L10", "L20", ant];
   const columns = useMemo<ColumnDef<Jogador, any>[]>(() => [
     ch.accessor("jogador", { header: "Jogador", cell: (c) => <PlayerName p={c.row.original} /> }),
-    ch.accessor((p) => p.selo?.nivel ?? "", { id: "selo", header: "BetânIAG", cell: (c) => <SealBadge s={c.row.original.selo} /> }),
-    ch.accessor("linha", { header: "Linha", cell: (c) => c.getValue() == null ? "—" : `${c.getValue()}${c.row.original.linha_ref ? " ref" : ""}` }),
-    ch.accessor("odd_over", { header: "O", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd over" }),
-    ch.accessor("odd_under", { header: "U", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd under" }),
+    ...(!temSelo ? [] : [ch.accessor((p) => p.selo?.nivel ?? "", { id: "selo", header: "BetânIAG", cell: (c) => <SealBadge s={c.row.original.selo} /> })]),
+    ch.accessor("linha", { header: "Linha", cell: (c) => c.getValue() == null ? "—" : <><b>{c.getValue()}</b>{c.row.original.linha_ref && <span className="muted small"> ref</span>}</> }),
+    ...(!temOdd ? [] : [ch.accessor("odd_over", { header: "O", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd over" }),
+    ch.accessor("odd_under", { header: "U", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd under" })]),
     ...rateCols.map((k) => ch.accessor((p) => p.janelas?.[k]?.pct ?? -1, {
       id: `r_${k}`, header: k, meta: k === "H2H" ? "Over contra o adversário, todas as temporadas" : `Over na janela ${k}`,
-      cell: (c) => c.getValue() < 0 ? "—" : `${c.getValue()}%`,
+      cell: (c) => { const j = c.row.original.janelas?.[k];
+        return <Taxa v={j?.pct} dica={j?.jogos ? `${j.over} de ${j.jogos - (j.empates ?? 0)} jogos acima da linha` : undefined} />; },
     })),
     ch.accessor("proj", { header: "Proj", cell: (c) => num(c.getValue()) }),
     ch.accessor("diff", { header: "Diff", cell: (c) => c.getValue() == null ? "—" : `${c.getValue() > 0 ? "+" : ""}${c.getValue().toFixed(1)}`, meta: "Projeção − linha" }),
-    ch.accessor((p) => p.chance ?? 0, { id: "chance", header: "Chance", cell: (c) => sideTxt(c.row.original) }),
-    ch.accessor((p) => p.ev ?? -9, { id: "ev", header: "EV", cell: (c) => c.getValue() <= -9 ? "—" : `${c.getValue() > 0 ? "+" : ""}${Math.round(100 * c.getValue())}%`, meta: "Valor esperado (com odd da casa)" }),
+    ch.accessor((p) => p.chance ?? 0, { id: "chance", header: "Chance", cell: (c) => { const p = c.row.original;
+      return p.chance == null ? "—" : <span className={`lado ${p.lado}`}>{p.lado === "over" ? "Over" : "Under"} <b>{Math.round(100 * p.chance)}%</b></span>; } }),
+    ...(!temOdd ? [] : [ch.accessor((p) => p.ev ?? -9, { id: "ev", header: "EV", cell: (c) => c.getValue() <= -9 ? "—" : `${c.getValue() > 0 ? "+" : ""}${Math.round(100 * c.getValue())}%`, meta: "Valor esperado (com odd da casa)" })]),
     ch.accessor("dvp_rank", { header: "DvP", cell: (c) => c.getValue() ? `${c.getValue()}º` : "—", meta: "Rank da defesa na posição (30 = cede mais)" }),
     ch.display({ id: "bars", header: `${win} vs linha`, cell: (c) => <Bars values={vals(c.row.original)} line={c.row.original.linha} w={140} h={30} /> }),
-  ], [mercado, win, temp, ant]); // eslint-disable-line
+  ], [mercado, win, temp, ant, temOdd, temSelo]); // eslint-disable-line
 
   const cls = (p: Jogador, col: string) => {
-    if (col.startsWith("r_")) { const v = p.janelas?.[col.slice(2)]?.pct; return { ...heat(v), fontWeight: 700 }; }
+    if (col.startsWith("r_")) return "ctaxa";
     if (col === "proj" || col === "diff") return p.diff == null ? undefined : { color: p.diff > 0 ? "var(--over)" : "var(--under)", fontWeight: 700 };
     if (col === "dvp" || col === "dvp_rank") return p.dvp_rank == null ? undefined : { color: p.dvp_rank >= 21 ? "var(--over)" : p.dvp_rank <= 10 ? "var(--under)" : undefined };
     if (col === "ev") return p.ev == null ? undefined : { color: p.ev > 0 ? "var(--over)" : "var(--under)" };
@@ -191,7 +195,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
     <>
       <div className="row" style={{ marginBottom: 8 }}>
         <div className="seg">{Object.keys(WIN).map((w) => <button key={w} className={w === win ? "on" : ""} onClick={() => setWin(w)}>{w}</button>)}</div>
-        <span className="muted small">% = vezes acima da linha na janela · clique no cabeçalho para ordenar e na linha para abrir o jogador</span>
+        <span className="muted small">% = jogos acima da linha · verde favorece o over, vermelho o under · clique no cabeçalho para ordenar e na linha para abrir o jogador</span>
       </div>
       {mobile ? (
         <div className="plist">{players.map((p) => (

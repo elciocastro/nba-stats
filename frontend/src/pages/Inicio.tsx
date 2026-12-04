@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
-import { api, api2, Atuacao, Classif, Liga, Manchete, Oportunidade, Resultado, teamLogo } from "../api";
+import { api, api2, Atuacao, Classif, Liga, Manchete, Oportunidade, Resultado } from "../api";
 import { quandoAtualizou, usePrefs } from "../App";
-import { Bars, num, Num, Photo, SealBadge, useFavs } from "../components";
+import { Bars, num, Num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
 import { BolaQuicando } from "../marca";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM" };
@@ -49,11 +49,6 @@ function haQuanto(iso: string | null) {
   if (min < 60) return `há ${Math.max(min, 1)} min`;
   if (min < 48 * 60) return `há ${Math.round(min / 60)} h`;
   return `há ${Math.round(min / 1440)} dias`;
-}
-
-function TeamLogo({ id }: { id: number }) {
-  const [ok, setOk] = useState(true);
-  return ok ? <img className="tl" src={teamLogo(id)} alt="" loading="lazy" onError={() => setOk(false)} /> : <span className="tl" />;
 }
 
 function Rodada({ l }: { l: Liga }) {

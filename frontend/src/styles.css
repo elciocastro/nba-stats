@@ -455,3 +455,38 @@ table.t tr { transition: background-color var(--m-out) var(--ease); }
 .valor-nums { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .85rem; color: var(--muted); }
 .valor-nums b { color: var(--text); }
 .valor-nums .over b, .valor-nums .over { color: var(--over); }
+
+/* Props: taxa em pílula no lugar do bloco de cor cheio */
+table.t td.ctaxa { padding: 5px 4px; text-align: center; }
+.taxa { display: inline-block; min-width: 50px; padding: 4px 6px; border-radius: 7px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--muted) 10%, transparent); color: var(--soft); }
+.taxa.f2 { background: color-mix(in srgb, var(--over) 26%, transparent); color: color-mix(in srgb, var(--over) 62%, var(--text)); }
+.taxa.f1 { background: color-mix(in srgb, var(--over) 12%, transparent); color: color-mix(in srgb, var(--over) 62%, var(--text)); }
+.taxa.c1 { background: color-mix(in srgb, var(--under) 11%, transparent); color: color-mix(in srgb, var(--under) 55%, var(--text)); }
+.taxa.c2 { background: color-mix(in srgb, var(--under) 24%, transparent); color: color-mix(in srgb, var(--under) 55%, var(--text)); }
+.taxa.nada { background: none; color: var(--muted); font-weight: 400; }
+.lado { display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: .8rem; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+.lado.over { color: var(--over); } .lado.under { color: var(--under); }
+
+/* Jogos: placares em grade, com logo; nunca cortam na borda */
+.placares { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.placar { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; transition: border-color var(--m-out) var(--ease); }
+.placar:not(:disabled):hover { border-color: var(--hover-line); }
+.placar.on { border-color: var(--brand); background: var(--brand-soft); }
+.placar:disabled { cursor: default; }
+.placar .ln { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; }
+.placar .ln.w { color: var(--text); font-weight: 800; }
+.placar .pl { margin-left: auto; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.placar .st { color: var(--muted); font-size: .72rem; }
+.placarao { display: flex; justify-content: center; align-items: center; gap: 36px; margin-bottom: 14px; padding: 18px; }
+.placarao .eq { display: flex; align-items: center; gap: 14px; }
+.placarao .eq:last-child { flex-direction: row-reverse; text-align: right; }
+.placarao .pts { font-size: 1.9rem; font-weight: 800; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.placarao .eq.w .pts { color: var(--text); }
+@media (max-width: 640px) {
+  .placares { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .placarao { gap: 12px; padding: 14px 8px; }
+  .placarao .eq, .placarao .eq:last-child { flex-direction: column; gap: 6px; text-align: center; flex: 1; min-width: 0; }
+  .placarao .pts { font-size: 1.35rem; }
+}
