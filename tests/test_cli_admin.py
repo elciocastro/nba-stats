@@ -16,6 +16,11 @@ def test_usuario_backup_e_saude(tmp_path, monkeypatch, capsys):
     assert cli.main(["usuario", "listar"]) == 0
     assert "chefe" in capsys.readouterr().out
     assert cli.main(["backup"]) == 0 and list((tmp_path / "bk").glob("nba-*.db"))
+    copia = next((tmp_path / "bk").glob("nba-*.db"))
+    antes = copia.stat().st_mtime_ns
+    assert cli.main(["backup", "--se-faltar"]) == 0 and copia.stat().st_mtime_ns == antes  # já tem a de hoje
+    copia.unlink()
+    assert cli.main(["backup", "--se-faltar"]) == 0 and copia.exists()
     assert cli.main(["saude"]) == 1                              # base sem carga
     conn = db.connect(str(path))
     assert conn.execute("SELECT papel FROM users WHERE login = 'chefe'").fetchone()[0] == "admin"

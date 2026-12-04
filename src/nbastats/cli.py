@@ -185,6 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("backup", help="cópia do banco em data/backup (mantém as 14 mais novas)")
     p.add_argument("--pasta", help="padrão: NBASTATS_BACKUP_DIR ou data/backup")
     p.add_argument("--manter", type=int, default=14)
+    p.add_argument("--se-faltar", action="store_true", help="não refaz se já houver cópia de hoje")
 
     sub.add_parser("saude", help="avisa (código 1) se a carga falhou ou está velha")
 
@@ -427,8 +428,10 @@ def main(argv: list[str] | None = None) -> int:
         import os
         from pathlib import Path
 
-        from .metrics.sistema import backup
+        from .metrics.sistema import backup, backup_de_hoje
         pasta = args.pasta or os.getenv("NBASTATS_BACKUP_DIR") or str(Path(settings.db_path).parent / "backup")
+        if args.se_faltar and backup_de_hoje(pasta):
+            return 0  # o cron chama de hora em hora
         print(f"Backup: {backup(conn, pasta, args.manter)}")
 
     elif args.cmd == "saude":

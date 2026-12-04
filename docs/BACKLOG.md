@@ -1,12 +1,12 @@
 # Backlog do nba-stats
 
-Atualizado em 2026-11-15. Ordem de cima para baixo = ordem sugerida.
+Atualizado em 2026-12-03. Ordem de cima para baixo = ordem sugerida.
 Legenda: **[P0]** bloqueia o resto · **[P1]** necessário para o MVP ·
 **[P2]** melhoria · **[?]** depende de decisão com o colega.
 
 ## Estado atual
 
-Atualizado em 2026-11-15 (174 testes). Detalhes do que o site faz no README.
+Atualizado em 2026-12-03 (211 testes). Detalhes do que o site faz no README.
 
 - **Dados**: nba_api validada contra o nba.com (seção 1); duas temporadas na
   base; agenda, injury report oficial (a cada 15 min) e zonas de arremesso.
@@ -28,6 +28,9 @@ painel de administração, cron, backup, alerta de carga e CI
 **Fase 9 (2026-11-15)**: calibração pública, efeito cascata, alertas e resumo
 no Telegram (desligados até criar o bot), sem lavadas, diário de apostas,
 jogo responsável, filtros salvos e PWA (`docs/decisoes/0011-fase9-diferenciais.md`).
+
+**Fase 12 (2026-12-03)**: página Valor (edge, #21), carga que busca os dias
+perdidos (#22), empate na linha inteira (#23), backup diário do PC e da VPS.
 
 **Próximo**: fase 3b (API de odds, depende das
 casas), validar as faixas do selo com o registro de apostas (5i) e mostrar ao
@@ -138,7 +141,9 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   pela amostra.
 - [x] 2e. Zonas de arremesso e encaixe com o adversário (ainda sem validação
   retroativa: é uma fotografia da temporada).
-- [ ] 2f. Recalibrar com a temporada 2026-27 a partir de dezembro.
+- [ ] 2f. Recalibrar com a temporada 2026-27. *Testado em 2026-12-03 e adiado:*
+  com 1667 a 2119 jogador-jogo de novembro, pts, reb, ast e pra erraram 0,2% a
+  0,5% mais do que com os parâmetros de 2025. Tentar de novo em janeiro.
 - [x] 2g. Fotografia diária das zonas (`shot_zones_daily`, desde 15/11/2026);
   validar o encaixe quando houver alguns meses.
 
@@ -236,7 +241,7 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
 - [x] 8c. CI no GitHub Actions: pytest e build do front em cada PR (6.5).
 - [x] 8d. **Favoritos por usuário**: no primeiro acesso cada um recebe uma
   cópia da lista compartilhada; os alertas olham os favoritos de todos.
-- [ ] 8e. Criar o primeiro admin no site da VPS quando subir de novo
+- [x] 8e. (a VPS tem 2 admins em 2026-12-03) Criar o primeiro admin no site da VPS quando subir de novo
   (Administração → criar; a senha única deixa de valer).
 
 **Fase 9 — diferenciais** (pesquisa em 0010; ordem sugerida)
@@ -319,11 +324,11 @@ Pré-requisito: item 2.4 decidido (no servidor, só BALLDONTLIE funciona).
 
 - [x] **6.1 Dockerfile** (fase 7); o job diário na VPS ainda não (lá o
   stats.nba.com bloqueia o IP).
-- [ ] **6.2 Onde hospedar**: uma VM pequena (o SQLite fica no disco) ou
+- [x] **6.2 Onde hospedar** (VPS do NetSentinel; README): uma VM pequena (o SQLite fica no disco) ou
   container com volume. Decidir e registrar em `docs/decisoes/`.
 - [x] **6.3 Acesso privado de verdade**: login por usuário com painel de
   administração (8a). Opcional depois: Cloudflare Access na frente.
-- [ ] **6.4 HTTPS e domínio** (pode usar o domínio do site pessoal).
+- [x] **6.4 HTTPS e domínio** (nba.elciocastro.com) (pode usar o domínio do site pessoal).
 - [x] **6.5 CI no GitHub Actions** rodando `pytest` e o build do front a cada PR.
 - [ ] **6.6 Logs e monitoramento**: a saúde da carga já aparece (8b); falta
   monitorar o site no ar (uptime) quando for para a VPS.

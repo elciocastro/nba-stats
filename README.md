@@ -284,6 +284,7 @@ deploy/vps.sh subir        # código do último commit; banco inteiro só na 1ª
 deploy/vps.sh dados        # só as estatísticas do computador (o site não reinicia)
 deploy/vps.sh ajustes      # configurações da Administração (data/ajustes)
 deploy/vps.sh status       # contêiner e hora dos dados na VPS
+deploy/vps.sh backup       # banco da VPS (logins, apostas) em data/backup, uma cópia por dia
 deploy/vps.sh pausar       # tira do ar sem apagar nada (o endereço mostra "em manutenção")
 deploy/vps.sh retomar      # volta ao ar
 deploy/vps.sh desativar    # baixa o banco da VPS para data/backup/vps-*.db e remove tudo
@@ -321,7 +322,8 @@ nbastats saude             # código 1 + ALERTA se a carga falhou ou tem mais de
 ```
 
 O `cron.sh` agenda `atualizar` a cada 15 min das 10h às 02h, `sync-daily`
-às 06:00, `backup` às 06:30 e `saude` às 12:00 (log em `logs/cron.log`). Só
+às 06:00, `backup` de hora em hora (uma cópia por dia; com `VPS_SYNC=1`, também
+a do banco da VPS) e `saude` às 12:00 (log em `logs/cron.log`). Só
 roda com o WSL ligado. Se a carga falhar ou ficar velha, o site mostra uma
 faixa no topo. Exemplo manual, se preferir:
 
