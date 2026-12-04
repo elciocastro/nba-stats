@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api2, api3, BoxTime } from "../api";
 import { usePrefs, Esqueleto } from "../App";
-import { ddmm } from "../components";
+import { ddmm, TeamLogo } from "../components";
 
 const AO_VIVO_MS = 30_000; // como o Ao Vivo
 
@@ -55,17 +55,22 @@ function PorData({ dia, hoje, id, setDia, abrir }: { dia: string; hoje: string; 
           {q.data.data !== q.data.pedida && <p className="muted small" style={{ marginTop: 0 }}>
             Sem jogos encerrados em {ddmm(q.data.pedida)}; mostrando {ddmm(q.data.data)}, a última data com jogos.</p>}
           {!q.data.jogos.length ? <p className="muted">Nenhum jogo na base para esta data.</p> : (
-            <div className="tabs" style={{ marginBottom: 12 }}>{q.data.jogos.map((g) => (
-              <button key={g.id} className={`tab ${g.id === sel ? "on" : ""}`} disabled={!g.tem_box}
-                title={g.tem_box ? g.status ?? "" : `Ainda não começou (${g.status ?? ""})`} onClick={() => abrir(g.id)}>
-                {g.ao_vivo && <span className="pulse">● </span>}{g.fora} {g.placar_fora ?? ""} @ {g.casa} {g.placar_casa ?? ""}
-                {!g.tem_box && <span className="muted small"> {g.status}</span>}</button>))}
+            <div className="placares">{q.data.jogos.map((g) => (
+              <button key={g.id} className={`placar ${g.id === sel ? "on" : ""}`} disabled={!g.tem_box} aria-pressed={g.id === sel}
+                title={g.tem_box ? "Ver box score" : "Ainda não começou"} onClick={() => abrir(g.id)}>
+                <Lado id={g.fora_id} sigla={g.fora} pts={g.placar_fora} w={(g.placar_fora ?? 0) > (g.placar_casa ?? 0)} />
+                <Lado id={g.casa_id} sigla={g.casa} pts={g.placar_casa} w={(g.placar_casa ?? 0) > (g.placar_fora ?? 0)} />
+                <span className="st">{g.ao_vivo && <span className="pulse">● </span>}{g.status ?? ""}</span></button>))}
             </div>)}
         </>
       )}
       {sel && <Box id={sel} />}
     </>
   );
+}
+
+function Lado({ id, sigla, pts, w }: { id: number; sigla: string; pts: number | null; w: boolean }) {
+  return <span className={`ln ${w ? "w" : ""}`}><TeamLogo id={id} size={24} />{sigla}<span className="pl">{pts ?? ""}</span></span>;
 }
 
 function PorTime({ timeId, hoje, id, setTime, abrir }: { timeId: number; hoje: string; id?: string; setTime: (t: number) => void;
@@ -108,7 +113,7 @@ function Box({ id }: { id: number }) {
   const win = (t: BoxTime, o: BoxTime) => (t.placar ?? 0) > (o.placar ?? 0);
   return (
     <>
-      <div className="panel" style={{ display: "flex", justifyContent: "center", gap: 28, alignItems: "center", marginBottom: 14 }}>
+      <div className="panel placarao">
         <Score t={fora} w={win(fora, casa)} />
         <div className="muted small" style={{ textAlign: "center" }}>{ddmm(g.data)}<br />
           {g.ao_vivo && <span className="pulse">● </span>}{g.status ?? ""}{g.playoffs ? " · playoffs" : ""}</div>
@@ -120,8 +125,8 @@ function Box({ id }: { id: number }) {
 }
 
 function Score({ t, w }: { t: BoxTime; w: boolean }) {
-  return <div style={{ textAlign: "center" }}><div className="muted small">{t.nome}</div>
-    <div style={{ fontSize: "1.8rem", fontWeight: 800, color: w ? "var(--text)" : "var(--muted)" }}>{t.time} {t.placar ?? "—"}</div></div>;
+  return <div className={`eq ${w ? "w" : ""}`}><TeamLogo id={t.time_id} size={56} />
+    <div><div className="muted small">{t.nome}</div><div className="pts">{t.time} {t.placar ?? "—"}</div></div></div>;
 }
 
 const ma = (m: number | null, a: number | null) => `${m ?? 0}-${a ?? 0}`;
@@ -130,7 +135,7 @@ function TeamBox({ t }: { t: BoxTime }) {
   const tot = t.totais;
   return (
     <>
-      <h2>{t.nome}</h2>
+      <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><TeamLogo id={t.time_id} />{t.nome}</h2>
       <div className="tw"><table className="t">
         <thead><tr><th>Jogador</th><th>Min</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3P</th><th>FT</th>
           <th>OREB</th><th>ROU</th><th>TOC</th><th>TOV</th><th>PF</th><th>+/−</th></tr></thead>
