@@ -17,16 +17,35 @@ mercado:
 - **sem_odd**: as maiores chances sem odd (linha da casa sem odd ou linha de
   referência), com a odd mínima que a casa precisa pagar para ter valor.
 
+Ficam de fora os jogos que já começaram e as linhas inteiras: nelas o empate
+devolve a aposta, e a chance de hoje ainda conta o empate como under.
+
 Critérios em ``config/apostas.yaml`` (seção ``valor``).
 """
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
+from .betaniag import tipoff
 from .linhas import fair_odd
 
 FORA = ("Out", "Doubtful")  # nem entra: provavelmente não joga
+
+
+def now_et() -> datetime:
+    """Agora no horário da agenda da NBA (ET, sem fuso)."""
+    return datetime.now(ZoneInfo("America/New_York")).replace(tzinfo=None)
+
+
+def started(game: dict[str, Any], agora: datetime) -> bool:
+    """Jogo com placar ou cujo horário da agenda já passou."""
+    if game.get("home_team_score") is not None or game.get("status") == "Final":
+        return True
+    tip = tipoff(game)
+    return tip is not None and agora >= tip
 
 
 def implied(odd: float | None) -> float | None:
@@ -63,20 +82,26 @@ def _market_no_vig(p: dict[str, Any], side: str) -> float | None:
 
 
 def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | None = None,
-               min_media: dict[str, float] | None = None) -> dict[str, Any]:
+               min_media: dict[str, float] | None = None, agora: datetime | None = None) -> dict[str, Any]:
     cfg = cfg or {}
     edge_min = float(cfg.get("edge_minimo", 0.03))
     top = int(cfg.get("top", 40))
     min_media = min_media or {}
     com_odd: list[dict[str, Any]] = []
     sem_odd: list[dict[str, Any]] = []
-    avaliadas = 0
+    avaliadas = inteiras = 0
+    agora = agora or now_et()
     for stat, rep in reports.items():
         for g in rep:
+            if started(g.get("jogo") or {}, agora):
+                continue
             for p in g["jogadores"]:
                 if p.get("p_over") is None or p.get("lesao") in FORA:
                     continue
                 if (p.get("l10") or 0) < min_media.get(stat, 0):
+                    continue
+                if p.get("linha") is not None and float(p["linha"]).is_integer():
+                    inteiras += 1
                     continue
                 sides = {"over": (p["p_over"], p.get("odd_over")), "under": (p["p_under"], p.get("odd_under"))}
                 has_odd = False
@@ -106,4 +131,5 @@ def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
         if r["player_id"] not in seen:
             seen.add(r["player_id"])
             melhores.append(r)
-    return {"edge_minimo": edge_min, "avaliadas": avaliadas, "com_odd": com_odd[:top], "sem_odd": melhores[:top]}
+    return {"edge_minimo": edge_min, "avaliadas": avaliadas, "linhas_inteiras": inteiras,
+            "com_odd": com_odd[:top], "sem_odd": melhores[:top]}

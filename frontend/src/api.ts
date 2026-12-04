@@ -239,7 +239,7 @@ export type ValorBase = { player_id: number; jogador: string; time: string; adve
   chance: number; odd_justa: number | null };
 export type ValorComOdd = ValorBase & { odd: number; implicita: number; edge: number; ev: number; chance_mercado: number | null };
 export type ValorSemOdd = ValorBase & { odd_minima: number | null };
-export type Valor = { data: string; edge_minimo: number; avaliadas: number; com_odd: ValorComOdd[]; sem_odd: ValorSemOdd[] };
+export type Valor = { data: string; edge_minimo: number; avaliadas: number; linhas_inteiras: number; com_odd: ValorComOdd[]; sem_odd: ValorSemOdd[] };
 
 export const api3 = {
   valor: (data: string) => call<Valor>(`/api/valor?${qs({ data })}`),

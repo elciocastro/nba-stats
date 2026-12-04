@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from nbastats.metrics import valor as vl
 
 
@@ -30,3 +32,23 @@ def test_listas_com_e_sem_odd():
     assert abs(o["ev"] - 0.2) < 1e-9 and o["odd_justa"] == 1 / 0.6 and o["chance_mercado"] is not None
     assert [r["player_id"] for r in out["sem_odd"]] == [4]
     assert abs(out["sem_odd"][0]["odd_minima"] - 1 / 0.63) < 1e-9
+
+
+def test_linha_inteira_fica_de_fora():
+    inteira_com = {**_p(1, 0.30, odd_under=2.0), "linha": 2}
+    inteira_sem = {**_p(2, 0.80), "linha": 7.0}
+    out = vl.value_bets({"pts": [{"jogadores": [inteira_com, inteira_sem, _p(3, 0.60, odd_over=2.0)]}]})
+    assert out["linhas_inteiras"] == 2 and out["avaliadas"] == 1
+    assert [r["player_id"] for r in out["com_odd"]] == [3] and out["sem_odd"] == []
+
+
+def test_jogo_comecado_ou_encerrado_fica_de_fora():
+    agenda = {"date": "2026-11-07", "status": "7:30 pm ET", "home_team_score": None}
+    rep = {"pts": [{"jogo": agenda, "jogadores": [_p(1, 0.60, odd_over=2.0)]}]}
+
+    def n(agora):
+        return len(vl.value_bets(rep, agora=agora)["com_odd"])
+    assert n(datetime(2026, 11, 7, 19, 29)) == 1
+    assert n(datetime(2026, 11, 7, 19, 30)) == 0
+    assert vl.started({"status": "Final"}, datetime(2026, 11, 7))
+    assert vl.started({**agenda, "home_team_score": 100}, datetime(2026, 11, 7))

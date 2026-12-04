@@ -41,6 +41,9 @@ export default function Valor() {
       </Recolhe>
 
       <h2>Com odd da casa</h2>
+      {v.linhas_inteiras > 0 && <p className="muted small">
+        {v.linhas_inteiras} {v.linhas_inteiras === 1 ? "linha inteira ficou" : "linhas inteiras ficaram"} de fora: nelas o
+        empate devolve a aposta, e a nossa conta ainda não separa o empate.</p>}
       {!v.com_odd.length ? (
         <p className="muted">
           {v.avaliadas ? `Nenhuma das ${v.avaliadas} odds digitadas tem edge de ${min} p.p. ou mais.`
