@@ -14,7 +14,7 @@ from typing import Any
 
 from . import betaniag as bt
 from . import historico as hs
-from .linhas import attach_lines, lines_for
+from .linhas import attach_lines, lines_for, odds_for
 from .matchup import load_matchup_rules, matchup_report
 from .projecao import load_projection_params
 
@@ -42,7 +42,7 @@ def day_report(conn: sqlite3.Connection, day: str, stat: str, version: str | Non
     report = copy.deepcopy(report)
     if not report:
         return report
-    report = attach_lines(report, stat, lines_for(conn, day, stat), params)
+    report = attach_lines(report, stat, lines_for(conn, day, stat), params, odds_for(conn, day, stat))
     report = hs.attach_history(report, None, day, stat, logs=logs)
     for g in report:
         g["validacao"] = bt.validation(g, cfg or bt.load_betaniag())

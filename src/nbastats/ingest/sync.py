@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from ..sources.base import DataSource, InjurySource, NewsSource
+from ..sources.base import DataSource, InjurySource, NewsSource, OddsSource
 from ..sources.injury_report import normalize_name
 
 BATCH = 500
@@ -297,7 +297,7 @@ def last_refresh(conn) -> str | None:
 def refresh(conn, source: DataSource, injury_source: InjurySource | None,
             min_interval_min: float = 15, force: bool = False,
             today: date | None = None, now: datetime | None = None,
-            news_source: NewsSource | None = None) -> dict[str, Any]:
+            news_source: NewsSource | None = None, odds_source: OddsSource | None = None) -> dict[str, Any]:
     """Atualização do dia: estatísticas dos últimos 2 dias (ou desde a
     última carga, se ela ficou parada), agenda de hoje e
     amanhã e o injury report. Se a última foi há menos de ``min_interval_min``
@@ -333,11 +333,28 @@ def refresh(conn, source: DataSource, injury_source: InjurySource | None,
                 sync_news(conn, news_source, transacoes=not recent_tx, today=today)
             except Exception:  # noqa: BLE001
                 pass
-        return {"games": stats["games"] + agenda["games"], "stats": stats["stats"],
+        n_odds = None
+        if odds_source is not None:  # falha fica no sync_log e não derruba a carga
+            try:
+                n_odds = sync_odds(conn, odds_source)["stats"]
+            except Exception:  # noqa: BLE001
+                pass
+        return {"odds": n_odds, "games": stats["games"] + agenda["games"], "stats": stats["stats"],
                 "lesoes": inj.get("injuries", 0), "relatorio": inj.get("report")}
 
     result = _logged(conn, "refresh", {"today": today.isoformat()}, work)
     return {"pulado": False, "ultima": last_refresh(conn), **result}
+
+
+def sync_odds(conn, source: OddsSource, now: datetime | None = None) -> dict[str, int]:
+    """Grava as odds das casas (uma linha por jogador, mercado e casa)."""
+    def work() -> dict[str, int]:
+        stamp = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
+        rows = [{"id": f"{o['date']}:{o['player_id']}:{o['market']}:{o['book']}", **o, "updated_at": stamp}
+                for o in source.odds()]
+        return {"games": 0, "stats": _upsert(conn, "odds", rows)}
+
+    return _logged(conn, "odds", {}, work)
 
 
 def sync_shot_zones(conn, source: DataSource, season: int, today: date | None = None) -> dict[str, int]:

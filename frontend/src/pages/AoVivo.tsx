@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { aoVivo, LinhaViva, linhasVivas, LiveGame, LivePlayer } from "../api";
+import { aoVivo, LinhaViva, linhasVivas, nomeCasa, LiveGame, LivePlayer } from "../api";
 import { Photo, Star, useFavs } from "../components";
 import { Esqueleto } from "../App";
 
@@ -64,13 +64,16 @@ const NOMES: Record<string, string> = { ...MK, pr: "Pts + Reb", pa: "Pts + Ast",
 
 /** Linhas digitadas do dia, de todos os mercados, com a barra enchendo até a linha. */
 function Acompanhando() {
+  const [todas, setTodas] = useState(false);
   const q = useQuery({ queryKey: ["linhasVivas"], queryFn: linhasVivas, refetchInterval: 30_000, refetchIntervalInBackground: false });
   if (!q.data) return q.error ? <div className="err">{String((q.error as Error).message)}</div> : null;
   return (
     <>
-      <h2>Linhas que você acompanha</h2>
-      {!q.data.linhas.length ? <p className="muted small" style={{ marginTop: 0 }}>Nenhuma linha digitada hoje. Abra um jogador, preencha “Linha da casa” e salve: ele aparece aqui.</p>
-        : <div className="vidas">{q.data.linhas.map((l) => <Vida key={`${l.player_id}${l.mercado}`} l={l} />)}</div>}
+      <h2>Linhas ao vivo</h2>
+      <p className="muted small" style={{ marginTop: 0 }}>Primeiro as que você digitou e as dos seus favoritos; depois as das casas.</p>
+      {!q.data.linhas.length ? <p className="muted small" style={{ marginTop: 0 }}>Nenhuma linha hoje. Abra um jogador, preencha “Linha da casa” e salve: ele aparece aqui.</p>
+        : <div className="vidas">{q.data.linhas.slice(0, todas ? 80 : 12).map((l) => <Vida key={`${l.player_id}${l.mercado}`} l={l} />)}</div>}
+      {q.data.linhas.length > 12 && <button className="btn vermais" onClick={() => setTodas(!todas)}>{todas ? "Ver menos" : `Ver mais ${q.data.linhas.length - 12}`}</button>}
     </>
   );
 }
@@ -89,7 +92,7 @@ function Vida({ l }: { l: LinhaViva }) {
         <span>Linha <strong>{l.alvo}</strong>{l.odd_over ? <> · over <strong>{l.odd_over.toFixed(2)}</strong></> : null}{l.odd_under ? <> · under <strong>{l.odd_under.toFixed(2)}</strong></> : null}</span></div>
         <Photo id={l.player_id} /></div>
       <div className="barra"><i style={{ width: `${cheio}%` }} /></div>
-      <div className="pe"><span>{txt}</span><span>{l.jogo}{l.jogo_status === 2 ? " · ao vivo" : fim ? " · fim" : ""}</span></div>
+      <div className="pe"><span>{txt}</span><span>{nomeCasa(l.casa)} · {l.jogo}{l.jogo_status === 2 ? " · ao vivo" : fim ? " · fim" : ""}</span></div>
     </button>
   );
 }

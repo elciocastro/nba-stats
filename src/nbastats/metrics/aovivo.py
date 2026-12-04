@@ -104,6 +104,7 @@ def pre_from_report(report: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
     """Pré-análise de cada jogador (do relatório do dia) no formato de ``live_report``."""
     return {p["player_id"]: {"proj": p.get("proj"), "min_esperado": (p.get("proj_detalhe") or {}).get("minutos"),
                              "linha": p.get("linha"), "linha_ref": p.get("linha_ref"),
+                             "casa": p.get("casa"),
                              "odd_over": p.get("odd_over"), "odd_under": p.get("odd_under"), "media": p.get("temporada"),
                              "l10": p.get("l10"), "jogador": p["jogador"], "time": p["time"]}
             for g in report for p in g["jogadores"]}
@@ -132,7 +133,7 @@ def live_report(games: list[dict[str, Any]], pre: dict[int, dict[str, Any]], sta
             players.append({**row, "player_id": jp["player_id"], "jogador": info.get("jogador") or jp["nome"],
                             "time": info.get("time"), "alvo": alvo, "linha_ref": info.get("linha_ref"),
                             "odd_over": info.get("odd_over"), "odd_under": info.get("odd_under"),
-                            "media": info.get("media"), "proj_pre": info.get("proj"),
+                            "casa": info.get("casa"), "media": info.get("media"), "proj_pre": info.get("proj"),
                             "em_quadra": jp.get("em_quadra"), "faltas": jp.get("faltas", 0)})
         players.sort(key=lambda r: (r["status"] == "bateu", r["chance"] or 0), reverse=True)
         out.append({k: v for k, v in g.items() if k != "jogadores"} | {"jogadores": players,
@@ -157,7 +158,7 @@ def tracked(live: list[dict[str, Any]], pre: dict[int, dict[str, Any]], stat: st
         if g is None:
             continue
         out.append({"player_id": pid, "jogador": info["jogador"], "time": info["time"], "mercado": stat,
-                    "alvo": info["linha"], "linha_ref": False, "odd_over": info.get("odd_over"),
+                    "alvo": info["linha"], "linha_ref": False, "casa": info.get("casa"), "odd_over": info.get("odd_over"),
                     "odd_under": info.get("odd_under"), "atual": 0, "final": info.get("proj"), "chance": None,
                     "falta": info["linha"], "status": None, "minutos": 0, "game_id": g["game_id"],
                     "jogo": f"{g['fora']} @ {g['casa']}", "jogo_status": g["status"], "jogo_texto": g["status_texto"]})

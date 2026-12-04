@@ -74,6 +74,13 @@ class LiveSource(Protocol):
     def live_games(self) -> list[dict[str, Any]]: ...
 
 
+class OddsSource(Protocol):
+    """Odds das casas para jogos que ainda não começaram: {date (ET), player_id,
+    market, book, line, odd_over, odd_under (decimais), starts_at (ISO UTC)}."""
+
+    def odds(self) -> list[dict[str, Any]]: ...
+
+
 class NewsSource(Protocol):
     """Notícias e transações da liga (só para a página inicial).
 

@@ -1,0 +1,10 @@
+# Odds automáticas (PropLine). Precisa de PROPLINE_API_KEY no .env do computador
+# que faz a carga. A odd digitada à mão sempre vale mais que a automática.
+habilitado: true
+# casas buscadas, em ordem: a primeira que tiver a prop vira a linha mostrada
+casas: [draftkings, fanduel, betmgm, pinnacle]
+# odd mais velha que isto (em relação a agora ou ao início do jogo) não é usada
+idade_max_min: 90
+# par over/under com margem da casa fora da faixa é descartado (dado estranho)
+margem_min: 0.0
+margem_max: 0.2

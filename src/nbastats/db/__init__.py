@@ -49,7 +49,7 @@ def init_db(conn: sqlite3.Connection) -> None:
 # apostas, linhas digitadas, favoritos, filtros, alertas enviados) são do uso
 # do site e nunca são tocadas pela importação.
 DATA_TABLES = ("teams", "players", "games", "player_game_stats", "injury_reports", "injuries",
-               "shot_zones_daily", "news", "transactions", "predictions", "calibration", "sync_log")
+               "shot_zones_daily", "news", "transactions", "predictions", "calibration", "odds", "sync_log")
 SNAPSHOT_TABLES = ("shot_zones",)  # fotografia: a nova substitui a anterior inteira
 
 

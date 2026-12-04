@@ -4,6 +4,7 @@ from .sync import (
     refresh,
     sync_injuries,
     sync_news,
+    sync_odds,
     sync_range,
     sync_schedule,
     sync_season,
@@ -11,6 +12,6 @@ from .sync import (
 )
 
 __all__ = [
-    "last_refresh", "range_start", "refresh", "sync_injuries", "sync_news", "sync_range", "sync_schedule", "sync_season",
-    "sync_shot_zones",
+    "last_refresh", "range_start", "refresh", "sync_injuries", "sync_news", "sync_odds", "sync_range",
+    "sync_schedule", "sync_season", "sync_shot_zones",
 ]

@@ -32,7 +32,7 @@ from .metrics import (
     rank_potenciais,
     save_projection_params,
 )
-from .sources import FONTES, build_injury_source, build_news_source, build_source
+from .sources import FONTES, build_injury_source, build_news_source, build_odds_source, build_source
 
 
 def _table(rows: list[dict], cols: list[str], limit: int = 25) -> None:
@@ -251,15 +251,18 @@ def main(argv: list[str] | None = None) -> int:
               f"{result['unmatched']} sem correspondência na base")
 
     elif args.cmd == "atualizar":
+        from .metrics.linhas import load_odds_config
         source = build_source(args.fonte or settings.fonte, settings)
         result = refresh(conn, source, build_injury_source(),
-                         min_interval_min=args.intervalo, force=args.forcar, news_source=build_news_source())
+                         min_interval_min=args.intervalo, force=args.forcar, news_source=build_news_source(),
+                         odds_source=build_odds_source(load_odds_config()))
         if result["pulado"]:
             print(f"Já atualizado há {result['minutos']} min ({result['ultima']} UTC). "
                   "Use --forcar para refazer.")
         else:
             print(f"OK: {result['games']} jogos, {result['stats']} linhas, "
-                  f"injury report {result['relatorio']} ({result['lesoes']} jogadores)")
+                  f"injury report {result['relatorio']} ({result['lesoes']} jogadores)"
+                  + (f", {result['odds']} odds" if result.get("odds") is not None else ""))
         from .metrics.apostas import load_bet_config, settle_bets
         done = settle_bets(conn, load_bet_config())
         if done:

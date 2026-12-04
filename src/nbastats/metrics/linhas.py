@@ -13,8 +13,11 @@ from __future__ import annotations
 import math
 import sqlite3
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 # ---------- distribuição ----------
 
@@ -163,6 +166,38 @@ def lines_for(conn: sqlite3.Connection, day: str, market: str) -> dict[int, dict
     return {r["player_id"]: dict(r) for r in cur}
 
 
+def load_odds_config(path: str | Path = "config/odds.yaml") -> dict[str, Any]:
+    p = Path(path)
+    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.exists() else {}
+
+
+def odds_for(conn: sqlite3.Connection, day: str, market: str, cfg: dict[str, Any] | None = None,
+             now: datetime | None = None) -> dict[int, list[dict[str, Any]]]:
+    """Odds automáticas por jogador, na ordem de preferência das casas. Odd velha
+    (a casa tirou a prop, ou a carga parou) fica de fora; depois do início do
+    jogo vale a de fechamento."""
+    cfg = load_odds_config() if cfg is None else cfg
+    casas = list(cfg.get("casas") or [])
+    now = now or datetime.now(timezone.utc)
+    idade = timedelta(minutes=cfg.get("idade_max_min", 90))
+    out: dict[int, list[dict[str, Any]]] = {}
+    for r in conn.execute("SELECT * FROM odds WHERE date = ? AND market = ?", (day, market)):
+        ref = min(now, datetime.fromisoformat(r["starts_at"]))
+        if r["book"] in casas and datetime.fromisoformat(r["updated_at"]) >= ref - idade:
+            out.setdefault(r["player_id"], []).append(
+                {"casa": r["book"], "linha": r["line"], "odd_over": r["odd_over"], "odd_under": r["odd_under"],
+                 "updated_at": r["updated_at"]})
+    for v in out.values():
+        v.sort(key=lambda o: casas.index(o["casa"]))
+    return out
+
+
+def markets_with_lines(conn: sqlite3.Connection, day: str) -> list[str]:
+    """Mercados com linha digitada ou odd automática no dia."""
+    return [r[0] for r in conn.execute("SELECT market FROM lines WHERE date = ? UNION SELECT market FROM odds"
+                                       " WHERE date = ? ORDER BY 1", (day, day))]
+
+
 def find_player(conn: sqlite3.Connection, text: str) -> list[dict[str, Any]]:
     """Busca por parte do nome, sem acento e sem diferenciar maiúsculas."""
     from ..sources.injury_report import normalize_name
@@ -175,13 +210,23 @@ def find_player(conn: sqlite3.Connection, text: str) -> list[dict[str, Any]]:
 # ---------- juntar com a análise ----------
 
 def attach_lines(report: list[dict[str, Any]], stat: str, lines: dict[int, dict[str, Any]],
-                 params: dict[str, Any]) -> list[dict[str, Any]]:
+                 params: dict[str, Any], odds: dict[int, list[dict[str, Any]]] | None = None) -> list[dict[str, Any]]:
     """Acrescenta linha, chance de over/under, valor esperado e taxas de acerto
     a cada jogador do relatório de matchups (com projeção)."""
     market = (params.get("mercados") or {}).get(stat) or {}
     for game in report:
         for p in game["jogadores"]:
-            saved = lines.get(p["player_id"])
+            saved = lines.get(p["player_id"])  # digitada vale mais que a automática
+            p["odds_casas"] = [] if saved else [dict(o) for o in (odds or {}).get(p["player_id"], [])]
+            for o in p["odds_casas"]:
+                po = prob_over(p.get("proj"), o["linha"], market)
+                o["p_over"] = round(po, 3) if po is not None else None
+                o["p_under"] = round(1 - po, 3) if po is not None else None
+                o["p_push"] = prob_push(p.get("proj"), o["linha"], market)
+            if not saved and p["odds_casas"]:
+                a = p["odds_casas"][0]
+                saved = {"line": a["linha"], "odd_over": a["odd_over"], "odd_under": a["odd_under"], "source": a["casa"]}
+            p["casa"] = saved.get("source") if saved else None
             line = saved["line"] if saved else reference_line(p["l10"])
             p_over = prob_over(p.get("proj"), line, market)
             push = prob_push(p.get("proj"), line, market)

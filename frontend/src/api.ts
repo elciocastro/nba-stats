@@ -16,6 +16,7 @@ export type Jogador = {
   player_id: number; jogador: string; time: string; adversario: string; game_id: number;
   grupo: string | null; posicao_est: string | null; lesao: string | null; lesao_motivo: string | null;
   linha: number | null; linha_ref: boolean; odd_over: number | null; odd_under: number | null;
+  casa?: string | null; odds_casas?: { casa: string; linha: number; odd_over: number; odd_under: number; p_over: number | null }[];
   proj: number | null; diff: number | null; p_over: number | null; p_under: number | null;
   ev: number | null; lado: "over" | "under" | null; chance: number | null;
   l5: number | null; l10: number | null; temporada: number | null;
@@ -167,7 +168,7 @@ export const aoVivo = (mercado: string, alvo: string) =>
   call<{ data: string | null; jogos: LiveGame[]; destaques: LivePlayer[]; atualizado_ha: number }>(`/api/aovivo?mercado=${mercado}&alvo=${alvo}`);
 
 export type LinhaViva = { player_id: number; jogador: string; time: string; mercado: string; alvo: number; atual: number;
-  final: number | null; chance: number | null; status: string | null; odd_over: number | null; odd_under: number | null;
+  final: number | null; chance: number | null; status: string | null; odd_over: number | null; odd_under: number | null; casa?: string | null; minha: boolean;
   minutos: number; game_id: number; jogo: string; jogo_status: number; jogo_texto: string };
 export const linhasVivas = () => call<{ data: string | null; linhas: LinhaViva[] }>("/api/aovivo/linhas");
 
@@ -243,7 +244,7 @@ export type Sistema = { carga: { ultima_ok: string | null; horas: number | null;
 export type ValorBase = { player_id: number; jogador: string; time: string; adversario: string; mercado: string;
   linha: number | null; linha_ref: boolean; proj: number | null; lesao: string | null; lado: "over" | "under";
   p_push: number | null; chance: number; odd_justa: number | null };
-export type ValorComOdd = ValorBase & { odd: number; implicita: number; edge: number; ev: number; chance_mercado: number | null };
+export type ValorComOdd = ValorBase & { casa?: string | null; odd: number; implicita: number; edge: number; ev: number; chance_mercado: number | null };
 export type ValorSemOdd = ValorBase & { odd_minima: number | null };
 export type Valor = { data: string; edge_minimo: number; avaliadas: number; com_odd: ValorComOdd[]; sem_odd: ValorSemOdd[] };
 
@@ -327,3 +328,6 @@ export type Liga = { data: string; rodada: string | null; resultados: Resultado[
   noticias: Manchete[]; transacoes: Transacao[] };
 // L = para fundo claro, D = para fundo escuro
 export const teamLogo = (id: number, v: "L" | "D" = "L") => `https://cdn.nba.com/logos/nba/${id}/global/${v}/logo.svg`;
+
+const CASAS: Record<string, string> = { manual: "digitada", draftkings: "DraftKings", fanduel: "FanDuel", betmgm: "BetMGM", pinnacle: "Pinnacle" };
+export const nomeCasa = (c?: string | null) => (c ? CASAS[c] ?? c : "");
