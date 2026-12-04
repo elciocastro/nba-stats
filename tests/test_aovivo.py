@@ -90,3 +90,33 @@ def test_api_ao_vivo(monkeypatch):
         assert TestClient(api.app).get("/api/aovivo", params={"alvo": "x"}).status_code == 400
     finally:
         api.app.dependency_overrides.clear()
+
+
+def test_destaque_contra_a_media(conn):
+    conn.execute("INSERT INTO teams (id, abbreviation) VALUES (1, 'AAA'), (2, 'BBB')")
+    conn.execute("INSERT INTO players (id, first_name, last_name) VALUES (9, 'A', 'B')")
+    for i in range(1, 4):
+        conn.execute("INSERT INTO games (id, date, season, postseason, status, home_team_id, visitor_team_id)"
+                     " VALUES (?, ?, 2026, 0, 'Final', 1, 2)", (i, f"2026-11-0{i}"))
+        conn.execute("INSERT INTO player_game_stats (id, game_id, player_id, team_id, minutes, pts, reb, ast, fg3m)"
+                     " VALUES (?, ?, 9, 1, 30, 20, 1, 8, 1)", (i, i))
+
+    def box(ao_vivo=True, **v):
+        p = {"player_id": 9, "min": 12, "pts": 0, "reb": 0, "ast": 0, "fg3m": 0, "pra": 0, **v}
+        return av.mark_box(conn, {"data": "2026-11-10", "ao_vivo": ao_vivo,
+                                  "times": [{"jogadores": [p]}]})["times"][0]["jogadores"][0]
+    assert box(pts=21)["destaque"]["pts"] == "acima" and box(pts=21)["media"]["pts"] == 20
+    assert box(pts=12)["destaque"]["pts"] == "ritmo"             # 12 em 12 min; o normal é 8
+    assert "pts" not in box(pts=8)["destaque"]
+    assert "pts" not in box(ao_vivo=False, pts=12)["destaque"]   # ritmo só com o jogo em andamento
+    assert box(reb=3)["destaque"] == {}                          # acima da média 1, mas pouco
+
+
+def test_linhas_acompanhadas(conn):
+    g = {"game_id": 1, "status": 2, "status_texto": "Q2", "casa": "AAA", "fora": "BBB", "jogadores": [
+        {"player_id": 9, "alvo": 9.5, "linha_ref": False, "chance": 0.4}, {"player_id": 8, "alvo": 5.5, "linha_ref": True}]}
+    depois = {**g, "game_id": 2, "status": 1, "casa": "CCC", "fora": "DDD", "jogadores": []}
+    pre = {7: {"jogador": "Z", "time": "CCC", "linha": 4.5, "linha_ref": False, "odd_over": 1.9, "proj": 5}}
+    r = av.tracked([g, depois], pre, "ra")
+    assert [(x["player_id"], x["jogo_status"]) for x in r] == [(9, 2), (7, 1)]
+    assert r[1]["odd_over"] == 1.9 and r[1]["atual"] == 0

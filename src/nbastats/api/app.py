@@ -340,8 +340,10 @@ def inicio(data: str | None = None, betaniag: bool | None = None, conn=Depends(g
         return {"data": day, "jogos": [], "oportunidades": {"com_odd": [], "sem_odd": []}, "em_alta": []}
     mins = (bt.load_betaniag().get("destaques") or {}).get("min_media") or dq.MIN_MEDIA
     opp = dq.opportunities(reports, cfg, min_media=mins)
+    edge = float((ap.load_bet_config().get("valor") or {}).get("edge_minimo", 0.03))
     for k in opp:
         for o in opp[k]:
+            o["odd_minima"] = vl.min_odd(o["chance"], edge)
             o["valores"] = [g[o["mercado"]] for g in reversed(o.pop("historico")[:10])]
     return {"data": day, "jogos": dq.game_cards(reports, cfg, mins), "oportunidades": opp,
             "em_alta": dq.rising(reports["pra"])}
@@ -745,17 +747,19 @@ def _com_ao_vivo(jogos: list[dict[str, Any]], day: str, live) -> list[dict[str, 
 @app.get("/api/jogo/{game_id}")
 def game_route(game_id: int, conn=Depends(get_conn), live=Depends(get_live)):
     box = rk.boxscore_game(conn, game_id)
-    if box is None or not any(t["jogadores"] for t in box["times"]):
+    # em andamento, o banco pode ter um parcial antigo: o placar ao vivo vale mais
+    if box is None or not (box["status"] or "").startswith("Final") or not any(t["jogadores"] for t in box["times"]):
         try:
-            g = next((x for x in _live_games(live) if x["game_id"] == game_id and x["status"] >= 2), None)
+            g = next((x for x in _live_games(live) if x["game_id"] == game_id and x["status"] >= 2
+                      and x["jogadores"]), None)
         except Exception:
             g = None
         if g is not None:
             names = {r["abbreviation"]: r["full_name"] for r in conn.execute("SELECT abbreviation, full_name FROM teams")}
-            return rk.live_boxscore(g, names)
+            return av.mark_box(conn, rk.live_boxscore(g, names), load_projection_params().get("ao_vivo"))
     if box is None:
         raise HTTPException(404, "Jogo não encontrado.")
-    return {**box, "ao_vivo": False}
+    return av.mark_box(conn, {**box, "ao_vivo": False}, load_projection_params().get("ao_vivo"))
 
 
 @app.get("/api/jogos/time/{team_id}")
@@ -937,9 +941,28 @@ def ao_vivo(mercado: str = "pts", alvo: str = "linha", conn=Depends(get_conn), l
     out = av.live_report(games, av.pre_from_report(report), mercado, load_projection_params(), alvo)
     top = [{**p, "jogo": f"{g['fora']} @ {g['casa']}", "game_id": g["game_id"]}
            for g in out if g["status"] == 2 for p in g["jogadores"]
-           if p["status"] in ("a caminho", "precisa acelerar")]
-    top.sort(key=lambda r: r["chance"] or 0, reverse=True)
+           if p["status"] in ("bateu", "a caminho", "precisa acelerar")]
+    top.sort(key=lambda r: (r["status"] == "bateu", -(r["chance"] or 0)))  # quem já bateu vai para o fim
     return {"data": day, "jogos": out, "destaques": top[:15], "atualizado_ha": round(__import__("time").time() - _LIVE["t"])}
+
+
+@app.get("/api/aovivo/linhas")
+def ao_vivo_linhas(conn=Depends(get_conn), live=Depends(get_live)):
+    """As linhas digitadas do dia, de qualquer mercado, acompanhadas ao vivo."""
+    try:
+        games = _live_games(live)
+    except Exception as exc:
+        raise HTTPException(502, f"Placar ao vivo indisponível: {exc}")
+    if not games:
+        return {"data": None, "linhas": []}
+    day, params, version = games[0]["data"], load_projection_params(), last_refresh(conn)
+    out = []
+    for (m,) in conn.execute("SELECT DISTINCT market FROM lines WHERE date = ? ORDER BY market", (day,)).fetchall():
+        if m in MARKETS:
+            pre = av.pre_from_report(day_report(conn, day, m, version, None))
+            out += av.tracked(av.live_report(games, pre, m, params), pre, m)
+    out.sort(key=lambda r: (r["jogo_status"] != 2, -(r["chance"] or 0)))
+    return {"data": day, "linhas": out}
 
 
 # ---------- site (frontend/dist), se montado ----------

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
-import { api, api2, Atuacao, Classif, Liga, Manchete, Oportunidade, Resultado } from "../api";
+import { api, api2, api3, Atuacao, Classif, Liga, Manchete, Oportunidade, Resultado } from "../api";
 import { quandoAtualizou, usePrefs } from "../App";
-import { Bars, num, Num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
+import { Bars, num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
 import { BolaQuicando } from "../marca";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM" };
@@ -18,20 +18,21 @@ export default function Inicio() {
       <div className="secao"><h1>Início</h1><span className="muted small">{dataLonga(data)}
         {meta.data && <> · dados de {quandoAtualizou(meta.data.atualizado)}</>}</span></div>
       {liga.error && <div className="err" style={{ marginTop: 10 }}>{String((liga.error as Error).message)}</div>}
+      <Hoje />
+      {liga.isLoading && <Carregando texto="Buscando a liga…" />}
       {L && L.resultados.length > 0 && <Rodada l={L} />}
-      <div className="home">
-        <div>
-          <Hoje />
-          {L && L.destaques.length > 0 && <Destaques d={L.destaques} rodada={L.rodada!} />}
-        </div>
-        <aside className="side">
-          {liga.isLoading && <Carregando texto="Buscando a liga…" />}
-          {L && <Noticias n={L.noticias} />}
-          {L && <Classificacao c={L.classificacao} />}
-          {L && <Lideres l={L.lideres} />}
-          {L && <Transacoes t={L.transacoes} />}
-        </aside>
-      </div>
+      {L && (
+        <div className="home">
+          <div>
+            {L.destaques.length > 0 && <Destaques d={L.destaques} rodada={L.rodada!} />}
+            <Noticias n={L.noticias} />
+            <Transacoes t={L.transacoes} />
+          </div>
+          <aside className="side">
+            <Classificacao c={L.classificacao} />
+            <Lideres l={L.lideres} />
+          </aside>
+        </div>)}
     </>
   );
 }
@@ -61,7 +62,7 @@ function Rodada({ l }: { l: Liga }) {
   return (
     <>
       <div className="secao"><h2>Última rodada · {dataCurta(l.rodada!)}</h2><NavLink to="/jogos">box scores ›</NavLink></div>
-      <div className="rodada">{l.resultados.map((r) => (
+      <div className="rodada grade">{l.resultados.map((r) => (
         <div key={r.game_id} className="res" onClick={() => nav(`/jogos/${r.game_id}`)} title="Abrir o box score">
           {lado(r, false)}{lado(r, true)}
           <span className="top">{top(r.cestinha_fora)} · {top(r.cestinha_casa)}</span>
@@ -187,6 +188,9 @@ function Hoje() {
   const open = (id: number, mercado: string) => nav(`/jogador/${id}?mercado=${mercado}`);
   const fav = useFavs();
   const pra = useQuery({ queryKey: ["props", data, "pra", betaniag], queryFn: () => api.props(data, "pra", betaniag) });
+  const placar = useQuery({ queryKey: ["jogos", data], queryFn: () => api3.jogos(data),
+    refetchInterval: (qq) => (qq.state.data?.jogos.some((j) => j.ao_vivo) ? 30_000 : 120_000) });
+  const vivo = (id: number) => placar.data?.jogos.find((j) => j.id === id);
   const favPlayers = (pra.data?.jogadores ?? []).filter((p) => fav.playerFav(p));
 
   if (q.isLoading) return <><h2>Hoje</h2><Carregando texto="Montando as projeções do dia… (a primeira conta leva alguns segundos)" /></>;
@@ -197,13 +201,30 @@ function Hoje() {
   const opps = [...d.oportunidades.com_odd, ...d.oportunidades.sem_odd];
   return (
     <>
-      <h2>Hoje · {d.jogos.length} jogos</h2>
-      <div className="kpis">
-        <div className="kpi"><div className="l">Jogos</div><div className="v"><Num v={d.jogos.length} /></div></div>
-        <div className="kpi"><div className="l">Props boas</div><div className="v">{betaniag ? <Num v={d.jogos.reduce((a, j) => a + j.props_boas, 0)} /> : "—"}</div>
-          <div className="s">{betaniag ? "selo Forte/Boa" : "ligue o BetânIAG"}</div></div>
-        <div className="kpi"><div className="l">Com odd da casa</div><div className="v"><Num v={d.oportunidades.com_odd.length} /></div></div>
-        <div className="kpi"><div className="l">Em alta</div><div className="v"><Num v={d.em_alta.length} /></div></div>
+      <h2>Hoje · {d.jogos.length} {d.jogos.length === 1 ? "jogo" : "jogos"}</h2>
+      <div className="games hoje">
+        {d.jogos.map((g) => { const ao = vivo(g.game_id); const ir = () => nav(`/jogos/${g.game_id}?dia=${data}`); return (
+          <div className="game" key={g.game_id} role="link" tabIndex={0} style={{ cursor: "pointer" }} title="Ver detalhes da partida"
+            onClick={ir} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && ir()}>
+            <div className="conf">
+              <span><TeamLogo id={g.fora_id} size={36} /><b>{g.fora}</b>{ao?.placar_fora != null && <strong>{ao.placar_fora}</strong>}</span>
+              <small>{ao?.ao_vivo && <span className="pulse">● </span>}{ao?.status ?? g.status}</small>
+              <span>{ao?.placar_casa != null && <strong>{ao.placar_casa}</strong>}<b>{g.casa}</b><TeamLogo id={g.casa_id} size={36} /></span>
+            </div>
+            <div className="row" style={{ gap: 6, marginTop: 8 }}>
+              {g.favorito && <span className="chip">{g.favorito} por {num(g.margem)}</span>}
+              {g.blowout != null && <span className={`chip ${g.blowout >= 0.4 ? "bad" : ""}`}>risco de lavada {Math.round(100 * g.blowout)}%</span>}
+              {g.ritmo_vs_liga != null && <span className={`chip ${g.ritmo_vs_liga >= 1.5 ? "hot" : ""}`}>ritmo {g.ritmo_vs_liga > 0 ? "+" : ""}{g.ritmo_vs_liga}</span>}
+              {g.props_boas > 0 && <span className="chip ok">{g.props_boas} props boas</span>}
+              {g.validacao?.status === "validada" && <span className="chip ok">validada</span>}
+            </div>
+            <div className="d">{g.fora}: {g.desfalques.fora.join(", ") || "—"}<br />{g.casa}: {g.desfalques.casa.join(", ") || "—"}</div>
+            {g.melhor && (
+              <div className="b" onClick={(e) => { e.stopPropagation(); open(g.melhor!.player_id, g.melhor!.mercado); }}>
+                Maior chance: <b>{g.melhor.jogador}</b> {g.melhor.lado} {g.melhor.linha} {MK[g.melhor.mercado]} · {Math.round(100 * g.melhor.chance)}%
+              </div>
+            )}
+          </div>); })}
       </div>
 
       {favPlayers.length > 0 && (
@@ -220,28 +241,6 @@ function Hoje() {
           </div>
         </>
       )}
-
-      <h2>Jogos do dia</h2>
-      <div className="games">
-        {d.jogos.map((g) => (
-          <div className="game" key={g.game_id}>
-            <div className="t">{g.fora} @ {g.casa}<small>{g.placar ?? g.status}</small></div>
-            <div className="row" style={{ gap: 6, marginTop: 8 }}>
-              {g.favorito && <span className="chip">{g.favorito} por {num(g.margem)}</span>}
-              {g.blowout != null && <span className={`chip ${g.blowout >= 0.4 ? "bad" : ""}`}>blowout {Math.round(100 * g.blowout)}%</span>}
-              {g.ritmo_vs_liga != null && <span className={`chip ${g.ritmo_vs_liga >= 1.5 ? "hot" : ""}`}>ritmo {g.ritmo_vs_liga > 0 ? "+" : ""}{g.ritmo_vs_liga}</span>}
-              {g.props_boas > 0 && <span className="chip ok">{g.props_boas} props boas</span>}
-              {g.validacao?.status === "validada" && <span className="chip ok">validada</span>}
-            </div>
-            <div className="d">{g.fora}: {g.desfalques.fora.join(", ") || "—"}<br />{g.casa}: {g.desfalques.casa.join(", ") || "—"}</div>
-            {g.melhor && (
-              <div className="b" onClick={() => open(g.melhor!.player_id, g.melhor!.mercado)}>
-                Maior chance: <b>{g.melhor.jogador}</b> {g.melhor.lado} {g.melhor.linha} {MK[g.melhor.mercado]} · {Math.round(100 * g.melhor.chance)}%
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
 
       <div className="grid2">
         <section>
@@ -279,7 +278,7 @@ function OppRow({ o, onClick }: { o: Oportunidade; onClick: () => void }) {
       <div className="who">
         <div className="nm">{o.jogador}<small>{o.time} x {o.adversario}</small> {o.lesao && <span className="tag">{o.lesao}</span>}</div>
         <div className="ln">{o.lado === "over" ? "Over" : "Under"} {o.linha}{o.linha_ref ? " ref" : ""} {MK[o.mercado]}
-          {o.odd ? ` @ ${o.odd.toFixed(2)}` : ""}{o.ev != null ? ` · EV ${o.ev > 0 ? "+" : ""}${Math.round(100 * o.ev)}%` : ""}</div>
+          {o.odd ? ` @ ${o.odd.toFixed(2)}` : ""}{o.ev != null ? ` · EV ${o.ev > 0 ? "+" : ""}${Math.round(100 * o.ev)}%` : o.odd_minima ? ` · pede odd ${o.odd_minima.toFixed(2)}` : ""}</div>
       </div>
       <div className="ed"><div className="l">PROJ</div><div className={`v ${cls}`}>{num(o.proj)}</div>
         <div className="small"><SealBadge s={o.selo}>{o.lado === "over" ? "▲" : "▼"} {Math.round(100 * o.chance)}%</SealBadge></div></div>

@@ -58,13 +58,13 @@ export type Detalhe = Omit<Jogador, "adversario"> & {
 export type Oportunidade = {
   player_id: number; jogador: string; time: string; adversario: string; mercado: string;
   linha: number; linha_ref: boolean; proj: number | null; lado: string; chance: number;
-  odd: number | null; ev: number | null; selo: Selo | null; valores: number[]; lesao: string | null;
+  odd: number | null; ev: number | null; selo: Selo | null; valores: number[]; lesao: string | null; odd_minima?: number | null;
 };
 
 export type Inicio = {
   data: string;
   jogos: {
-    game_id: number; casa: string; fora: string; status: string | null; placar: string | null;
+    game_id: number; casa: string; fora: string; casa_id: number; fora_id: number; status: string | null; placar: string | null;
     favorito: string | null; margem: number | null; blowout: number | null; ritmo_vs_liga: number | null;
     desfalques: { casa: string[]; fora: string[] }; props_boas: number;
     melhor: { jogador: string; player_id: number; mercado: string; lado: string; linha: number; chance: number } | null;
@@ -156,7 +156,7 @@ export type LivePlayer = {
   player_id: number; jogador: string; time: string; atual: number; minutos: number; restante: number;
   final: number; chance: number | null; falta: number | null; status: string | null; alertas: string[];
   alvo: number | null; linha_ref: boolean; media: number | null; proj_pre: number | null;
-  em_quadra: boolean; faltas: number; jogo?: string; game_id?: number;
+  em_quadra: boolean; faltas: number; jogo?: string; game_id?: number; odd_over?: number | null; odd_under?: number | null;
 };
 export type LiveGame = {
   game_id: number; status: number; status_texto: string; periodo: number; relogio_seg: number;
@@ -165,6 +165,11 @@ export type LiveGame = {
 };
 export const aoVivo = (mercado: string, alvo: string) =>
   call<{ data: string | null; jogos: LiveGame[]; destaques: LivePlayer[]; atualizado_ha: number }>(`/api/aovivo?mercado=${mercado}&alvo=${alvo}`);
+
+export type LinhaViva = { player_id: number; jogador: string; time: string; mercado: string; alvo: number; atual: number;
+  final: number | null; chance: number | null; status: string | null; odd_over: number | null; odd_under: number | null;
+  minutos: number; game_id: number; jogo: string; jogo_status: number; jogo_texto: string };
+export const linhasVivas = () => call<{ data: string | null; linhas: LinhaViva[] }>("/api/aovivo/linhas");
 
 // ---------- apostas, comparar, notícias ----------
 export type Bet = { id: number; date: string; jogador: string; player_id: number; market: string; side: string;
@@ -222,7 +227,8 @@ export type JogoTime = { id: number; data: string; em_casa: boolean; adversario:
   status: string | null; playoffs: boolean; resultado: "V" | "D" | null; tem_box: boolean };
 export type BoxRow = { player_id: number; jogador: string; posicao: string | null; min: number; pts: number; reb: number; ast: number;
   stl: number; blk: number; turnover: number; pf: number; fgm: number; fga: number; fg3m: number; fg3a: number; ftm: number; fta: number;
-  oreb: number; dreb: number; plus_minus: number | null; pra: number };
+  oreb: number; dreb: number; plus_minus: number | null; pra: number;
+  media?: Record<string, number> | null; destaque?: Record<string, "acima" | "ritmo"> };
 export type BoxTime = { lado: string; time_id: number; time: string; nome: string; placar: number | null; jogadores: BoxRow[];
   nao_jogaram: string[]; totais: Record<string, number | null> };
 export type UsuarioAdm = { id: number; login: string; nome: string; papel: string; ativo: boolean; expira_em: string | null;
@@ -319,4 +325,5 @@ export type Liga = { data: string; rodada: string | null; resultados: Resultado[
   classificacao: { East: Classif[]; West: Classif[] };
   lideres: { min_jogos: number; categorias: Record<string, { nome: string; jogadores: { player_id: number; jogador: string; time: string; jogos: number; media: number }[] }> };
   noticias: Manchete[]; transacoes: Transacao[] };
-export const teamLogo = (id: number) => `https://cdn.nba.com/logos/nba/${id}/global/L/logo.svg`;
+// L = para fundo claro, D = para fundo escuro
+export const teamLogo = (id: number, v: "L" | "D" = "L") => `https://cdn.nba.com/logos/nba/${id}/global/${v}/logo.svg`;

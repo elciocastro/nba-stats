@@ -54,7 +54,8 @@ def game_cards(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
             pace = round((r["casa"] + r["fora"]) / 2 - r["liga"], 1)
         m = g.get("margem_esperada")
         cards.append({
-            "game_id": j["id"], "casa": j["home"], "fora": j["visitor"], "status": j.get("status"),
+            "game_id": j["id"], "casa": j["home"], "fora": j["visitor"],
+            "casa_id": j.get("home_team_id"), "fora_id": j.get("visitor_team_id"), "status": j.get("status"),
             "placar": None if j["home_team_score"] is None
             else f"{j['visitor_team_score']}-{j['home_team_score']}",
             "favorito": None if m is None else (j["home"] if m >= 0 else j["visitor"]),
