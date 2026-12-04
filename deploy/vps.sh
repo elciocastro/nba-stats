@@ -18,7 +18,7 @@
 # faz upsert das tabelas de dados e não toca nas de uso (src/nbastats/db).
 #
 # Variáveis: VPS (padrão root@45.159.173.222), SSH_KEY (~/.ssh/netsentinel-vps),
-# PORTA (8100), PORTA_ANTIGO (vazio = não sobe o Streamlit; 8501 para subir),
+# PORTA (8100),
 # DOMINIO (com HTTPS atrás de um Caddy: o contêiner entra na rede REDE, padrão
 # netsentinel_default, com o nome nba-stats, e a porta fica só em 127.0.0.1;
 # fica gravado na VPS, então só precisa ser passado uma vez).
@@ -29,7 +29,6 @@ ACAO="${1:-subir}"
 VPS="${2:-${VPS:-root@45.159.173.222}}"
 KEY="${SSH_KEY:-$HOME/.ssh/netsentinel-vps}"
 PORTA="${PORTA:-8100}"
-PORTA_ANTIGO="${PORTA_ANTIGO-}"
 DOMINIO="${DOMINIO:-}"
 REDE="${REDE:-netsentinel_default}"
 DIR=/opt/nba-stats
@@ -102,12 +101,6 @@ reiniciar() {
   r "docker rm -f nba-stats nba-stats-antigo >/dev/null 2>&1 || true
      docker run -d --name nba-stats --restart unless-stopped --memory 512m --cpus 0.5 $rede \
        $pub --env-file $DIR/.env -v $DIR/data:/app/data nba-stats:atual >/dev/null
-     if [ -n '$PORTA_ANTIGO' ]; then
-       docker run -d --name nba-stats-antigo --restart unless-stopped --memory 384m --cpus 0.5 \
-         -p $PORTA_ANTIGO:8501 --env-file $DIR/.env -v $DIR/data:/app/data nba-stats:atual \
-         streamlit run src/nbastats/web/app.py --server.address=0.0.0.0 --server.headless=true \
-         --browser.gatherUsageStats=false >/dev/null
-     fi
      for i in \$(seq 60); do curl -sf localhost:$PORTA/api/saude >/dev/null && break; sleep 1; done
      docker ps --filter name=nba-stats --format '{{.Names}} {{.Status}}'"
   endereco
@@ -116,7 +109,6 @@ reiniciar() {
 endereco() {
   if [ -n "$DOMINIO" ]; then echo "Site: https://$DOMINIO"
   else echo "Site: http://${VPS#*@}:$PORTA (HTTP sem cadeado: só para teste)"; fi
-  [ -n "$PORTA_ANTIGO" ] && echo "Site antigo: http://${VPS#*@}:$PORTA_ANTIGO"
   return 0
 }
 

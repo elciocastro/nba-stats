@@ -8,14 +8,14 @@ do injury report oficial e o risco de blowout.
 
 ```
 nba_api / BALLDONTLIE ─┐
-injury report (PDF) ───┼─> ingestão (upsert) ─> SQLite ─> métricas ─> site Streamlit / CLI
+injury report (PDF) ───┼─> ingestão (upsert) ─> SQLite ─> métricas ─> site / CLI
 zonas de arremesso ────┘                                    ▲
                     config/matchup.yaml · config/projecao.yaml · config/potencial.yaml
 ```
 
 ## O que já faz
 
-**Site** (`streamlit run src/nbastats/web/app.py`, tema escuro):
+**Site** (API FastAPI + React, https://nba.elciocastro.com):
 
 - **Início**: destaques do dia. Cartões dos jogos (favorito, blowout,
   ritmo, desfalques, maior chance), melhores oportunidades e jogadores em
@@ -76,7 +76,7 @@ Python 3.10+.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[web,nbaapi,injury,dev]"
+pip install -e ".[api,nbaapi,injury,dev]"
 cp .env.example .env      # NBASTATS_FONTE; senha do site; chave da BALLDONTLIE se usar
 ```
 
@@ -170,16 +170,15 @@ New-NetFirewallRule -DisplayName "nba-stats 8100" -Direction Inbound -LocalPort 
 ```
 
 O IP do WSL muda quando o Windows reinicia; aí refaça o `portproxy`
-(`netsh interface portproxy show all` lista o que está ativo). Para o
-Streamlit antigo, troque 8100 por 8501.
+(`netsh interface portproxy show all` lista o que está ativo).
 
 Fora de casa: use uma VPN privada entre os seus aparelhos (ex.: Tailscale),
 em vez de abrir a porta para a internet. O login é por HTTP simples; na
 rede de casa serve, na internet precisa de HTTPS (6.4 do backlog).
 
-### Site novo (API + React), em migração
+### Site (API + React)
 
-O site novo convive com o Streamlit até cobrir todas as páginas. Hoje:
+O que tem em cada página:
 Início (destaques e favoritos), Jogador (gráficos interativos, tabela jogo a
 jogo ordenável e colorida, "e se jogar X minutos", linha da casa) e **Props
 integrado**: abas Props, Linhas, Matchups, DvP e Potenciais com o mesmo dia,
@@ -194,8 +193,8 @@ do jogador), **Comparar** (jogador × jogador, time × time, tendências) e
 **Lesões** (efeito cascata, o que mudou no injury report e quem pode voltar). O botão
 "Atualizar dados" no topo faz a mesma carga do `nbastats atualizar`. Só no
 **Ranking** (temporada, últimos N, diferença, por 36 minutos, playoffs,
-arremesso) e **Jogos** (box score completo). O Streamlit ainda
-sobe, mas tudo já existe no site novo.
+arremesso) e **Jogos** (box score completo). O site antigo
+(Streamlit) está em `legado/streamlit`, só para consulta.
 
 ```bash
 pip install -e ".[api]"
@@ -302,7 +301,6 @@ deploy/vps.sh desativar    # baixa o banco da VPS para data/backup/vps-*.db e re
   só em `127.0.0.1`; o Caddy precisa de um bloco
   `nba.exemplo.com { reverse_proxy nba-stats:8000 }`. Sem `DOMINIO`, é HTTP na
   porta 8100, só para teste.
-- O Streamlit antigo não sobe mais por padrão (`PORTA_ANTIGO=8501` para subir).
 - **No ar**: https://nba.elciocastro.com (Caddy do NetSentinel, que importa
   `/config/sites/*.caddy`; o bloco do site está em
   `/var/lib/docker/volumes/netsentinel_caddy-config/_data/sites/nba.caddy`).
@@ -343,7 +341,7 @@ config/
   matchup.yaml             critérios do cruzamento, posições, lesões, mercados
   projecao.yaml            parâmetros da projeção (gerado por `nbastats calibrar`)
   potencial.yaml           regras do ranking de potencial
-.streamlit/config.toml     tema do site
+legado/streamlit/          site antigo, só para consulta (tag legado-streamlit)
 src/nbastats/
   sources/                 DataSource (contrato), nba_api, BALLDONTLIE, injury report
   ingest/                  carga idempotente (upsert) e atualização com intervalo mínimo
@@ -360,7 +358,7 @@ src/nbastats/
     comparar.py            jogador x jogador, time x time, tendências
     destaques.py           página inicial: jogos, oportunidades, em alta
     queries.py, potencial.py
-  web/app.py, inicio.py, props.py, comparar.py  site Streamlit (só apresentação)
+  api/                     API do site (só apresentação)
   ia.py                    relatório BetânIAG com IA (opcional)
   cli.py                   comando nbastats
 tests/                     pytest com fontes falsas e respostas reais gravadas

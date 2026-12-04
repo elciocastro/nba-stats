@@ -1,6 +1,5 @@
 """Linhas: chance de over/under, valor esperado, taxa de acerto, gravação e tela."""
 
-import base64
 import math
 
 import pytest
@@ -109,14 +108,6 @@ def test_calibracao_escolhe_a_distribuicao():
         pts.append((mu, y, mu * rnd.uniform(0.7, 1.4)))
     d = _dispersion(pts)
     assert d["dist"] == "nb" and 0.5 < d["r"] < 6
-
-
-def test_barras_svg():
-    from nbastats.web.props import bars_svg
-    uri = bars_svg([10, 30, 20], 19.5)
-    svg = base64.b64decode(uri.split(",")[1]).decode()
-    assert svg.count("<rect") == 3 and svg.count("#22c55e") == 2 and svg.count("#ef4444") == 1
-    assert "<line" in svg and bars_svg([], 1) == ""
 
 
 def test_encolhimento_aproxima_de_50():
