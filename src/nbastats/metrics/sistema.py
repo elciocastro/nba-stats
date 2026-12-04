@@ -57,6 +57,12 @@ def status_backup(pasta: str | Path, now: datetime | None = None) -> dict[str, A
             "alerta": f"Último backup há {horas:.0f} h." if horas > 48 else None}
 
 
+def backup_de_hoje(pasta: str | Path, now: datetime | None = None) -> bool:
+    """Já existe a cópia do dia (data em UTC, como no nome do arquivo)?"""
+    now = now or datetime.now(timezone.utc)
+    return (Path(pasta) / f"nba-{now:%Y%m%d}.db").exists()
+
+
 def backup(conn: sqlite3.Connection, pasta: str | Path, manter: int = 14,
            now: datetime | None = None) -> Path:
     """Cópia consistente do banco (API de backup do SQLite, funciona com o

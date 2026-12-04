@@ -8,14 +8,16 @@
 # Horários em America/Sao_Paulo (jogos da NBA vão até ~02h):
 #   a cada 15 min, 10h-02h: atualizar (estatísticas, agenda, injury report, confere apostas)
 #   06:00: sync-daily (fecha os jogos da madrugada)
-#   06:30: backup do banco (mantém 14 cópias em data/backup)
+#   de hora em hora (minuto 20): backup do banco, uma cópia por dia (mantém 14 em
+#   data/backup); de hora em hora, para não perder o dia se o PC ligar tarde
 #   12:00: saude (escreve ALERTA no log se a carga falhou ou está velha)
 #   de hora em hora, 12h-22h: previsoes (foto da chance antes dos jogos)
 #   07:00: calibracao (backtest da temporada atual, para a página Calibração)
 #   a cada 15 min, 12h-02h: alertas (inclui jogos em andamento) (Telegram; só se config/alertas.yaml habilitado)
 #   17:00: resumo do dia (Telegram; idem)
 #   com VPS_SYNC=1 (VPS_SYNC=1 deploy/cron.sh instalar): 10 min depois de cada
-#   atualizar, envia as estatísticas para o site da VPS (deploy/vps.sh dados)
+#   atualizar, envia as estatísticas para o site da VPS (deploy/vps.sh dados), e uma
+#   vez por dia traz a cópia do banco da VPS (deploy/vps.sh backup)
 # flock evita duas cargas ao mesmo tempo. Logs em logs/cron.log.
 set -euo pipefail
 
@@ -30,7 +32,7 @@ linhas() {
   cat <<EOF
 */15 0-2,10-23 * * * $run atualizar >> $LOG 2>&1 $TAG
 0 6 * * * $run sync-daily >> $LOG 2>&1 $TAG
-30 6 * * * cd $DIR && $BIN backup >> $LOG 2>&1 $TAG
+20 * * * * cd $DIR && $BIN backup --se-faltar >> $LOG 2>&1 $TAG
 0 12 * * * cd $DIR && $BIN saude >> $LOG 2>&1 $TAG
 5 12-22 * * * $run previsoes >> $LOG 2>&1 $TAG
 0 7 * * * $run calibracao >> $LOG 2>&1 $TAG
@@ -39,6 +41,7 @@ linhas() {
 EOF
   if [ -n "${VPS_SYNC:-}" ]; then
     echo "10,25,40,55 0-2,10-23 * * * cd $DIR && flock -n $LOCK deploy/vps.sh dados >> $LOG 2>&1 $TAG"
+    echo "35 * * * * cd $DIR && deploy/vps.sh backup >> $LOG 2>&1 $TAG"
   fi
 }
 

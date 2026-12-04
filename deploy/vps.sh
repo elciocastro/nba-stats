@@ -5,6 +5,7 @@
 #   deploy/vps.sh dados     [root@IP]   # só as estatísticas do computador (sem reiniciar o site)
 #   deploy/vps.sh ajustes   [root@IP]   # envia data/ajustes (configurações da Administração) e reinicia
 #   deploy/vps.sh status    [root@IP]   # contêiner, última atualização dos dados e endereço
+#   deploy/vps.sh backup    [root@IP]   # copia o banco da VPS para data/backup (uma por dia, 14 mais novas)
 #   deploy/vps.sh pausar    [root@IP]   # tira do ar sem apagar nada ("em manutenção" no endereço)
 #   deploy/vps.sh retomar   [root@IP]   # volta ao ar
 #   deploy/vps.sh desativar [root@IP]   # baixa o banco da VPS para data/backup e remove tudo
@@ -141,6 +142,21 @@ case "$ACAO" in
     r "docker ps --filter name=nba-stats --format '{{.Names}} {{.Status}}'
        docker exec nba-stats python -c \"import sqlite3; c = sqlite3.connect('/app/data/nba.db'); print('dados de', c.execute(\\\"SELECT MAX(finished_at) FROM sync_log WHERE kind = 'refresh' AND status = 'ok'\\\").fetchone()[0], 'UTC')\""
     endereco ;;
+  backup)
+    copia="data/backup/vps-$(date +%Y%m%d).db"
+    [ -e "$copia" ] && exit 0  # o cron chama de hora em hora
+    mkdir -p data/backup; umask 077
+    r "docker exec nba-stats python -c \"import sqlite3; s = sqlite3.connect('/app/data/nba.db'); d = sqlite3.connect('/app/data/saida-backup.db'); s.backup(d); d.close()\""
+    trap 'rm -f "$copia.tmp"; r "rm -f $DIR/data/saida-backup.db"' EXIT
+    scp -q -i "$KEY" "$VPS:$DIR/data/saida-backup.db" "$copia.tmp"
+    "$PY" - "$copia.tmp" <<'EOF'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+sys.exit(0 if c.execute("PRAGMA integrity_check").fetchone()[0] == "ok" else "cópia da VPS corrompida")
+EOF
+    mv "$copia.tmp" "$copia"
+    ls data/backup/vps-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].db | head -n -14 | xargs -r rm -f
+    echo "Backup da VPS: $copia" ;;
   pausar)
     r "docker stop nba-stats >/dev/null && echo 'Site parado (dados mantidos em $DIR/data).'"
     [ -n "$DOMINIO" ] && echo "https://$DOMINIO mostra \"em manutenção\". Para voltar: deploy/vps.sh retomar"
@@ -162,5 +178,5 @@ case "$ACAO" in
     if r "test -f $SITES/nba.caddy"; then r "rm -f $SITES/nba.caddy"; recarregar_caddy; fi
     echo "Desativado em $VPS. Para subir de novo: DOMINIO=... deploy/vps.sh subir (o Caddy precisa do bloco em $SITES)." ;;
   senha) r "cut -d= -f2- $DIR/.env" ;;
-  *) sed -n '2,19p' "$0"; exit 1 ;;
+  *) sed -n '2,20p' "$0"; exit 1 ;;
 esac
