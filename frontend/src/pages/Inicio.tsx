@@ -21,17 +21,12 @@ export default function Inicio() {
       <Hoje />
       {liga.isLoading && <Carregando texto="Buscando a liga…" />}
       {L && L.resultados.length > 0 && <Rodada l={L} />}
+      {L && L.destaques.length > 0 && <Destaques d={L.destaques} rodada={L.rodada!} />}
       {L && (
-        <div className="home">
-          <div>
-            {L.destaques.length > 0 && <Destaques d={L.destaques} rodada={L.rodada!} />}
-            <Noticias n={L.noticias} />
-            <Transacoes t={L.transacoes} />
-          </div>
-          <aside className="side">
-            <Classificacao c={L.classificacao} />
-            <Lideres l={L.lideres} />
-          </aside>
+        <div className="liga3">
+          <div><Noticias n={L.noticias} /></div>
+          <div><Classificacao c={L.classificacao} /></div>
+          <div><Lideres l={L.lideres} /><Transacoes t={L.transacoes} /></div>
         </div>)}
     </>
   );
@@ -73,11 +68,12 @@ function Rodada({ l }: { l: Liga }) {
 }
 
 function Destaques({ d, rodada }: { d: Atuacao[]; rodada: string }) {
+  const [todos, setTodos] = useState(false);
   const nav = useNavigate();
   return (
     <>
       <h2>Destaques da rodada · {dataCurta(rodada)}</h2>
-      <div className="atu">{d.map((a) => (
+      <div className="atu quatro">{d.slice(0, todos ? d.length : 4).map((a) => (
         <div key={a.player_id} className="card" onClick={() => nav(`/jogador/${a.player_id}`)}>
           <Photo id={a.player_id} />
           <div style={{ minWidth: 0 }}>
@@ -90,11 +86,19 @@ function Destaques({ d, rodada }: { d: Atuacao[]; rodada: string }) {
           <div className="gs" title="Game Score (Hollinger): ~10 é uma atuação média; 30+ é excepcional"><div className="v">{a.game_score}</div><div className="l">GMSC</div></div>
         </div>))}
       </div>
+      {d.length > 4 && <button className="btn vermais" onClick={() => setTodos(!todos)}>{todos ? "Ver menos" : `Ver mais ${d.length - 4}`}</button>}
     </>
   );
 }
 
+const CURTA = 5; // itens antes do "Ver mais": a página inicial fica curta
+
+function VerMais({ total, aberto, trocar }: { total: number; aberto: boolean; trocar: () => void }) {
+  return total > CURTA ? <button className="btn vermais" onClick={trocar}>{aberto ? "Ver menos" : `Ver mais ${total - CURTA}`}</button> : null;
+}
+
 function Noticias({ n }: { n: Manchete[] }) {
+  const [todas, setTodas] = useState(false);
   if (!n.length) return <><h2>Notícias</h2><p className="muted small">Sem manchetes ainda. Use “Atualizar dados”.</p></>;
   const [primeira, ...resto] = n;
   const item = (x: Manchete, destaque = false) => (
@@ -107,7 +111,8 @@ function Noticias({ n }: { n: Manchete[] }) {
   return (
     <>
       <div className="secao"><h2>Notícias</h2><span className="muted small">ESPN, em inglês</span></div>
-      <div className="news">{item(primeira, true)}{resto.slice(0, 7).map((x) => item(x))}</div>
+      <div className="news">{item(primeira, true)}{resto.slice(0, todas ? 9 : CURTA - 1).map((x) => item(x))}</div>
+      <VerMais total={Math.min(n.length, 10)} aberto={todas} trocar={() => setTodas(!todas)} />
     </>
   );
 }
@@ -166,7 +171,7 @@ function Transacoes({ t }: { t: Liga["transacoes"] }) {
   return (
     <>
       <h2>Transações</h2>
-      <div>{t.slice(0, todas ? t.length : 6).map((x) => (
+      <div>{t.slice(0, todas ? t.length : 4).map((x) => (
         <div key={x.id} className="tx-item">
           <div className="mt"><span className={`chip ${COR[x.tipo] ?? ""}`}>{x.tipo}</span>{dataCurta(x.data)}</div>
           {x.linhas.map((l, i) => {
@@ -175,7 +180,7 @@ function Transacoes({ t }: { t: Liga["transacoes"] }) {
           })}
         </div>))}
       </div>
-      {t.length > 6 && <button className="btn" style={{ marginTop: 6 }} onClick={() => setTodas(!todas)}>{todas ? "Menos" : `Ver todas (${t.length})`}</button>}
+      {t.length > 4 && <button className="btn" style={{ marginTop: 6 }} onClick={() => setTodas(!todas)}>{todas ? "Menos" : `Ver todas (${t.length})`}</button>}
     </>
   );
 }
@@ -184,6 +189,8 @@ function Transacoes({ t }: { t: Liga["transacoes"] }) {
 function Hoje() {
   const { data, betaniag } = usePrefs();
   const nav = useNavigate();
+  const [verOpp, setVerOpp] = useState(false);
+  const [verAlta, setVerAlta] = useState(false);
   const q = useQuery({ queryKey: ["inicio", data, betaniag], queryFn: () => api.inicio(data, betaniag) });
   const open = (id: number, mercado: string) => nav(`/jogador/${id}?mercado=${mercado}`);
   const fav = useFavs();
@@ -198,6 +205,7 @@ function Hoje() {
   const d = q.data!;
   if (!d.jogos.length) return <><h2>Hoje</h2><p className="muted">Nenhum jogo nesta data.</p></>;
 
+  const [nOpp, nAlta] = [verOpp ? 99 : CURTA, verAlta ? 99 : CURTA];
   const opps = [...d.oportunidades.com_odd, ...d.oportunidades.sem_odd];
   return (
     <>
@@ -246,13 +254,14 @@ function Hoje() {
         <section>
           <h2>Melhores oportunidades</h2>
           <p className="muted small">Com odd da casa, pelo valor esperado; sem odd, pela chance do modelo (linha "ref" = L10, favorece o under).</p>
-          <div className="plist">{opps.map((o) => <OppRow key={`${o.player_id}${o.mercado}`} o={o} onClick={() => open(o.player_id, o.mercado)} />)}</div>
+          <div className="plist">{opps.slice(0, nOpp).map((o) => <OppRow key={`${o.player_id}${o.mercado}`} o={o} onClick={() => open(o.player_id, o.mercado)} />)}</div>
+          <VerMais total={opps.length} aberto={verOpp} trocar={() => setVerOpp(!verOpp)} />
         </section>
         <section>
           <h2>Em alta: vale acompanhar</h2>
           <p className="muted small">Jogam hoje e vêm acima da temporada no PRA dos últimos 5 jogos (barras: últimos 10 contra a média).</p>
           <div className="plist">
-            {d.em_alta.map((r) => (
+            {d.em_alta.slice(0, nAlta).map((r) => (
               <div className="prow" key={r.player_id} onClick={() => open(r.player_id, "pra")}>
                 <Photo id={r.player_id} />
                 <div className="who">
@@ -264,6 +273,7 @@ function Hoje() {
               </div>
             ))}
           </div>
+          <VerMais total={d.em_alta.length} aberto={verAlta} trocar={() => setVerAlta(!verAlta)} />
         </section>
       </div>
     </>
