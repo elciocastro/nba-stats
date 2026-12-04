@@ -2,11 +2,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { aoVivo, LiveGame, LivePlayer } from "../api";
+import { aoVivo, LinhaViva, linhasVivas, LiveGame, LivePlayer } from "../api";
 import { Photo, Star, useFavs } from "../components";
 import { Esqueleto } from "../App";
 
-const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", fg3m: "3 pts", pra: "PRA" };
+const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", fg3m: "3 pts", pra: "PRA", pr: "PR", pa: "PA", ra: "RA" };
 const ST: Record<string, { cls: string; txt: string }> = {
   bateu: { cls: "ok", txt: "bateu" }, "a caminho": { cls: "ok", txt: "a caminho" },
   "precisa acelerar": { cls: "hot", txt: "precisa acelerar" }, longe: { cls: "", txt: "longe" },
@@ -30,6 +30,7 @@ export default function AoVivo() {
         <h1>Ao Vivo {live.length > 0 && <span className="pulse">●</span>}</h1>
         <span className="muted small">{q.isFetching ? "atualizando…" : q.data ? `atualiza a cada 30 s · dados de há ${q.data.atualizado_ha ?? 0} s` : ""}</span>
       </div>
+      <Acompanhando />
       <div className="sticky-tools">
         <div className="row">
           <div className="tabs">{Object.entries(MK).map(([k, v]) => <button key={k} className={`tab ${k === mercado ? "on" : ""}`} onClick={() => setMercado(k)}>{v}</button>)}</div>
@@ -55,6 +56,41 @@ export default function AoVivo() {
         {q.data?.jogos.map((g) => <GameBlock key={g.game_id} g={g} keep={keep} alvo={alvo} />)}
       </div>
     </>
+  );
+}
+
+const NOMES: Record<string, string> = { ...MK, pr: "Pts + Reb", pa: "Pts + Ast", ra: "Reb + Ast", pra: "Pts + Reb + Ast", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA",
+  ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers", dd: "Duplo-duplo", td: "Triplo-duplo" };
+
+/** Linhas digitadas do dia, de todos os mercados, com a barra enchendo até a linha. */
+function Acompanhando() {
+  const q = useQuery({ queryKey: ["linhasVivas"], queryFn: linhasVivas, refetchInterval: 30_000, refetchIntervalInBackground: false });
+  if (!q.data) return q.error ? <div className="err">{String((q.error as Error).message)}</div> : null;
+  return (
+    <>
+      <h2>Linhas que você acompanha</h2>
+      {!q.data.linhas.length ? <p className="muted small" style={{ marginTop: 0 }}>Nenhuma linha digitada hoje. Abra um jogador, preencha “Linha da casa” e salve: ele aparece aqui.</p>
+        : <div className="vidas">{q.data.linhas.map((l) => <Vida key={`${l.player_id}${l.mercado}`} l={l} />)}</div>}
+    </>
+  );
+}
+
+function Vida({ l }: { l: LinhaViva }) {
+  const nav = useNavigate();
+  const bateu = l.atual > l.alvo, fim = l.jogo_status === 3, cheio = Math.min(100, (100 * l.atual) / Math.max(l.alvo, 0.5));
+  const falta = Math.floor(l.alvo) + 1 - l.atual;
+  const perto = !bateu && !fim && l.jogo_status === 2 && cheio >= 75;
+  const txt = bateu ? "✓ passou da linha" : fim ? (l.atual === l.alvo ? "empatou: devolvida" : "não passou") : l.jogo_status === 1 ? l.jogo_texto
+    : `${falta === 1 ? "falta" : "faltam"} ${falta}${l.chance != null ? ` · ${Math.round(100 * l.chance)}%` : ""}`;
+  return (
+    <button className={`vida ${bateu ? "ok" : perto ? "perto" : ""}`} onClick={() => nav(`/jogador/${l.player_id}?mercado=${l.mercado}`)}>
+      <div className="cab"><div className="tx"><b>{l.jogador}</b>
+        <span>{NOMES[l.mercado] ?? l.mercado} <strong>{l.atual}</strong></span>
+        <span>Linha <strong>{l.alvo}</strong>{l.odd_over ? <> · over <strong>{l.odd_over.toFixed(2)}</strong></> : null}{l.odd_under ? <> · under <strong>{l.odd_under.toFixed(2)}</strong></> : null}</span></div>
+        <Photo id={l.player_id} /></div>
+      <div className="barra"><i style={{ width: `${cheio}%` }} /></div>
+      <div className="pe"><span>{txt}</span><span>{l.jogo}{l.jogo_status === 2 ? " · ao vivo" : fim ? " · fim" : ""}</span></div>
+    </button>
   );
 }
 

@@ -17,6 +17,7 @@ Parâmetros em ``config/projecao.yaml`` (bloco ``ao_vivo``), com padrões aqui.
 
 from __future__ import annotations
 
+import sqlite3
 from typing import Any
 
 from .linhas import prob_above
@@ -29,6 +30,11 @@ DEFAULTS = {
     "blowout_fator": 0.4,         # fração dos minutos restantes em blowout
     "faltas_limite": 5,
     "faltas_fator": 0.7,
+    # destaque do box score: a partir de quanto vale marcar (evita "1 rebote" virar destaque)
+    "destaque_minimo": {"pts": 10, "reb": 5, "ast": 4, "fg3m": 2, "pra": 15},
+    "destaque_min_jogos": 3,      # jogos na temporada para ter média
+    "destaque_ritmo": 1.25,       # produção por minuto acima da média por este fator
+    "destaque_ritmo_minutos": 8,  # minutos em quadra para falar em ritmo
 }
 REG_PERIOD, OT_PERIOD = 12.0, 5.0
 
@@ -97,7 +103,8 @@ def player_live(atual: float, minutos: float, faltas: int, pre: dict[str, Any], 
 def pre_from_report(report: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
     """Pré-análise de cada jogador (do relatório do dia) no formato de ``live_report``."""
     return {p["player_id"]: {"proj": p.get("proj"), "min_esperado": (p.get("proj_detalhe") or {}).get("minutos"),
-                             "linha": p.get("linha"), "linha_ref": p.get("linha_ref"), "media": p.get("temporada"),
+                             "linha": p.get("linha"), "linha_ref": p.get("linha_ref"),
+                             "odd_over": p.get("odd_over"), "odd_under": p.get("odd_under"), "media": p.get("temporada"),
                              "l10": p.get("l10"), "jogador": p["jogador"], "time": p["time"]}
             for g in report for p in g["jogadores"]}
 
@@ -124,12 +131,73 @@ def live_report(games: list[dict[str, Any]], pre: dict[int, dict[str, Any]], sta
             row = player_live(atual, jp["minutos"], jp.get("faltas", 0), info, alvo, g, market, cfg)
             players.append({**row, "player_id": jp["player_id"], "jogador": info.get("jogador") or jp["nome"],
                             "time": info.get("time"), "alvo": alvo, "linha_ref": info.get("linha_ref"),
+                            "odd_over": info.get("odd_over"), "odd_under": info.get("odd_under"),
                             "media": info.get("media"), "proj_pre": info.get("proj"),
                             "em_quadra": jp.get("em_quadra"), "faltas": jp.get("faltas", 0)})
         players.sort(key=lambda r: (r["status"] == "bateu", r["chance"] or 0), reverse=True)
         out.append({k: v for k, v in g.items() if k != "jogadores"} | {"jogadores": players,
                    "minutos_restantes": round(game_minutes_left(g["status"], g["periodo"], g["relogio_seg"]), 1)})
     return out
+
+
+def tracked(live: list[dict[str, Any]], pre: dict[int, dict[str, Any]], stat: str) -> list[dict[str, Any]]:
+    """Linhas digitadas de um mercado (``live_report`` contra a linha), inclusive
+    as de jogos que ainda não começaram."""
+    out, seen = [], set()
+    for g in live:
+        for p in g["jogadores"]:
+            if p["alvo"] is not None and not p["linha_ref"]:
+                seen.add(p["player_id"])
+                out.append({**p, "mercado": stat, "game_id": g["game_id"], "jogo": f"{g['fora']} @ {g['casa']}",
+                            "jogo_status": g["status"], "jogo_texto": g["status_texto"]})
+    for pid, info in pre.items():
+        if pid in seen or info.get("linha") is None or info.get("linha_ref"):
+            continue
+        g = next((g for g in live if info.get("time") in (g["casa"], g["fora"])), None)
+        if g is None:
+            continue
+        out.append({"player_id": pid, "jogador": info["jogador"], "time": info["time"], "mercado": stat,
+                    "alvo": info["linha"], "linha_ref": False, "odd_over": info.get("odd_over"),
+                    "odd_under": info.get("odd_under"), "atual": 0, "final": info.get("proj"), "chance": None,
+                    "falta": info["linha"], "status": None, "minutos": 0, "game_id": g["game_id"],
+                    "jogo": f"{g['fora']} @ {g['casa']}", "jogo_status": g["status"], "jogo_texto": g["status_texto"]})
+    return out
+
+
+def mark_box(conn: sqlite3.Connection, box: dict[str, Any], cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Compara cada jogador do box score com a média dele na temporada, antes do
+    jogo: ``destaque[stat]`` = "acima" (já passou da média) ou "ritmo" (produz
+    por minuto bem mais que o normal; só com o jogo em andamento)."""
+    c = {**DEFAULTS, **(cfg or {})}
+    day = str(box["data"])[:10]
+    season = box.get("temporada") or (int(day[:4]) if int(day[5:7]) >= 7 else int(day[:4]) - 1)
+    ids = [p["player_id"] for t in box["times"] for p in t["jogadores"]]
+    medias = {}
+    if ids:
+        marks = ",".join("?" * len(ids))
+        medias = {r["player_id"]: dict(r) for r in conn.execute(f"""
+            SELECT s.player_id, COUNT(*) AS jogos, AVG(s.minutes) AS min, AVG(s.pts) AS pts, AVG(s.reb) AS reb,
+                   AVG(s.ast) AS ast, AVG(s.fg3m) AS fg3m, AVG(s.pts + s.reb + s.ast) AS pra
+            FROM player_game_stats s JOIN games g ON g.id = s.game_id
+            WHERE g.season = ? AND g.date < ? AND g.postseason = 0 AND s.minutes > 0 AND s.player_id IN ({marks})
+            GROUP BY s.player_id""", (season, day, *ids))}
+    for t in box["times"]:
+        for p in t["jogadores"]:
+            m = medias.get(p["player_id"])
+            p["media"], p["destaque"] = None, {}
+            if not m or m["jogos"] < c["destaque_min_jogos"]:
+                continue
+            p["media"] = {k: round(m[k], 1) for k in c["destaque_minimo"] if m[k] is not None}
+            for k, minimo in c["destaque_minimo"].items():
+                v, media = p.get(k) or 0, m[k]
+                if not media:
+                    continue
+                if v > media and v >= minimo:
+                    p["destaque"][k] = "acima"
+                elif (box.get("ao_vivo") and media >= minimo and m["min"] and p["min"] >= c["destaque_ritmo_minutos"]
+                      and v / p["min"] >= c["destaque_ritmo"] * media / m["min"]):
+                    p["destaque"][k] = "ritmo"
+    return box
 
 
 def _value(p: dict[str, Any], stat: str) -> float:

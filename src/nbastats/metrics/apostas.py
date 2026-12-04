@@ -114,8 +114,9 @@ def settle_bets(conn: sqlite3.Connection, config: dict[str, Any] | None = None) 
         game = _find_game(conn, bet)
         if game is None:
             continue
-        finished = conn.execute("SELECT 1 FROM player_game_stats WHERE game_id = ? LIMIT 1",
-                                (game["id"],)).fetchone()
+        # com o jogo em andamento a carga já traz um parcial: só o status diz que acabou
+        finished = conn.execute("SELECT 1 FROM games g JOIN player_game_stats s ON s.game_id = g.id"
+                                " WHERE g.id = ? AND g.status LIKE 'Final%' LIMIT 1", (game["id"],)).fetchone()
         if not finished:
             continue  # ainda não aconteceu (ou sem carga)
         row = conn.execute(f"SELECT {cols} FROM player_game_stats WHERE game_id = ? AND player_id = ?",

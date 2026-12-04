@@ -490,3 +490,34 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
   .placarao .eq, .placarao .eq:last-child { flex-direction: column; gap: 6px; text-align: center; flex: 1; min-width: 0; }
   .placarao .pts { font-size: 1.35rem; }
 }
+
+/* logo do time: versão própria para fundo claro e escuro */
+:root[data-theme="claro"] .tl-D, :root:not([data-theme="claro"]) .tl-L { display: none; }
+/* Início: rodada em grade e cartões de jogo clicáveis */
+.rodada.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); overflow: visible; }
+.games.hoje { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+.conf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.conf > span { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.conf strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.conf small { color: var(--muted); text-align: center; }
+.game:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* box score: destaque contra a média */
+.mk { display: inline-block; min-width: 30px; padding: 1px 6px; border-radius: 6px; text-align: center; font-weight: 700; }
+.mk.acima { background: color-mix(in srgb, var(--over) 22%, transparent); color: color-mix(in srgb, var(--over) 70%, var(--text)); }
+.mk.ritmo { background: color-mix(in srgb, var(--amber) 20%, transparent); color: color-mix(in srgb, var(--amber) 75%, var(--text)); }
+.cfoto { display: inline-block; vertical-align: middle; margin-right: 8px; } .cfoto .ph { width: 28px; height: 28px; display: block; }
+/* Ao Vivo: cartão com barra até a linha */
+.vidas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.vida { display: flex; flex-direction: column; gap: 8px; padding: 12px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.vida .cab { display: flex; justify-content: space-between; gap: 8px; } .vida .tx { display: flex; flex-direction: column; min-width: 0; }
+.vida .tx span { color: var(--muted); font-size: .85rem; } .vida strong { color: var(--text); }
+.vida .ph { width: 52px; height: 52px; }
+.vida .barra { height: 7px; border-radius: 99px; background: var(--chip); overflow: hidden; }
+.vida .barra i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .6s; }
+.vida .pe { display: flex; justify-content: space-between; gap: 8px; font-size: .75rem; color: var(--muted); }
+.vida.ok { border-color: var(--over); } .vida.ok .barra i { background: var(--over); } .vida.ok .pe span:first-child { color: var(--over); font-weight: 700; }
+.vida.perto { border-color: var(--amber); } .vida.perto .barra i { background: var(--amber); } .vida.perto .pe span:first-child { color: var(--amber); font-weight: 700; }
+@media (max-width: 640px) { .vidas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vida .ph { width: 40px; height: 40px; } .vida .pe { flex-direction: column; gap: 2px; }
+  .rodada.grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rodada.grade .res { min-width: 0; } }
+@media (max-width: 640px) { .plist .prow > svg { width: 84px; } .plist .prow .nm { white-space: normal; } .plist .prow .ln { white-space: normal; } }

@@ -108,3 +108,11 @@ def test_limites_do_jogo_responsavel(conn):
     lim = limits(conn, "2026-11-05", cfg, extra_units=1)
     assert len(lim["avisos"]) == 3
     assert limits(conn, "2026-11-20", cfg)["semana"]["unidades"] == 0
+
+
+def test_jogo_em_andamento_nao_confere(loaded):
+    add_bet(loaded, day="2026-11-05", player_id=1, market="pts", side="over", line=19.5, odd=1.9, units=1)
+    loaded.execute("UPDATE games SET status = '3rd Qtr'")
+    assert settle_bets(loaded) == {}
+    loaded.execute("UPDATE games SET status = 'Final/OT'")
+    assert sum(settle_bets(loaded).values()) == 1

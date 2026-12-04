@@ -37,7 +37,9 @@ export function Photo({ id, big }: { id: number; big?: boolean }) {
 export function TeamLogo({ id, size = 22 }: { id: number; size?: number }) {
   const [ok, setOk] = useState(true);
   const st = { width: size, height: size };
-  return ok ? <img className="tl" style={st} src={teamLogo(id)} alt="" loading="lazy" onError={() => setOk(false)} /> : <span className="tl" style={st} />;
+  if (!ok) return <span className="tl" style={st} />;
+  return <>{(["L", "D"] as const).map((v) => (
+    <img key={v} className={`tl tl-${v}`} style={st} src={teamLogo(id, v)} alt="" loading="lazy" onError={() => setOk(false)} />))}</>;
 }
 
 // Taxa de over numa pílula: cor suave, mais forte quanto mais longe de 50%.

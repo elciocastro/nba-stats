@@ -334,3 +334,18 @@ def test_valor_mercado_com_linha_digitada(client, monkeypatch):
     r = client.get("/api/valor", params={"data": "2026-11-07"}).json()
     assert any(x["mercado"] == "pr" for x in r["com_odd"])
     assert all(x["mercado"] != "pr" for x in r["sem_odd"])
+
+
+def test_box_em_andamento_usa_o_placar_ao_vivo(client, base):  # noqa: F811
+    g = base.execute("SELECT g.id, g.home_team_id, g.visitor_team_id FROM games g JOIN player_game_stats s"
+                     " ON s.game_id = g.id ORDER BY g.date DESC").fetchone()
+    vivo = _ao_vivo(g["id"], g["home_team_id"], g["visitor_team_id"])
+    api.app.dependency_overrides[api.get_live] = lambda: AoVivoFalso([vivo])
+    conn = api.app.dependency_overrides[api.get_conn]()
+    conn.execute("UPDATE games SET status = 'Halftime' WHERE id = ?", (g["id"],))  # parcial antigo no banco
+    b = client.get(f"/api/jogo/{g['id']}").json()
+    assert b["ao_vivo"] and b["times"][1]["placar"] == 70
+    conn.execute("UPDATE games SET status = 'Final/OT' WHERE id = ?", (g["id"],))
+    assert client.get(f"/api/jogo/{g['id']}").json()["ao_vivo"] is False
+    r = client.get("/api/aovivo/linhas").json()
+    assert r["data"] == "2026-11-07" and r["linhas"] == []
