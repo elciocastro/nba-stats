@@ -633,7 +633,7 @@ def news(data: str | None = None, conn=Depends(get_conn)):
 
 @app.post("/api/atualizar")
 def update(forcar: bool = False, conn=Depends(get_conn)):
-    """Estatísticas recentes, agenda e injury report (como o botão do Streamlit)."""
+    """Estatísticas recentes, agenda e injury report."""
     from nbastats.ingest import refresh
     from nbastats.sources import build_injury_source, build_news_source, build_source
     try:

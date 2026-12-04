@@ -1,4 +1,4 @@
-"""Relatório do dia pronto para as telas (Streamlit e API).
+"""Relatório do dia pronto para as telas (API).
 
 Junta matchup_report + linhas da casa + histórico de todas as temporadas +
 selo BetânIAG + validação. O cálculo pesado (matchup_report e históricos)

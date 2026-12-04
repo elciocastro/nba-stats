@@ -41,7 +41,7 @@ colega (2.1).
 ## 1. Validar a fonte de dados (no WSL) — [P0]
 
 - [x] **1.1 Instalar e rodar os testes**
-  `pip install -e ".[web,nbaapi,dev]" && pytest`
+  `pip install -e ".[api,nbaapi,injury,dev]" && pytest`
   *Feito em 2026-11-14:* 26 testes passando.
 - [x] **1.2 Primeira carga pequena com nba_api**
   `nbastats sync-daily --days 7`. Pronto quando: `nbastats jogo GSW CHI` (ou
@@ -78,7 +78,7 @@ colega (2.1).
 
 ## 2. Validar com o colega — [P0] [?]
 
-- [ ] **2.1 Mostrar o site rodando** (`streamlit run src/nbastats/web/app.py`)
+- [ ] **2.1 Mostrar o site rodando** (https://nba.elciocastro.com)
   e anotar o que ele usaria e o que falta.
 - [ ] **2.2 Definir os critérios reais de "jogador em potencial"**
   Hoje os pesos em `config/potencial.yaml` são um chute. Pedir 3 a 5
@@ -229,7 +229,7 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   barra inferior com Início, Props, Ao Vivo, Apostas e Mais.
 - [x] 7i. **Ranking** (temporada, últimos N, diferença, por 36 min, playoffs,
   arremesso, CSV) e **Jogos** (box score completo) no site novo.
-- [ ] 7j. Aposentar o Streamlit (tirar do Docker e do README) depois de uma
+- [x] 7j. *(2026-12-03: em `legado/streamlit`, tag `legado-streamlit`)* Aposentar o Streamlit (tirar do Docker e do README) depois de uma
   semana usando só o site novo.
 
 **Fase 8 — acesso e operação** (0010)
