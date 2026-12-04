@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from . import db
 from .config import get_settings
 from .ingest import (
+    range_start,
     refresh,
     sync_injuries,
     sync_range,
@@ -221,8 +222,7 @@ def main(argv: list[str] | None = None) -> int:
             sync_shot_zones(conn, source, args.season)
         else:
             today = date.today()
-            start = today - timedelta(days=args.days)
-            result = sync_range(conn, source, start.isoformat(), today.isoformat())
+            result = sync_range(conn, source, range_start(conn, today, args.days), today.isoformat())
         print(f"OK: {result['games']} jogos, {result['stats']} linhas de estatística, "
               f"{result['players']} perfis de jogador")
         if args.cmd == "sync-daily":
