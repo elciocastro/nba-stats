@@ -15,7 +15,7 @@ import sqlite3
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
-from statistics import mean
+from statistics import fmean as mean  # fmean: bem mais rápido que mean
 from typing import Any
 
 import yaml
@@ -405,8 +405,38 @@ def games_on(conn: sqlite3.Connection, day: str) -> list[dict[str, Any]]:
     return [dict(r) for r in conn.execute(sql, (day,))]
 
 
+def _season_base(conn: sqlite3.Connection, season: int, day: str, since: str, rules: dict[str, Any],
+                 params: dict[str, Any] | None) -> dict[str, Any]:
+    """As contas da temporada até ``day`` que não dependem do mercado."""
+    from . import projecao as pj
+    from . import zonas as zn
+    rows = _player_rows(conn, season, day)
+    teams = _team_games(rows)
+    form = player_form(rows, teams)
+    group_of = player_groups(form, rules)
+    out: dict[str, Any] = {
+        "rows": rows, "form": form, "group_of": group_of, "pos_est": estimated_positions(form, rules),
+        "dvp_temp": dvp(rows, teams, group_of), "dvp_rec": dvp(rows, teams, group_of, since=since),
+        "ctx": team_context(teams)}
+    if params is not None:
+        n_games: dict[int, int] = defaultdict(int)
+        for (_, t) in teams:
+            n_games[t] += 1
+        last_played: dict[int, int] = {}
+        for r in rows:
+            last_played.setdefault(r["team_id"], r["game_id"])
+        out |= {"prior": pj.previous_season(conn, season),
+                "recent": pj.recent_players(rows, (params.get("ausencia") or {}).get("jogos_recentes", 3)),
+                "league": pj.league_allowed(out["dvp_temp"]), "n_games": n_games,
+                "in_last": {(r["team_id"], r["player_id"]) for r in rows
+                            if last_played.get(r["team_id"]) == r["game_id"]},
+                "zones": zn.load_zones(conn, season)}
+    return out
+
+
 def matchup_report(conn: sqlite3.Connection, day: str, stat: str,
-                   rules: dict[str, Any], params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+                   rules: dict[str, Any], params: dict[str, Any] | None = None,
+                   comum: dict[int, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Os jogos do dia com o cruzamento de cada jogador para ``stat``.
 
     Cada jogo traz contexto (ritmo, saldo, desfalques) e a lista de jogadores
@@ -416,6 +446,10 @@ def matchup_report(conn: sqlite3.Connection, day: str, stat: str,
     Com ``params`` (config/projecao.yaml), cada jogador ganha a projeção e a
     comparação com/sem os companheiros desfalcados, e cada jogo ganha margem
     esperada e risco de blowout (metrics/projecao.py).
+
+    ``comum``: guarda as contas da temporada, iguais para todos os mercados.
+    Quem passa o mesmo dicionário em várias chamadas (mesmo dia, dados, regras
+    e parâmetros) só paga por elas uma vez.
     """
     from . import projecao as pj  # importação tardia: projecao usa este módulo
     from . import zonas as zn
@@ -436,28 +470,17 @@ def matchup_report(conn: sqlite3.Connection, day: str, stat: str,
 
     report = []
     for season in sorted({g["season"] for g in games}):
-        rows = _player_rows(conn, season, day)
-        teams = _team_games(rows)
-        form = player_form(rows, teams)
-        group_of = player_groups(form, rules)
-        pos_est = estimated_positions(form, rules)
-        dvp_temp = dvp(rows, teams, group_of)
-        dvp_rec = dvp(rows, teams, group_of, since=since)
-        ctx = team_context(teams)
+        base = None if comum is None else comum.get(season)
+        if base is None:
+            base = _season_base(conn, season, day, since, rules, params)
+            if comum is not None:
+                comum[season] = base
+        rows, form, group_of, pos_est = base["rows"], base["form"], base["group_of"], base["pos_est"]
+        dvp_temp, dvp_rec, ctx = base["dvp_temp"], base["dvp_rec"], base["ctx"]
         if params is not None:
-            prior = pj.previous_season(conn, season)
+            prior, recent, league = base["prior"], base["recent"], base["league"]
+            n_games, in_last, zones = base["n_games"], base["in_last"], base["zones"]
             aus_cfg = params.get("ausencia") or {}
-            recent = pj.recent_players(rows, aus_cfg.get("jogos_recentes", 3))
-            league = pj.league_allowed(dvp_temp)
-            n_games: dict[int, int] = defaultdict(int)
-            for (_, t) in teams:
-                n_games[t] += 1
-            last_played = {}
-            for r in rows:
-                last_played.setdefault(r["team_id"], r["game_id"])
-            in_last = {(r["team_id"], r["player_id"]) for r in rows
-                       if last_played.get(r["team_id"]) == r["game_id"]}
-            zones = zn.load_zones(conn, season)
             only = zn.THREE if stat in ("fg3m", "fg3a") else (
                 ("aro", "garrafao", "meia") if stat in ("fg2m", "fg2a") else None)
 

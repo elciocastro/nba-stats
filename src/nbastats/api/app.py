@@ -43,7 +43,7 @@ from nbastats.metrics import valor as vl
 from nbastats.metrics.comparar import _season_of
 from nbastats.metrics.linhas import markets_with_lines, prob_over, prob_push, save_line
 from nbastats.metrics.matchup import dvp_table, load_matchup_rules
-from nbastats.metrics.painel import day_report
+from nbastats.metrics.painel import day_report, day_reports
 from nbastats.metrics.potencial import load_rules, rank_potenciais
 from nbastats.metrics.projecao import load_projection_params
 
@@ -60,14 +60,34 @@ LOG_FIELDS = ("data", "season", "game_id", "opp_id", "em_casa", "resultado", "ma
 settings = get_settings()
 
 
+AQUECER_S = 15  # de quanto em quanto tempo confere se chegaram dados novos
+
+
+def aquecer(conn, feito: str | None = None) -> str | None:
+    """Se os dados mudaram desde ``feito``, calcula hoje antes de alguém pedir.
+    Devolve a versão que já está pronta."""
+    version, day = last_refresh(conn), _day(None)
+    marca = f"{version}|{day}"
+    if marca != feito:
+        mercados = dict.fromkeys([*dq.HOME_MARKETS, *(m for m in markets_with_lines(conn, day) if m in MARKETS)])
+        day_reports(conn, day, mercados, version, None)
+    return marca
+
+
 def _warm() -> None:
-    """Calcula os destaques de hoje ao subir (a 1ª conta leva ~15 s)."""
-    try:
-        conn = db.connect(settings.db_path, threads=True)
-        inicio(None, None, conn)
-        conn.close()
-    except Exception:  # base vazia etc.: a 1ª requisição calcula
-        pass
+    """Em segundo plano: a cada carga nova, deixa as contas de hoje prontas."""
+    import time
+    feito = None
+    while True:
+        try:
+            conn = db.connect(settings.db_path, threads=True)
+            try:
+                feito = aquecer(conn, feito)
+            finally:
+                conn.close()
+        except Exception:  # base vazia, banco ocupado: tenta de novo depois
+            pass
+        time.sleep(AQUECER_S)
 
 
 @asynccontextmanager
@@ -335,7 +355,7 @@ def inicio(data: str | None = None, betaniag: bool | None = None, conn=Depends(g
     day = _day(data)
     cfg = _cfg(betaniag)
     version = last_refresh(conn)
-    reports = {s: day_report(conn, day, s, version, cfg) for s in dq.HOME_MARKETS}
+    reports = day_reports(conn, day, dq.HOME_MARKETS, version, cfg)
     if not reports["pts"]:
         return {"data": day, "jogos": [], "oportunidades": {"com_odd": [], "sem_odd": []}, "em_alta": []}
     mins = (bt.load_betaniag().get("destaques") or {}).get("min_media") or dq.MIN_MEDIA
@@ -357,7 +377,7 @@ def valor(data: str | None = None, conn=Depends(get_conn)):
     # os principais e os que têm linha digitada no dia (calcular os 18 sempre seria lento)
     com_linha = markets_with_lines(conn, day)
     mercados = dict.fromkeys([*dq.HOME_MARKETS, *(m for m in com_linha if m in MARKETS)])
-    reports = {s: day_report(conn, day, s, version, None) for s in mercados}
+    reports = day_reports(conn, day, mercados, version, None)
     mins = (bt.load_betaniag().get("destaques") or {}).get("min_media") or dq.MIN_MEDIA
     out = vl.value_bets(reports, ap.load_bet_config().get("valor"), mins, mercados_sem_odd=dq.HOME_MARKETS)
     return {"data": day, **out}
@@ -872,7 +892,7 @@ def _alert_cfg(ajustes: bool = True) -> dict[str, Any]:
 
 def _limpar_caches() -> None:
     from nbastats.metrics import painel
-    painel._CACHE.clear()
+    painel.limpar()
 
 
 @app.get("/api/admin/config")
@@ -965,10 +985,10 @@ def ao_vivo_linhas(request: Request, conn=Depends(get_conn), live=Depends(get_li
     chave = (day, version, _LIVE["t"], tuple(digitadas))
     if _VIVAS["chave"] != chave or time.time() - _VIVAS["t"] > 120:
         todas = []
-        for m in markets_with_lines(conn, day):
-            if m in MARKETS:
-                pre = av.pre_from_report(day_report(conn, day, m, version, None))
-                todas += av.tracked(av.live_report(games, pre, m, params), pre, m)
+        mercados = [m for m in markets_with_lines(conn, day) if m in MARKETS]
+        for m, rep in day_reports(conn, day, mercados, version, None).items():
+            pre = av.pre_from_report(rep)
+            todas += av.tracked(av.live_report(games, pre, m, params), pre, m)
         _VIVAS.update(t=time.time(), chave=chave, linhas=todas)
     favs = {f["entity_id"] for f in fv.list_favorites(conn, _uid(request))["jogador"]}
     out = [{**r, "minha": r.get("casa") == "manual" or r["player_id"] in favs} for r in _VIVAS["linhas"]]
