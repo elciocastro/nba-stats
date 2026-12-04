@@ -144,6 +144,12 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
 - [ ] 2f. Recalibrar com a temporada 2026-27. *Testado em 2026-12-03 e adiado:*
   com 1667 a 2119 jogador-jogo de novembro, pts, reb, ast e pra erraram 0,2% a
   0,5% mais do que com os parâmetros de 2025. Tentar de novo em janeiro.
+  *Testado em 2026-12-04:* a projeção média sai 1% a 2% baixa em todas as
+  temporadas, mas subi-la (ajuste em 2025, medida em nov/2026) aumentou o erro
+  médio em todos os mercados e piorou o Brier de pts, pra, pr e pa. Deslocar a
+  chance por mercado só melhorou além do acaso em pr, fta e fg3a, e pouco.
+  Mantido como está. Falta medir contra as linhas das casas (guardadas em
+  `odds` e `predictions` desde 2026-12-04).
 - [x] 2g. Fotografia diária das zonas (`shot_zones_daily`, desde 15/11/2026);
   validar o encaixe quando houver alguns meses.
 
