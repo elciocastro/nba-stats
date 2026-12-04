@@ -1,6 +1,6 @@
 // Cliente da API (FastAPI em /api). Sessão: Authorization Bearer; senha única (sem usuários): X-Senha.
 
-export type Janela = { jogos: number; over: number; pct: number | null; media: number | null };
+export type Janela = { jogos: number; over: number; empates?: number; pct: number | null; media: number | null };
 export type Selo = { nivel: string; cor: string; texto: string; unidade: number | null };
 
 export type Jogo = {

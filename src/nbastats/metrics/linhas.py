@@ -104,10 +104,16 @@ def fair_odd(prob: float | None) -> float | None:
     return 1 / prob if prob else None
 
 
+def over_pct(vals: list[float], line: float | None) -> int | None:
+    """% de over entre os jogos que valem: empate com a linha (devolvida) não conta."""
+    valem = [v for v in vals if line is not None and v != line]
+    return round(100 * sum(1 for v in valem if v > line) / len(valem)) if valem else None
+
+
 def hit_rate(values: Iterable[float], line: float) -> dict[str, Any]:
     vals = list(values)
     over = sum(1 for v in vals if v > line)
-    return {"over": over, "jogos": len(vals), "pct": round(100 * over / len(vals)) if vals else None}
+    return {"over": over, "jogos": len(vals), "pct": over_pct(vals, line)}
 
 
 def hit_rates(history: list[dict[str, Any]], stat: str, line: float,
@@ -136,6 +142,8 @@ def save_line(conn: sqlite3.Connection, day: str, player_id: int, market: str,
               source: str = "manual") -> None:
     """Grava (ou apaga, com linha vazia) a linha de um jogador num mercado e dia."""
     lid = line_id(day, player_id, market)
+    if any(o is not None and o <= 1 for o in (odd_over, odd_under)):
+        raise ValueError("Odd decimal deve ser maior que 1.")
     if line is None:
         conn.execute("DELETE FROM lines WHERE id = ?", (lid,))
     else:

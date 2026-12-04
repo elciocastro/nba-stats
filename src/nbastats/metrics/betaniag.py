@@ -164,7 +164,7 @@ def checklist(p: dict[str, Any], cfg: dict[str, Any], valid: dict[str, Any] | No
             add(f"{key} a favor do lado", f"{pct}% ({w['jogos']} j)", None,
                 "alerta: o L5 vai contra" if alert else "contexto")
     h = jan.get("H2H") or {}
-    if h.get("jogos"):
+    if h.get("jogos") and h.get("pct") is not None:
         pct = h["pct"] if over_side else 100 - h["pct"]
         few = h["jogos"] < acfg.get("h2h_min_jogos", 3)
         add("H2H a favor do lado", f"{pct}% ({h['jogos']} j, média {h['media']})", None,

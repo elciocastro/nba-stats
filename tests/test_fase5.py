@@ -59,7 +59,7 @@ def test_historico_junta_temporadas_h2h_e_descanso(base):
     assert log[2]["resultado"] == "V" and not log[2]["em_casa"]
     w = hs.windows(log, "pts", 21.5, B, 2026)
     assert list(w) == ["26/27", "H2H", "L5", "L10", "L20", "25/26"]
-    assert w["H2H"] == {"jogos": 2, "over": 2, "pct": 100, "media": 28.0}
+    assert w["H2H"] == {"jogos": 2, "over": 2, "empates": 0, "pct": 100, "media": 28.0}
     assert w["26/27"]["jogos"] == 2 and w["26/27"]["over"] == 0
     assert w["25/26"]["media"] == 28.0
     assert [g["game_id"] for g in hs.split(log, "b2b")] == [4]

@@ -6,7 +6,9 @@ import { api3, ValorComOdd, ValorSemOdd } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { num, pct, Recolhe, useCelular } from "../components";
 
-const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM" };
+const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM",
+  pr: "PR", pa: "PA", ra: "RA", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos",
+  turnover: "Turnovers", dd: "Duplo-duplo", td: "Triplo-duplo" };
 const pp = (x: number) => `${x >= 0 ? "+" : ""}${(100 * x).toFixed(1)} p.p.`;
 const sinal = (x: number) => `${x >= 0 ? "+" : ""}${Math.round(100 * x)}%`;
 const prop = (r: { lado: string; linha: number | null; mercado: string }) =>
@@ -83,7 +85,7 @@ function TabelaComOdd({ linhas, abrir }: { linhas: ValorComOdd[]; abrir: (id: nu
     </Cartao>))}</div>;
   return (
     <div className="tw"><table className="t">
-      <thead><tr><th>Jogador</th><th>Prop</th><th>Odd</th><th>Implícita</th><th>Nossa</th><th>Edge</th><th>EV</th>
+      <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Odd</th><th>Implícita</th><th>Nossa</th><th>Edge</th><th>EV</th>
         <th>Odd justa</th><th>Mercado s/ margem</th></tr></thead>
       <tbody>{linhas.map((r) => (
         <tr key={`${r.player_id}-${r.mercado}-${r.lado}`} style={{ cursor: "pointer" }} onClick={() => abrir(r.player_id, r.mercado)}>
@@ -107,7 +109,7 @@ function TabelaSemOdd({ linhas, abrir }: { linhas: ValorSemOdd[]; abrir: (id: nu
     </Cartao>))}</div>;
   return (
     <div className="tw" style={{ maxHeight: 560 }}><table className="t">
-      <thead><tr><th>Jogador</th><th>Prop</th><th>Proj.</th><th>Nossa</th><th>Odd justa</th><th>Odd mínima</th></tr></thead>
+      <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Proj.</th><th>Nossa</th><th>Odd justa</th><th>Odd mínima</th></tr></thead>
       <tbody>{linhas.map((r) => (
         <tr key={`${r.player_id}-${r.mercado}`} style={{ cursor: "pointer" }} onClick={() => abrir(r.player_id, r.mercado)}>
           <td style={{ textAlign: "left" }}><b>{r.jogador}</b> <span className="muted small">{r.time} × {r.adversario}</span>

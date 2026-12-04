@@ -147,3 +147,11 @@ def test_empate_na_normal_e_linha_quebrada():
     assert 0.12 < prob_push(20.0, 20, m) < 0.14
     assert prob_push(20.0, 20.5, m) == 0 and prob_push(2.5, 2.5, {"dist": "nb", "r": 5}) == 0
     assert prob_push(None, 20, m) is None
+
+
+def test_historico_ignora_empate_e_odd_invalida(conn):
+    from nbastats.metrics.linhas import hit_rate, over_pct, save_line
+    assert hit_rate([3, 2, 2, 1], 2) == {"over": 1, "jogos": 4, "pct": 50}
+    assert over_pct([2, 2], 2) is None and over_pct([], 2) is None
+    with pytest.raises(ValueError):
+        save_line(conn, "2026-12-03", 1, "pts", 20.5, 1.0)

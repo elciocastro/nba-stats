@@ -25,6 +25,7 @@ Critérios em ``config/apostas.yaml`` (seção ``valor``).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -82,7 +83,8 @@ def _market_no_vig(p: dict[str, Any], side: str) -> float | None:
 
 
 def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | None = None,
-               min_media: dict[str, float] | None = None, agora: datetime | None = None) -> dict[str, Any]:
+               min_media: dict[str, float] | None = None, agora: datetime | None = None,
+               mercados_sem_odd: Iterable[str] | None = None) -> dict[str, Any]:
     cfg = cfg or {}
     edge_min = float(cfg.get("edge_minimo", 0.03))
     top = int(cfg.get("top", 40))
@@ -91,14 +93,13 @@ def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
     sem_odd: list[dict[str, Any]] = []
     avaliadas = 0
     agora = agora or now_et()
+    mercados_sem_odd = set(reports if mercados_sem_odd is None else mercados_sem_odd)
     for stat, rep in reports.items():
         for g in rep:
             if started(g.get("jogo") or {}, agora):
                 continue
             for p in g["jogadores"]:
                 if p.get("p_over") is None or p.get("lesao") in FORA:
-                    continue
-                if (p.get("l10") or 0) < min_media.get(stat, 0):
                     continue
                 sides = {"over": (p["p_over"], p.get("odd_over")), "under": (p["p_under"], p.get("odd_under"))}
                 has_odd = False
@@ -114,7 +115,8 @@ def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
                     com_odd.append({**_base(p, stat), "lado": lado, "chance": prob, "odd": odd,
                                     "implicita": implied(odd), "edge": e, "ev": expected_value(prob, odd, p.get("p_push")),
                                     "odd_justa": fair_odd(prob), "chance_mercado": mkt})
-                if not has_odd:
+                # média baixa: a casa nem oferece (mas odd digitada é sempre avaliada)
+                if not has_odd and stat in mercados_sem_odd and (p.get("l10") or 0) >= min_media.get(stat, 0):
                     lado = "over" if p["p_over"] >= 0.5 else "under"
                     prob = sides[lado][0]
                     sem_odd.append({**_base(p, stat), "lado": lado, "chance": prob,

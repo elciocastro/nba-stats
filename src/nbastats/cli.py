@@ -283,7 +283,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{len(found)} jogadores com esse nome{': ' + names if names else ''}. Seja mais específico.")
             return 1
         pl, day = found[0], args.data or date.today().isoformat()
-        save_line(conn, day, pl["id"], args.mercado, args.linha, args.over, args.under)
+        try:
+            save_line(conn, day, pl["id"], args.mercado, args.linha, args.over, args.under)
+        except ValueError as e:
+            print(e)
+            return 1
         acao = f"{args.linha:g}" if args.linha is not None else "apagada"
         print(f"{pl['first_name']} {pl['last_name']} · {args.mercado} · {day}: linha {acao}")
 
