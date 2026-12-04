@@ -139,7 +139,7 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
             {Object.entries(d.janelas).map(([k, w]) => (
               <div key={k} style={heat(w.pct)} onClick={() => setWin(k)}>
                 <div className="l">{k}</div><div className="v">{w.pct == null ? "—" : `${w.pct}%`}</div>
-                <div className="s">{w.jogos ? `${w.over}/${w.jogos} · méd ${w.media}` : "sem jogos"}</div>
+                <div className="s">{w.jogos ? `${w.over}/${w.jogos - (w.empates ?? 0)}${w.empates ? ` · ${w.empates} emp.` : ""} · méd ${w.media}` : "sem jogos"}</div>
               </div>
             ))}
           </div>

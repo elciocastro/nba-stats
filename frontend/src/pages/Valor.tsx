@@ -85,7 +85,7 @@ function TabelaComOdd({ linhas, abrir }: { linhas: ValorComOdd[]; abrir: (id: nu
     </Cartao>))}</div>;
   return (
     <div className="tw"><table className="t">
-      <thead><tr><th>Jogador</th><th>Prop</th><th>Odd</th><th>Implícita</th><th>Nossa</th><th>Edge</th><th>EV</th>
+      <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Odd</th><th>Implícita</th><th>Nossa</th><th>Edge</th><th>EV</th>
         <th>Odd justa</th><th>Mercado s/ margem</th></tr></thead>
       <tbody>{linhas.map((r) => (
         <tr key={`${r.player_id}-${r.mercado}-${r.lado}`} style={{ cursor: "pointer" }} onClick={() => abrir(r.player_id, r.mercado)}>
@@ -109,7 +109,7 @@ function TabelaSemOdd({ linhas, abrir }: { linhas: ValorSemOdd[]; abrir: (id: nu
     </Cartao>))}</div>;
   return (
     <div className="tw" style={{ maxHeight: 560 }}><table className="t">
-      <thead><tr><th>Jogador</th><th>Prop</th><th>Proj.</th><th>Nossa</th><th>Odd justa</th><th>Odd mínima</th></tr></thead>
+      <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Proj.</th><th>Nossa</th><th>Odd justa</th><th>Odd mínima</th></tr></thead>
       <tbody>{linhas.map((r) => (
         <tr key={`${r.player_id}-${r.mercado}`} style={{ cursor: "pointer" }} onClick={() => abrir(r.player_id, r.mercado)}>
           <td style={{ textAlign: "left" }}><b>{r.jogador}</b> <span className="muted small">{r.time} × {r.adversario}</span>
