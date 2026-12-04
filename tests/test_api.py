@@ -27,7 +27,7 @@ def client(base, monkeypatch):  # noqa: F811 (fixture importada de test_fase5)
     monkeypatch.setenv("NBASTATS_PASSWORD", "")
     monkeypatch.setenv("NBASTATS_AQUECER", "0")
     from nbastats.metrics import painel
-    painel._CACHE.clear()
+    painel.limpar()
     rules = {"posicoes": {"G": "G", "C": "C"}, "filtros": {"min_jogos": 1, "min_minutos_l10": 0}}
     monkeypatch.setattr(painel, "load_matchup_rules", lambda: rules)
     yield TestClient(api.app)
@@ -349,3 +349,27 @@ def test_box_em_andamento_usa_o_placar_ao_vivo(client, base):  # noqa: F811
     assert client.get(f"/api/jogo/{g['id']}").json()["ao_vivo"] is False
     r = client.get("/api/aovivo/linhas").json()
     assert r["data"] == "2026-11-07" and r["linhas"] == []
+
+
+def test_contas_da_temporada_uma_vez_so(client, base, monkeypatch):  # noqa: F811
+    from nbastats.metrics import matchup, painel
+    n = []
+    real = matchup._season_base
+    monkeypatch.setattr(matchup, "_season_base", lambda *a: n.append(1) or real(*a))
+    painel.limpar()
+    r = painel.day_reports(base, "2026-11-07", ("pts", "reb", "pra"), "v1", None)
+    assert len(n) == 1 and set(r) == {"pts", "reb", "pra"}
+    r["pts"][0]["jogadores"][0]["linha"] = -1                       # mexer no resultado não suja o cache
+    r["pts"][0]["jogadores"][0]["historico"].clear()
+    de_novo = painel.day_reports(base, "2026-11-07", ("pts",), "v1", None)["pts"][0]["jogadores"][0]
+    assert len(n) == 1 and de_novo["linha"] != -1 and de_novo["historico"]
+    painel.day_reports(base, "2026-11-07", ("pts",), "v2", None)    # dados novos: refaz
+    assert len(n) == 2 and [k for k in painel._CACHE if k[0] == "2026-11-07"] == [("2026-11-07", "v2")]
+
+
+def test_aquecer_so_com_dados_novos(client, base, monkeypatch):  # noqa: F811
+    n = []
+    monkeypatch.setattr(api, "day_reports", lambda *a: n.append(1) or {})
+    feito = api.aquecer(base)
+    assert api.aquecer(base, feito) == feito and len(n) == 1
+    assert api.aquecer(base, "outra|2026-01-01") == feito and len(n) == 2
