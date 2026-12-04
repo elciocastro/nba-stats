@@ -12,7 +12,9 @@ from nbastats.metrics.linhas import (
     find_player,
     hit_rates,
     lines_for,
+    prob_above,
     prob_over,
+    prob_push,
     reference_line,
     save_line,
 )
@@ -30,7 +32,7 @@ def test_poisson_e_binomial_negativa():
 def test_normal():
     m = {"dist": "normal", "sd_k": 3.0, "sd_e": 0.0}  # desvio 3 fixo
     assert prob_over(20.0, 20.0, m) == pytest.approx(0.5)
-    assert prob_over(20.0, 23.0, m) == pytest.approx(1 - 0.8413, abs=1e-3)  # +1 desvio
+    assert prob_over(20.5, 23.5, m) == pytest.approx(1 - 0.8413, abs=1e-3)  # +1 desvio
     assert prob_over(None, 20.0, m) is None and prob_over(20.0, None, m) is None
 
 
@@ -123,3 +125,25 @@ def test_encolhimento_aproxima_de_50():
     assert 0.5 < shrink(0.75, 0.8) < 0.75 and 0.25 < shrink(0.25, 0.8) < 0.5
     m = {"dist": "normal", "sd_k": 3.0, "sd_e": 0.3}
     assert prob_over(30, 20.5, {**m, "encolhimento": 0.8}) < prob_over(30, 20.5, m)
+
+
+def test_empate_na_linha_inteira_devolve():
+    m = {"dist": "nb", "r": 1e9}  # Poisson: conta fechada
+    pmf = [math.exp(-2.5) * 2.5 ** k / math.factorial(k) for k in range(3)]
+    under, push = pmf[0] + pmf[1], pmf[2]
+    over = 1 - under - push
+    assert prob_push(2.5, 2, m) == pytest.approx(push)
+    po = prob_over(2.5, 2, m)
+    assert po == pytest.approx(over / (over + under))
+    # EV do under: ganha (odd - 1), perde 1, empate devolve
+    ev = expected_value(1 - po, 2.0, prob_push(2.5, 2, m))
+    assert ev == pytest.approx(under * 1.0 - over) and ev < 0
+    assert prob_above(2.5, 2, m) == pytest.approx(over)  # Ao Vivo: empate não bate
+
+
+def test_empate_na_normal_e_linha_quebrada():
+    m = {"dist": "normal", "sd_k": 3.0, "sd_e": 0.0}
+    assert prob_over(20.0, 20, m) == pytest.approx(0.5)
+    assert 0.12 < prob_push(20.0, 20, m) < 0.14
+    assert prob_push(20.0, 20.5, m) == 0 and prob_push(2.5, 2.5, {"dist": "nb", "r": 5}) == 0
+    assert prob_push(None, 20, m) is None

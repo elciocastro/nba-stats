@@ -23,7 +23,7 @@ from nbastats.metrics import betaniag as bt
 from nbastats.metrics import historico as hs
 from nbastats.metrics import load_matchup_rules, load_projection_params, matchup_report
 from nbastats.metrics.apostas import add_bet, load_bet_config
-from nbastats.metrics.linhas import fair_odd, prob_over, save_line
+from nbastats.metrics.linhas import expected_value, fair_odd, prob_over, prob_push, save_line
 
 GREEN, RED, GREY = "#22c55e", "#ef4444", "#8b98a9"
 
@@ -430,7 +430,7 @@ def _table_view(players, stat, report, win_label) -> None:
 # ---------- página do jogador ----------
 
 def _kpis(p: dict[str, Any], line: float, proj: float | None, po: float | None,
-          odd_o: float, odd_u: float) -> str:
+          odd_o: float, odd_u: float, push: float | None = None) -> str:
     cells = []
     if proj is not None:
         diff = proj - line
@@ -441,7 +441,7 @@ def _kpis(p: dict[str, Any], line: float, proj: float | None, po: float | None,
                       f"odd justa {fair_odd(po):.2f}"))
         cells.append(("UNDER", f'<span class="{"under" if po < .5 else ""}">{100 * (1 - po):.0f}%</span>',
                       f"odd justa {fair_odd(1 - po):.2f}"))
-        ev = [(lbl, prob * odd - 1) for lbl, prob, odd in (("over", po, odd_o), ("under", 1 - po, odd_u)) if odd]
+        ev = [(lbl, expected_value(prob, odd, push)) for lbl, prob, odd in (("over", po, odd_o), ("under", 1 - po, odd_u)) if odd]
         if ev:
             lbl, val = max(ev, key=lambda x: x[1])
             cells.append(("VALOR ESP.", f'<span class="{"over" if val > 0 else "under"}">{100 * val:+.1f}%</span>',
@@ -567,7 +567,7 @@ def _log_table(games: list[dict[str, Any]], stat: str, line: float, avgs: dict[s
     return styled.set_properties(subset=[mk], **{"border-left": "2px solid #e6edf3"})
 
 
-def _bet_form(conn, p, stat, day, line, po, odd_o, odd_u, seal) -> None:
+def _bet_form(conn, p, stat, day, line, po, odd_o, odd_u, seal, push=None) -> None:
     cfg = load_bet_config()
     with st.expander("Registrar aposta", icon=":material/receipt_long:"):
         with st.form(f"aposta_{p['player_id']}_{stat}", border=False):
@@ -588,7 +588,7 @@ def _bet_form(conn, p, stat, day, line, po, odd_o, odd_u, seal) -> None:
                 prob = None if po is None else (po if side == "over" else 1 - po)
                 add_bet(conn, day=day, player_id=p["player_id"], market=stat, side=side or default_side,
                         line=line, odd=odd, units=units or 1.0, game_id=p.get("game_id"),
-                        bookmaker=book or None, prob=prob, proj=p.get("proj"), note=note or None)
+                        bookmaker=book or None, prob=prob, proj=p.get("proj"), push=push, note=note or None)
                 st.success("Aposta registrada. Ela é conferida sozinha depois do jogo (página Apostas).")
 
 
@@ -653,7 +653,8 @@ def player_page(conn, p: dict[str, Any], game_item: dict[str, Any], stat: str, d
                                 help="Mesma produção por minuto e mesmos ajustes; muda só o tempo em quadra.")
         proj = hs.scale_to_minutes(d, minutes) if minutes else p.get("proj")
         po = prob_over(proj, line, market_cfg)
-        st.html(DETAIL_CSS + _kpis(p, line, proj, po, odd_o, odd_u))
+        push = prob_push(proj, line, market_cfg)
+        st.html(DETAIL_CSS + _kpis(p, line, proj, po, odd_o, odd_u, push))
         if minutes and d.get("minutos") and abs(minutes - d["minutos"]) >= 1:
             st.caption(f"Com {minutes} min (esperado {d['minutos']:.0f}): projeção {proj:.1f}.")
         if d.get("erro_tipico"):
@@ -662,6 +663,7 @@ def player_page(conn, p: dict[str, Any], game_item: dict[str, Any], stat: str, d
 
         if cfg:
             live = {**p, "linha": line, "p_over": po, "p_under": None if po is None else 1 - po,
+                    "p_push": push,
                     "odd_over": odd_o or None, "odd_under": odd_u or None,
                     "janelas": hs.windows(log, stat, line, p.get("adversario_id"), season)}
             s = bt.seal(live, cfg)
@@ -670,7 +672,7 @@ def player_page(conn, p: dict[str, Any], game_item: dict[str, Any], stat: str, d
             _ai_box(cfg, live, stat, s, game_item.get("validacao"))
         else:
             s = None
-        _bet_form(conn, p, stat, day, line, po, odd_o, odd_u, s)
+        _bet_form(conn, p, stat, day, line, po, odd_o, odd_u, s, push)
         _injury_panel(game_item, p)
 
     with main:

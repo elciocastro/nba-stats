@@ -17,8 +17,8 @@ mercado:
 - **sem_odd**: as maiores chances sem odd (linha da casa sem odd ou linha de
   referência), com a odd mínima que a casa precisa pagar para ter valor.
 
-Ficam de fora os jogos que já começaram e as linhas inteiras: nelas o empate
-devolve a aposta, e a chance de hoje ainda conta o empate como under.
+Ficam de fora os jogos que já começaram. Na linha inteira o empate devolve a
+aposta: a chance já vem sem o empate, e o EV desconta a parte devolvida.
 
 Critérios em ``config/apostas.yaml`` (seção ``valor``).
 """
@@ -30,7 +30,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from .betaniag import tipoff
-from .linhas import fair_odd
+from .linhas import expected_value, fair_odd
 
 FORA = ("Out", "Doubtful")  # nem entra: provavelmente não joga
 
@@ -69,7 +69,7 @@ def _base(p: dict[str, Any], stat: str) -> dict[str, Any]:
     return {"player_id": p["player_id"], "jogador": p["jogador"], "time": p["time"],
             "adversario": p["adversario"], "game_id": p.get("game_id"), "mercado": stat,
             "linha": p.get("linha"), "linha_ref": bool(p.get("linha_ref")), "proj": p.get("proj"),
-            "lesao": p.get("lesao"), "l10": p.get("l10")}
+            "lesao": p.get("lesao"), "p_push": p.get("p_push"), "l10": p.get("l10")}
 
 
 def _market_no_vig(p: dict[str, Any], side: str) -> float | None:
@@ -89,7 +89,7 @@ def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
     min_media = min_media or {}
     com_odd: list[dict[str, Any]] = []
     sem_odd: list[dict[str, Any]] = []
-    avaliadas = inteiras = 0
+    avaliadas = 0
     agora = agora or now_et()
     for stat, rep in reports.items():
         for g in rep:
@@ -99,9 +99,6 @@ def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
                 if p.get("p_over") is None or p.get("lesao") in FORA:
                     continue
                 if (p.get("l10") or 0) < min_media.get(stat, 0):
-                    continue
-                if p.get("linha") is not None and float(p["linha"]).is_integer():
-                    inteiras += 1
                     continue
                 sides = {"over": (p["p_over"], p.get("odd_over")), "under": (p["p_under"], p.get("odd_under"))}
                 has_odd = False
@@ -115,7 +112,7 @@ def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
                         continue
                     mkt = _market_no_vig(p, lado)
                     com_odd.append({**_base(p, stat), "lado": lado, "chance": prob, "odd": odd,
-                                    "implicita": implied(odd), "edge": e, "ev": prob * odd - 1,
+                                    "implicita": implied(odd), "edge": e, "ev": expected_value(prob, odd, p.get("p_push")),
                                     "odd_justa": fair_odd(prob), "chance_mercado": mkt})
                 if not has_odd:
                     lado = "over" if p["p_over"] >= 0.5 else "under"
@@ -131,5 +128,4 @@ def value_bets(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
         if r["player_id"] not in seen:
             seen.add(r["player_id"])
             melhores.append(r)
-    return {"edge_minimo": edge_min, "avaliadas": avaliadas, "linhas_inteiras": inteiras,
-            "com_odd": com_odd[:top], "sem_odd": melhores[:top]}
+    return {"edge_minimo": edge_min, "avaliadas": avaliadas, "com_odd": com_odd[:top], "sem_odd": melhores[:top]}

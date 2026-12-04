@@ -21,6 +21,7 @@ from typing import Any
 import yaml
 
 from .. import ajustes as _aj
+from .linhas import expected_value
 
 DEFAULT_BETANIAG = Path("config/betaniag.yaml")
 
@@ -46,7 +47,7 @@ def best_side(p: dict[str, Any]) -> dict[str, Any] | None:
     over = p["p_over"] >= 0.5
     prob = p["p_over"] if over else p["p_under"]
     odd = p.get("odd_over") if over else p.get("odd_under")
-    ev = prob * odd - 1 if odd else None
+    ev = expected_value(prob, odd, p.get("p_push"))
     market = no_vig(p.get("odd_over"), p.get("odd_under"))
     mkt = None if market is None else (market["p_over"] if over else 1 - market["p_over"])
     return {"lado": "over" if over else "under", "chance": prob, "odd": odd, "ev": ev,

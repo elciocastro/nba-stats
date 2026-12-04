@@ -38,16 +38,42 @@ def _nb_sf(line: float, mu: float, r: float) -> float:
     return min(1.0, max(0.0, 1 - cdf))
 
 
+def _sf(line: float, mu: float, market: dict[str, Any]) -> float:
+    if market.get("dist") == "normal":
+        return _normal_sf(line, mu, market.get("sd_k", 3.0) * max(mu, 0.3) ** market.get("sd_e", 0.3))
+    return _nb_sf(line, mu, market.get("r", 10.0))
+
+
+def _over_push(mu: float, line: float, market: dict[str, Any]) -> tuple[float, float]:
+    """(chance de ficar acima, chance de empatar). Só linha inteira empata."""
+    if not float(line).is_integer():
+        return _sf(line, mu, market), 0.0
+    # a normal é contínua: o valor exato vale a faixa de ±0,5
+    alto, baixo = (line + 0.5, line - 0.5) if market.get("dist") == "normal" else (line, line - 1)
+    over = _sf(alto, mu, market)
+    return over, max(0.0, _sf(baixo, mu, market) - over)
+
+
 def prob_over(mu: float | None, line: float | None, market: dict[str, Any]) -> float | None:
-    """Chance de passar da linha (estritamente acima). Linha inteira empata (push)
-    quando bate exato; aqui o empate conta como não-over."""
+    """Chance de over entre os resultados que valem: o empate na linha inteira
+    devolve a aposta e sai da conta. Assim ``1 - prob_over`` é a chance de under."""
     if mu is None or line is None:
         return None
-    if market.get("dist") == "normal":
-        p = _normal_sf(line, mu, market.get("sd_k", 3.0) * max(mu, 0.3) ** market.get("sd_e", 0.3))
-    else:
-        p = _nb_sf(line, mu, market.get("r", 10.0))
-    return shrink(p, market.get("encolhimento", 1.0))
+    over, push = _over_push(mu, line, market)
+    p = over / (1 - push) if push < 1 else 0.5
+    return shrink(min(1.0, p), market.get("encolhimento", 1.0))
+
+
+def prob_push(mu: float | None, line: float | None, market: dict[str, Any]) -> float | None:
+    """Chance de empatar com a linha (aposta devolvida); 0 em linha quebrada."""
+    if mu is None or line is None:
+        return None
+    return _over_push(mu, line, market)[1]
+
+
+def prob_above(mu: float, line: float, market: dict[str, Any]) -> float:
+    """Chance de ficar estritamente acima, com o empate contando como não (Ao Vivo)."""
+    return shrink(_sf(line, mu, market), market.get("encolhimento", 1.0))
 
 
 def shrink(p: float, b: float) -> float:
@@ -66,11 +92,12 @@ def reference_line(l10: float | None) -> float | None:
     return math.floor(l10) + 0.5
 
 
-def expected_value(prob: float | None, odd: float | None) -> float | None:
-    """Retorno esperado por unidade apostada com odd decimal (0,05 = +5%)."""
+def expected_value(prob: float | None, odd: float | None, push: float | None = 0.0) -> float | None:
+    """Retorno esperado por unidade apostada com odd decimal (0,05 = +5%).
+    ``prob`` já exclui o empate; na parte que empata (``push``) o retorno é zero."""
     if prob is None or not odd:
         return None
-    return prob * odd - 1
+    return (1 - (push or 0.0)) * (prob * odd - 1)
 
 
 def fair_odd(prob: float | None) -> float | None:
@@ -149,14 +176,16 @@ def attach_lines(report: list[dict[str, Any]], stat: str, lines: dict[int, dict[
             saved = lines.get(p["player_id"])
             line = saved["line"] if saved else reference_line(p["l10"])
             p_over = prob_over(p.get("proj"), line, market)
+            push = prob_push(p.get("proj"), line, market)
             p["linha"] = line
+            p["p_push"] = round(push, 3) if push is not None else None
             p["linha_ref"] = saved is None
             p["odd_over"] = saved["odd_over"] if saved else None
             p["odd_under"] = saved["odd_under"] if saved else None
             p["p_over"] = round(p_over, 3) if p_over is not None else None
             p["p_under"] = round(1 - p_over, 3) if p_over is not None else None
-            p["ev_over"] = expected_value(p_over, p["odd_over"])
-            p["ev_under"] = expected_value(p["p_under"], p["odd_under"])
+            p["ev_over"] = expected_value(p_over, p["odd_over"], push)
+            p["ev_under"] = expected_value(p["p_under"], p["odd_under"], push)
             p["proj_vs_linha"] = round(p["proj"] - line, 2) if p.get("proj") is not None and line is not None else None
             hist = p.get("historico") or []
             p["acertos"] = hit_rates(hist, stat, line, p.get("adversario_id")) if line is not None else {}

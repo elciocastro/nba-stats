@@ -34,12 +34,12 @@ def test_listas_com_e_sem_odd():
     assert abs(out["sem_odd"][0]["odd_minima"] - 1 / 0.63) < 1e-9
 
 
-def test_linha_inteira_fica_de_fora():
-    inteira_com = {**_p(1, 0.30, odd_under=2.0), "linha": 2}
-    inteira_sem = {**_p(2, 0.80), "linha": 7.0}
-    out = vl.value_bets({"pts": [{"jogadores": [inteira_com, inteira_sem, _p(3, 0.60, odd_over=2.0)]}]})
-    assert out["linhas_inteiras"] == 2 and out["avaliadas"] == 1
-    assert [r["player_id"] for r in out["com_odd"]] == [3] and out["sem_odd"] == []
+def test_linha_inteira_desconta_o_empate():
+    p = {**_p(1, 0.40, odd_under=2.0), "linha": 2, "p_push": 0.25}
+    out = vl.value_bets({"pts": [{"jogadores": [p]}]})
+    assert abs(out["com_odd"][0]["ev"] - 0.75 * 0.2) < 1e-9
+    ruim = {**_p(2, 0.57, odd_under=2.0), "linha": 2, "p_push": 0.23}  # o caso que antes parecia +11%
+    assert vl.value_bets({"pts": [{"jogadores": [ruim]}]})["com_odd"] == []
 
 
 def test_jogo_comecado_ou_encerrado_fica_de_fora():
