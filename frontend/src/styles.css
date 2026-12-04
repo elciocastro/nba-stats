@@ -521,3 +521,12 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 @media (max-width: 640px) { .vidas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vida .ph { width: 40px; height: 40px; } .vida .pe { flex-direction: column; gap: 2px; }
   .rodada.grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rodada.grade .res { min-width: 0; } }
 @media (max-width: 640px) { .plist .prow > svg { width: 84px; } .plist .prow .nm { white-space: normal; } .plist .prow .ln { white-space: normal; } }
+
+/* Início compacto: três colunas de altura parecida e listas curtas */
+.liga3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
+@media (max-width: 1100px) { .liga3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .liga3 { grid-template-columns: minmax(0, 1fr); } }
+.liga3 .nw.destaque img { aspect-ratio: auto; height: 140px; }
+.atu.quatro { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.liga3 table.t td, .liga3 table.t th { padding: 5px 5px; }
+.vermais { width: 100%; margin-top: 8px; }
