@@ -31,8 +31,8 @@ export default function Valor() {
         de 60% perde 4 em cada 10. Quer dizer que o preço está bom para a chance, e só compensa repetida muitas vezes.
       </p>
 
-      <div className="aviso-valor"><b>Em ajuste:</b> nossas projeções estão saindo cerca de 3% abaixo do real, o que faz o <b>under</b> parecer
-        melhor do que é. Não use o edge sozinho para decidir.</div>
+      <div className="aviso-valor"><b>Em teste:</b> nossas chances ainda não foram comparadas com as linhas das casas.
+        Um edge muito alto pode ser erro nosso. Não use o edge sozinho para decidir.</div>
       <Recolhe titulo="Como funciona o edge">
         <ul className="small" style={{ margin: "4px 0", paddingLeft: 18, lineHeight: 1.6 }}>
           <li><b>Chance implícita</b> da odd = 1 ÷ odd. Odd 2,00 → 50%; odd 1,80 → 55,6%.</li>
