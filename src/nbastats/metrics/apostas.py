@@ -14,16 +14,17 @@ o método (e o Protocolo BetânIAG) ganha dinheiro, e não só se acerta a médi
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from .. import ajustes as _aj
-from .linhas import expected_value
+from .linhas import expected_value, load_odds_config, prob_over, prob_push
 from .matchup import _COLS, _derive
 
 DEFAULT_BET_CONFIG = Path("config/apostas.yaml")
@@ -132,6 +133,68 @@ def settle_bets(conn: sqlite3.Connection, config: dict[str, Any] | None = None) 
     return dict(done)
 
 
+# ---------- CLV (linha de fechamento) ----------
+
+def _book_key(name: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+def implied_mean(p_over: float, line: float, market: dict[str, Any]) -> float:
+    """Média que a casa está precificando: a que dá ``p_over`` (sem a margem)
+    na linha dela, pela mesma distribuição da projeção (sem o encolhimento)."""
+    lo, hi = 0.01, max(5 * line + 20, 60.0)
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if prob_over(mid, line, market) < p_over:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def closing_value(bet: dict[str, Any], rows: list[dict[str, Any]], casas: list[str],
+                  market: dict[str, Any], now: datetime, idade_max: timedelta) -> dict[str, Any] | None:
+    """Compara a aposta com a última odd da casa antes do jogo. Usa a casa da
+    aposta se a PropLine a trouxer; senão a primeira de ``casas``. ``clv_pct``
+    é o retorno esperado da aposta pelo preço justo (sem margem) de fechamento:
+    positivo = pegou preço melhor que o mercado final. Linha diferente é
+    convertida pela distribuição do mercado."""
+    # odd velha (a casa tirou a prop ou a carga parou) não serve; antes do jogo, vale a de agora
+    validas = {r["book"]: r for r in rows if datetime.fromisoformat(r["updated_at"])
+               >= min(now, datetime.fromisoformat(r["starts_at"])) - idade_max}
+    ordem = [b for b in validas if _book_key(b) == _book_key(bet.get("bookmaker"))] + \
+        [c for c in casas if c in validas]
+    if not ordem or not market:
+        return None
+    r = validas[ordem[0]]
+    p_close = (1 / r["odd_over"]) / (1 / r["odd_over"] + 1 / r["odd_under"])
+    m = {**market, "encolhimento": 1.0}
+    mu = implied_mean(p_close, r["line"], m)
+    po = prob_over(mu, bet["line"], m)
+    p_side = po if bet["side"] == "over" else 1 - po
+    ev = expected_value(p_side, bet["odd"], prob_push(mu, bet["line"], m))
+    over = bet["side"] == "over"
+    return {"casa": r["book"], "linha": r["line"], "odd": r["odd_over"] if over else r["odd_under"],
+            "chance_justa": round(p_side, 3), "clv_pct": round(100 * ev, 1),
+            "linha_dif": round((r["line"] - bet["line"]) * (1 if over else -1), 1) + 0.0,
+            "fechada": now >= datetime.fromisoformat(r["starts_at"])}
+
+
+def _attach_clv(conn: sqlite3.Connection, bets: list[dict[str, Any]], now: datetime | None = None) -> None:
+    if not bets:
+        return
+    from .projecao import load_projection_params
+    cfg, mercados = load_odds_config(), load_projection_params().get("mercados") or {}
+    casas, idade = list(cfg.get("casas") or []), timedelta(minutes=cfg.get("idade_max_min", 90))
+    now = now or datetime.now(timezone.utc)
+    rows: dict[tuple, list[dict[str, Any]]] = defaultdict(list)
+    for r in conn.execute("SELECT * FROM odds WHERE date >= ?", (min(b["date"] for b in bets),)):
+        rows[(r["date"], r["player_id"], r["market"])].append(dict(r))
+    for b in bets:
+        k = (b["date"], b["player_id"], b["market"])
+        b["clv"] = closing_value(b, rows[k], casas, mercados.get(b["market"]) or {}, now, idade) if k in rows else None
+
+
 def list_bets(conn: sqlite3.Connection, status: str | None = None,
               since: str | None = None, user_id: int | None = None) -> list[dict[str, Any]]:
     """``user_id``: só as apostas dessa pessoa (None = todas)."""
@@ -148,8 +211,10 @@ def list_bets(conn: sqlite3.Connection, status: str | None = None,
           AND (:uid IS NULL OR b.user_id = :uid)
         ORDER BY b.date DESC, b.id DESC
     """
-    return [dict(r) | {"etiquetas": split_tags(r["tags"])}
-            for r in conn.execute(sql, {"status": status, "since": since, "uid": user_id})]
+    out = [dict(r) | {"etiquetas": split_tags(r["tags"])}
+           for r in conn.execute(sql, {"status": status, "since": since, "uid": user_id})]
+    _attach_clv(conn, out)
+    return out
 
 
 def _summary(bets: list[dict[str, Any]]) -> dict[str, Any]:
@@ -159,6 +224,7 @@ def _summary(bets: list[dict[str, Any]]) -> dict[str, Any]:
     prof = sum(b["profit_units"] or 0 for b in settled)
     wins = sum(1 for b in decided if b["status"] == "ganha")
     with_prob = [b for b in decided if b["prob"] is not None]
+    clv = [b["clv"]["clv_pct"] for b in bets if (b.get("clv") or {}).get("fechada") and b["status"] != "anulada"]
     return {
         "apostas": len(bets),
         "pendentes": sum(1 for b in bets if b["status"] == "pendente"),
@@ -171,6 +237,10 @@ def _summary(bets: list[dict[str, Any]]) -> dict[str, Any]:
         "unidades_apostadas": round(staked, 2),
         "lucro_unidades": round(prof, 2),
         "roi_pct": round(100 * prof / staked, 1) if staked else None,
+        # contra a odd de fechamento: o melhor sinal antes de haver amostra de resultados
+        "clv_n": len(clv),
+        "clv_medio_pct": round(sum(clv) / len(clv), 1) if clv else None,
+        "clv_positivo_pct": round(100 * sum(1 for c in clv if c > 0) / len(clv)) if clv else None,
     }
 
 

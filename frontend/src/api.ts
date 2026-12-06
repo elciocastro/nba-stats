@@ -176,12 +176,14 @@ export const linhasVivas = () => call<{ data: string | null; linhas: LinhaViva[]
 export type Bet = { id: number; date: string; jogador: string; player_id: number; market: string; side: string;
   line: number; odd: number; units: number; bookmaker: string | null; prob: number | null; proj: number | null;
   status: string; actual: number | null; profit_units: number | null; casa_time: string | null; fora_time: string | null;
-  etiquetas: string[]; usuario: string | null; note: string | null };
+  etiquetas: string[]; usuario: string | null; note: string | null; clv: Clv | null };
+export type Clv = { casa: string; linha: number; odd: number; chance_justa: number; clv_pct: number; linha_dif: number; fechada: boolean };
 export type Limites = { dia: { unidades: number; limite: number | null }; semana: { unidades: number; limite: number | null };
   sequencia_perdas: number; limite_sequencia: number | null; avisos: string[] };
 export class LimiteError extends Error { constructor(public avisos: string[]) { super(avisos.join(" ")); } }
 export type Resumo = { apostas: number; pendentes: number; conferidas: number; ganhas: number; acerto_pct: number | null;
-  chance_media_pct: number | null; unidades_apostadas: number; lucro_unidades: number; roi_pct: number | null };
+  chance_media_pct: number | null; unidades_apostadas: number; lucro_unidades: number; roi_pct: number | null;
+  clv_n: number; clv_medio_pct: number | null; clv_positivo_pct: number | null };
 export type Desempenho = { geral: Resumo; mercado: Record<string, Resumo>; unidades: Record<string, Resumo>;
   faixa_chance: Record<string, Resumo>; lado: Record<string, Resumo>; etiqueta: Record<string, Resumo>; curva: { data: string; lucro_acumulado: number }[] };
 export type TeamSide = { time: string; jogos: number; ritmo: number | null; saldo: number | null; pts_feitos: number | null;

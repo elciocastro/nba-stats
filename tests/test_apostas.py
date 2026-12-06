@@ -116,3 +116,68 @@ def test_jogo_em_andamento_nao_confere(loaded):
     assert settle_bets(loaded) == {}
     loaded.execute("UPDATE games SET status = 'Final/OT'")
     assert sum(settle_bets(loaded).values()) == 1
+
+
+def _odd(conn, book, line, over, under, starts="2026-11-05T23:00:00+00:00", updated="2026-11-05T22:50:00+00:00"):
+    conn.execute("INSERT INTO odds VALUES (?, '2026-11-05', 1, 'pts', ?, ?, ?, ?, ?, ?)",
+                 (f"x:{book}", book, line, over, under, starts, updated))
+
+
+def test_clv_contra_a_odd_de_fechamento(conn):
+    from datetime import datetime, timedelta, timezone
+
+    from nbastats.metrics.apostas import _attach_clv, closing_value, implied_mean
+    from nbastats.metrics.linhas import prob_over
+    normal = {"dist": "normal", "sd_k": 3.0, "sd_e": 0.3}
+    mu = implied_mean(0.6, 20.5, normal)                       # a média inversa volta à chance
+    assert prob_over(mu, 20.5, normal) == pytest.approx(0.6, abs=1e-6) and mu > 20.5
+
+    depois, idade = datetime(2026, 11, 6, tzinfo=timezone.utc), timedelta(minutes=90)
+    linha = {"book": "fanduel", "line": 19.5, "odd_over": 1.8, "odd_under": 2.0,
+             "starts_at": "2026-11-05T23:00:00+00:00", "updated_at": "2026-11-05T22:50:00+00:00"}
+    justa = (1 / 1.8) / (1 / 1.8 + 1 / 2.0)                    # 52,6% sem a margem
+    c = closing_value({"side": "over", "line": 19.5, "odd": 2.0, "bookmaker": None}, [linha],
+                      ["fanduel"], normal, depois, idade)
+    assert c["clv_pct"] == pytest.approx(100 * (justa * 2.0 - 1), abs=0.1) and c["fechada"]
+    assert c["linha_dif"] == 0 and c["odd"] == 1.8
+    # pegou o over em 18,5 e fechou em 19,5: ganhou um ponto e o CLV é maior
+    melhor = closing_value({"side": "over", "line": 18.5, "odd": 2.0, "bookmaker": None}, [linha],
+                           ["fanduel"], normal, depois, idade)
+    assert melhor["linha_dif"] == 1.0 and melhor["clv_pct"] > c["clv_pct"]
+    under = closing_value({"side": "under", "line": 19.5, "odd": 1.9, "bookmaker": None}, [linha],
+                          ["fanduel"], normal, depois, idade)
+    assert under["clv_pct"] < 0 and under["linha_dif"] == 0  # pegou 1,90 e fechou 2,00
+    assert not closing_value({"side": "over", "line": 19.5, "odd": 2.0, "bookmaker": None}, [linha], ["fanduel"],
+                             normal, datetime(2026, 11, 5, 20, tzinfo=timezone.utc), idade)["fechada"]
+    velha = {**linha, "updated_at": "2026-11-05T19:00:00+00:00"}  # a casa tirou 4 h antes: não serve
+    assert closing_value({"side": "over", "line": 19.5, "odd": 2.0, "bookmaker": None}, [velha], ["fanduel"],
+                         normal, depois, idade) is None
+
+    # a casa da aposta vale mais que a ordem do config; sem odd, sem CLV
+    _odd(conn, "draftkings", 19.5, 1.9, 1.9)
+    _odd(conn, "fanduel", 20.5, 1.9, 1.9)
+    a = add_bet(conn, day="2026-11-05", player_id=1, market="pts", side="over", line=19.5, odd=2.0, units=1,
+                bookmaker="FanDuel")
+    b = add_bet(conn, day="2026-11-05", player_id=1, market="pts", side="over", line=19.5, odd=2.0, units=1,
+                bookmaker="Bet365")
+    add_bet(conn, day="2026-11-05", player_id=1, market="reb", side="over", line=5.5, odd=2.0, units=1)
+    bets = [dict(r) for r in conn.execute("SELECT * FROM bets ORDER BY id")]
+    _attach_clv(conn, bets, depois)
+    assert bets[0]["id"] == a and bets[0]["clv"]["casa"] == "fanduel" and bets[0]["clv"]["linha_dif"] == 1.0
+    assert bets[1]["id"] == b and bets[1]["clv"]["casa"] == "draftkings"
+    assert bets[1]["clv"]["clv_pct"] == pytest.approx(0.0, abs=0.1)   # 2,00 contra 50% justo
+    assert bets[2]["clv"] is None
+    g = performance(conn)["geral"]
+    assert g["clv_n"] == 2 and g["clv_positivo_pct"] == 50
+
+
+def test_clv_antes_do_jogo_usa_a_odd_de_agora():
+    from datetime import datetime, timedelta, timezone
+
+    from nbastats.metrics.apostas import closing_value
+    r = {"book": "fanduel", "line": 9.5, "odd_over": 1.9, "odd_under": 1.9,
+         "starts_at": "2026-11-06T23:00:00+00:00", "updated_at": "2026-11-06T12:00:00+00:00"}
+    c = closing_value({"side": "under", "line": 9.5, "odd": 1.9, "bookmaker": None}, [r], ["fanduel"],
+                      {"dist": "nb", "r": 10.0}, datetime(2026, 11, 6, 12, 30, tzinfo=timezone.utc),
+                      timedelta(minutes=90))
+    assert not c["fechada"] and c["linha_dif"] == 0 and str(c["linha_dif"]) == "0.0"
