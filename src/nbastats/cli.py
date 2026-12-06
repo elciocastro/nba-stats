@@ -189,6 +189,10 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("saude", help="avisa (código 1) se a carga falhou ou está velha")
 
+    p = sub.add_parser("monitorar", help="confere se o site está no ar e avisa (Windows/Telegram) se cair")
+    p.add_argument("url", help="ex.: https://nba.elciocastro.com/api/saude")
+    p.add_argument("--estado", default="data/monitor.json")
+
     p = sub.add_parser("alertas", help="envia pelo Telegram mudanças de lesão e linhas com valor (favoritos)")
     p.add_argument("--simular", action="store_true", help="só mostra, não envia nem marca como enviado")
     p.add_argument("--data")
@@ -441,6 +445,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0  # o cron chama de hora em hora
         print(f"Backup: {backup(conn, pasta, args.manter)}")
 
+    elif args.cmd == "monitorar":
+        from .monitor import monitorar
+        r = monitorar(args.url, args.estado)
+        if r["mensagem"]:
+            print(f"{'ALERTA' if not r['ok'] else 'OK'}: {r['mensagem']} (avisado: {', '.join(r['canais']) or 'só o log'})")
+        return 0 if r["ok"] else 1
     elif args.cmd == "saude":
         from .metrics.sistema import status_carga
         st = status_carga(conn)

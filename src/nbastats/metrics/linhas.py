@@ -209,6 +209,29 @@ def find_player(conn: sqlite3.Connection, text: str) -> list[dict[str, Any]]:
 
 # ---------- juntar com a análise ----------
 
+def compare_books(proj: float | None, odds: list[dict[str, Any]], market: dict[str, Any]) -> list[dict[str, Any]]:
+    """Todas as casas do jogador com a nossa chance e o valor esperado de cada
+    lado na linha de cada uma. ``melhor_over``/``melhor_under`` marcam a casa de
+    maior valor esperado em cada lado (linhas diferentes contam: meio ponto a
+    favor pode valer mais que uma odd maior)."""
+    out = []
+    for o in odds:
+        o = dict(o)
+        po, push = prob_over(proj, o["linha"], market), prob_push(proj, o["linha"], market)
+        o["p_over"] = round(po, 3) if po is not None else None
+        o["p_under"] = round(1 - po, 3) if po is not None else None
+        o["p_push"] = push
+        o["ev_over"] = expected_value(po, o["odd_over"], push)
+        o["ev_under"] = expected_value(None if po is None else 1 - po, o["odd_under"], push)
+        out.append(o)
+    for lado in ("over", "under"):
+        evs = [o for o in out if o[f"ev_{lado}"] is not None]
+        best = max(evs, key=lambda o: o[f"ev_{lado}"], default=None)
+        for o in out:
+            o[f"melhor_{lado}"] = len(out) > 1 and o is best
+    return out
+
+
 def attach_lines(report: list[dict[str, Any]], stat: str, lines: dict[int, dict[str, Any]],
                  params: dict[str, Any], odds: dict[int, list[dict[str, Any]]] | None = None) -> list[dict[str, Any]]:
     """Acrescenta linha, chance de over/under, valor esperado e taxas de acerto
@@ -217,12 +240,8 @@ def attach_lines(report: list[dict[str, Any]], stat: str, lines: dict[int, dict[
     for game in report:
         for p in game["jogadores"]:
             saved = lines.get(p["player_id"])  # digitada vale mais que a automática
-            p["odds_casas"] = [] if saved else [dict(o) for o in (odds or {}).get(p["player_id"], [])]
-            for o in p["odds_casas"]:
-                po = prob_over(p.get("proj"), o["linha"], market)
-                o["p_over"] = round(po, 3) if po is not None else None
-                o["p_under"] = round(1 - po, 3) if po is not None else None
-                o["p_push"] = prob_push(p.get("proj"), o["linha"], market)
+            p["casas"] = compare_books(p.get("proj"), (odds or {}).get(p["player_id"], []), market)
+            p["odds_casas"] = [] if saved else p["casas"]
             if not saved and p["odds_casas"]:
                 a = p["odds_casas"][0]
                 saved = {"line": a["linha"], "odd_over": a["odd_over"], "odd_under": a["odd_under"], "source": a["casa"]}

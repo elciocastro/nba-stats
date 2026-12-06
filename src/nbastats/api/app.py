@@ -242,6 +242,7 @@ def _player_row(p: dict[str, Any], stat: str, n: int = 20) -> dict[str, Any]:
         "adversario": p["adversario"], "game_id": p["game_id"], "grupo": p.get("grupo"),
         "posicao_est": p.get("posicao_est"), "lesao": p.get("lesao"), "lesao_motivo": p.get("lesao_motivo"),
         "linha": p.get("linha"), "linha_ref": p.get("linha_ref"), "casa": p.get("casa"), "odds_casas": p.get("odds_casas") or [],
+        "casas": p.get("casas") or [],
         "odd_over": p.get("odd_over"), "odd_under": p.get("odd_under"),
         "proj": p.get("proj"), "diff": p.get("proj_vs_linha"),
         "p_over": p.get("p_over"), "p_under": p.get("p_under"),

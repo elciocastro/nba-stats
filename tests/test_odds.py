@@ -77,6 +77,7 @@ def test_digitada_vale_mais():
     assert (a["linha"], a["casa"], a["linha_ref"]) == (20.5, "draftkings", False)
     m = linha({7: {"line": 22.5, "odd_over": None, "odd_under": None, "source": "manual"}})
     assert (m["linha"], m["casa"], m["odds_casas"]) == (22.5, "manual", [])
+    assert [c["casa"] for c in m["casas"]] == ["draftkings"]  # a comparação aparece mesmo com a digitada
 
 
 def test_valor_escolhe_a_melhor_casa():
@@ -101,3 +102,19 @@ def test_busca_da_vps_nao_mexe_no_sync_log(conn):
     conn.rollback()  # gravado de verdade: não fica numa transação aberta
     assert conn.execute("SELECT COUNT(*) FROM odds").fetchone()[0] == 1
     assert conn.execute("SELECT COUNT(*) FROM sync_log").fetchone()[0] == 0
+
+
+def test_compara_as_casas():
+    normal = {"dist": "normal", "sd_k": 3.0, "sd_e": 0.3}
+    odds = [{"casa": "draftkings", "linha": 20.5, "odd_over": 1.9, "odd_under": 1.9},
+            {"casa": "fanduel", "linha": 19.5, "odd_over": 1.8, "odd_under": 2.0},
+            {"casa": "betmgm", "linha": 20.5, "odd_over": 1.95, "odd_under": 1.85}]
+    c = {o["casa"]: o for o in ln.compare_books(21.0, odds, normal)}
+    # cada lado marca só a casa de maior valor esperado (linha diferente entra na conta)
+    for lado in ("over", "under"):
+        best = max(c.values(), key=lambda o: o[f"ev_{lado}"])["casa"]
+        assert [k for k, o in c.items() if o[f"melhor_{lado}"]] == [best]
+    assert c["fanduel"]["melhor_over"]  # projeção 21: 19,5 a 1,80 vale mais que 20,5 a 1,95
+    assert c["draftkings"]["p_over"] == c["betmgm"]["p_over"] and c["betmgm"]["ev_over"] > c["draftkings"]["ev_over"]
+    assert not ln.compare_books(21.0, odds[:1], normal)[0]["melhor_over"]  # uma casa só: nada a comparar
+    assert ln.compare_books(None, odds, normal)[0]["ev_over"] is None

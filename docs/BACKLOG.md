@@ -36,7 +36,7 @@ com jogos clicáveis e linhas ao vivo (#28, #29), odds automáticas da PropLine
 (#30, #31), desempenho (#32: contas da temporada uma vez só e aquecimento a
 cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
 
-**Próximo**: comparar a chance do site com a das casas
+**Próximo**: dois layouts do Início (12d), comparar a chance do site com a das casas
 (2f, a partir de ~20/12), validar o selo (5i) e mostrar ao colega (2.1).
 
 ## 12. Operação e odds — [P1]
@@ -49,9 +49,17 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   (`NBASTATS_ODDS_MIN=15` e `PROPLINE_API_KEY` no `/opt/nba-stats/.env`), sem
   gravar no `sync_log`; o PC continua buscando no `atualizar` e, na
   importação, vale a odd mais nova das duas máquinas.
-- [ ] **12b. Comparar casas** (9j): as 4 casas já ficam em `odds`; mostrar a
-  melhor odd por aposta em Props e Valor.
-- [ ] **12c. Aviso de site fora do ar** (6.6).
+- [x] **12b. Comparar casas** (9j): página do jogador com a tabela das casas
+  (linha, odds e valor esperado; em negrito a melhor de cada lado; clique usa a
+  linha), "N casas" em Props; o Valor já escolhia a melhor casa.
+- [x] **12c. Aviso de site fora do ar** (6.6): `nbastats monitorar <url>` no cron
+  do PC a cada 5 min (`MONITOR_URL=... deploy/cron.sh instalar`); duas falhas
+  seguidas avisam uma vez (notificação do Windows e Telegram, se ligado) e
+  avisam de novo quando volta. Com o PC desligado não há aviso: para isso, um
+  monitor externo (UptimeRobot, grátis) em `/api/saude`.
+- [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
+- [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
+  recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".
 - [ ] **12d. Dois layouts do Início** para o usuário escolher.
 - [ ] **12e. Conferir no navegador** o tema claro e as fotos/logos no site.
 
@@ -291,7 +299,7 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
 - [x] 9h. **Filtros salvos** na página Props (ex.: "PRA, chance ≥ 60%, só
   favoritos").
 - [x] 9i. **PWA**: instalar no celular, ícone, funcionar com conexão ruim.
-- [ ] 9j. **Comparar linhas entre casas** (ver 12b).
+- [x] 9j. **Comparar linhas entre casas** (12b).
 - [x] 9k. Alertas ao vivo dos favoritos: "a caminho de bater" (chance ≥ 70%
   no ritmo atual) e "bateu"; cron a cada 15 min até 2h (Telegram desligado).
 - [~] 9l. **Testado e descartado** (0012): os titulares perdem ~12% dos
@@ -359,7 +367,7 @@ Pré-requisito: item 2.4 decidido (no servidor, só BALLDONTLIE funciona).
   administração (8a). Opcional depois: Cloudflare Access na frente.
 - [x] **6.4 HTTPS e domínio** (nba.elciocastro.com) (pode usar o domínio do site pessoal).
 - [x] **6.5 CI no GitHub Actions** rodando `pytest` e o build do front a cada PR.
-- [ ] **6.6 Logs e monitoramento**: a saúde da carga já aparece (8b); falta
+- [x] **6.6 Logs e monitoramento** (12c): a saúde da carga já aparece (8b); falta
   monitorar o site no ar (uptime) quando for para a VPS.
 
 ## 7. Qualidade técnica — [P2]
