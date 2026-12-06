@@ -178,8 +178,13 @@ def _run(conn, source: DataSource, kind: str, params: dict[str, Any]) -> dict[st
     def work() -> dict[str, int]:
         _upsert(conn, "teams", [_team_row(t) for t in source.teams()])
         players = _load_players(conn, source.players(**params))
-        games = _load_games(conn, source.games(**params))
-        stats = _load_stats(conn, source.stats(**params))
+        # jogo só entra junto com os jogadores: logo depois do fim, o log dos
+        # times já vem fechado e o dos jogadores ainda não; gravar o jogo como
+        # 'Final' sem eles faria a conferência anular as apostas ("não jogou").
+        linhas = list(source.stats(**params))
+        com_jogadores = {s["game"]["id"] for s in linhas}
+        games = _load_games(conn, (g for g in source.games(**params) if g["id"] in com_jogadores))
+        stats = _load_stats(conn, linhas)
         return {"games": games, "stats": stats, "players": players}
 
     return _logged(conn, kind, params, work)

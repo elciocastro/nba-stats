@@ -76,3 +76,15 @@ def test_agenda_nao_apaga_placar_final(conn, source):
                                        "visitor_team_score": None}]
     sync_schedule(conn, source, ["2026-11-01"])
     assert conn.execute("SELECT home_team_score FROM games WHERE id = 100").fetchone()[0] == 110
+
+
+def test_jogo_sem_jogadores_espera_a_proxima_carga(conn, source):
+    """Logo depois do fim, o log dos times já vem fechado e o dos jogadores não
+    (visto em 05/12/2026): o jogo só entra quando os jogadores vierem juntos."""
+    from conftest import STATS
+    so_dois = [s for s in STATS if s["game"]["id"] != 102]
+    source.stats = lambda **_: so_dois
+    r = sync_range(conn, source, "2026-11-01", "2026-11-10")
+    assert r["games"] == 2 and conn.execute("SELECT COUNT(*) FROM games WHERE id = 102").fetchone()[0] == 0
+    source.stats = lambda **_: list(STATS)                        # na carga seguinte, vêm os jogadores
+    assert sync_range(conn, source, "2026-11-01", "2026-11-10")["games"] == 3
