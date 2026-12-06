@@ -90,10 +90,40 @@ def _warm() -> None:
         time.sleep(AQUECER_S)
 
 
+def buscar_odds(conn) -> int | None:
+    """Uma busca de odds na PropLine (None se desligada ou sem chave)."""
+    from nbastats.ingest.sync import sync_odds
+    from nbastats.metrics.linhas import load_odds_config
+    from nbastats.sources import build_odds_source
+    fonte = build_odds_source(load_odds_config())
+    return None if fonte is None else sync_odds(conn, fonte, registrar=False)["stats"]
+
+
+def _odds_loop(minutos: float) -> None:
+    """VPS: busca as odds sozinha, para não depender do computador ligado
+    (a PropLine só mostra odd de antes do jogo; perdida, não volta)."""
+    import logging
+    import time
+    log = logging.getLogger("uvicorn.error")
+    while True:
+        try:
+            conn = db.connect(settings.db_path, threads=True)
+            try:
+                n = buscar_odds(conn)
+                log.info("odds: %s gravadas", n)
+            finally:
+                conn.close()
+        except Exception as e:  # falha de rede ou da API: tenta na próxima
+            log.warning("odds: falhou (%s)", type(e).__name__)
+        time.sleep(60 * minutos)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     if os.getenv("NBASTATS_AQUECER", "1") == "1":
         threading.Thread(target=_warm, daemon=True).start()
+    if float(os.getenv("NBASTATS_ODDS_MIN", "0") or 0) > 0:  # 0 = desligado (o computador busca no atualizar)
+        threading.Thread(target=_odds_loop, args=(float(os.environ["NBASTATS_ODDS_MIN"]),), daemon=True).start()
     yield
 
 
