@@ -94,3 +94,10 @@ def test_falha_das_odds_nao_derruba_a_carga(conn, source):
     r = refresh(conn, source, None, today=date(2026, 11, 6), odds_source=Fixa(RuntimeError("fora do ar")))
     assert r["pulado"] is False and r["odds"] is None
     assert conn.execute("SELECT status FROM sync_log WHERE kind = 'odds'").fetchone()[0] == "error"
+
+
+def test_busca_da_vps_nao_mexe_no_sync_log(conn):
+    sync_odds(conn, Fixa([_o()]), now=NOW, registrar=False)
+    conn.rollback()  # gravado de verdade: não fica numa transação aberta
+    assert conn.execute("SELECT COUNT(*) FROM odds").fetchone()[0] == 1
+    assert conn.execute("SELECT COUNT(*) FROM sync_log").fetchone()[0] == 0

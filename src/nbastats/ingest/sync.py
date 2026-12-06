@@ -346,15 +346,21 @@ def refresh(conn, source: DataSource, injury_source: InjurySource | None,
     return {"pulado": False, "ultima": last_refresh(conn), **result}
 
 
-def sync_odds(conn, source: OddsSource, now: datetime | None = None) -> dict[str, int]:
-    """Grava as odds das casas (uma linha por jogador, mercado e casa)."""
+def sync_odds(conn, source: OddsSource, now: datetime | None = None, registrar: bool = True) -> dict[str, int]:
+    """Grava as odds das casas (uma linha por jogador, mercado e casa).
+    ``registrar=False`` (VPS): não grava no sync_log, que vem do computador
+    pela importação e teria os ids misturados."""
     def work() -> dict[str, int]:
         stamp = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
         rows = [{"id": f"{o['date']}:{o['player_id']}:{o['market']}:{o['book']}", **o, "updated_at": stamp}
                 for o in source.odds()]
         return {"games": 0, "stats": _upsert(conn, "odds", rows)}
 
-    return _logged(conn, "odds", {}, work)
+    if registrar:
+        return _logged(conn, "odds", {}, work)
+    out = work()
+    conn.commit()
+    return out
 
 
 def sync_shot_zones(conn, source: DataSource, season: int, today: date | None = None) -> dict[str, int]:

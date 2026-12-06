@@ -51,6 +51,8 @@ def init_db(conn: sqlite3.Connection) -> None:
 DATA_TABLES = ("teams", "players", "games", "player_game_stats", "injury_reports", "injuries",
                "shot_zones_daily", "news", "transactions", "predictions", "calibration", "odds", "sync_log")
 SNAPSHOT_TABLES = ("shot_zones",)  # fotografia: a nova substitui a anterior inteira
+# carregadas nas duas máquinas (a VPS busca as odds sozinha): vale a mais nova
+NEWEST_TABLES = {"odds": "updated_at"}
 
 
 def import_data(conn: sqlite3.Connection, source_path: str | Path) -> dict[str, int]:
@@ -73,7 +75,13 @@ def import_data(conn: sqlite3.Connection, source_path: str | Path) -> dict[str, 
             cols = ", ".join(c for c in mine if c in theirs)
             if table in SNAPSHOT_TABLES:
                 conn.execute(f"DELETE FROM main.{table}")
-            cur = conn.execute(f"INSERT OR REPLACE INTO main.{table} ({cols}) SELECT {cols} FROM src.{table}")
+            if table in NEWEST_TABLES:
+                col = NEWEST_TABLES[table]
+                sets = ", ".join(f"{c} = excluded.{c}" for c in mine if c in theirs and c != "id")
+                cur = conn.execute(f"INSERT INTO main.{table} ({cols}) SELECT {cols} FROM src.{table} WHERE true"
+                                   f" ON CONFLICT(id) DO UPDATE SET {sets} WHERE excluded.{col} > main.{table}.{col}")
+            else:
+                cur = conn.execute(f"INSERT OR REPLACE INTO main.{table} ({cols}) SELECT {cols} FROM src.{table}")
             out[table] = cur.rowcount
         conn.commit()
         return out

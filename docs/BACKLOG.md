@@ -36,17 +36,19 @@ com jogos clicáveis e linhas ao vivo (#28, #29), odds automáticas da PropLine
 (#30, #31), desempenho (#32: contas da temporada uma vez só e aquecimento a
 cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
 
-**Próximo**: odds pela VPS (12a), comparar a chance do site com a das casas
+**Próximo**: comparar a chance do site com a das casas
 (2f, a partir de ~20/12), validar o selo (5i) e mostrar ao colega (2.1).
 
 ## 12. Operação e odds — [P1]
 
-- [ ] **12a. Odds carregadas na VPS.** A carga roda no PC (o stats.nba.com
+- [x] **12a. Odds carregadas na VPS.** A carga roda no PC (o stats.nba.com
   bloqueia a VPS) e, com o PC desligado, nada entra: de 04/12 01:00 a 05/12
   20:48 não houve carga, e as odds de fechamento desses jogos se perderam (a
   PropLine só mostra odd de antes do jogo). A PropLine responde de qualquer
-  lugar: rodar `sync_odds` na VPS a cada 15 min e deixar de enviar `odds` do
-  PC (a VPS passa a ser a dona da tabela).
+  lugar. *Feito:* o site na VPS busca sozinho a cada 15 min
+  (`NBASTATS_ODDS_MIN=15` e `PROPLINE_API_KEY` no `/opt/nba-stats/.env`), sem
+  gravar no `sync_log`; o PC continua buscando no `atualizar` e, na
+  importação, vale a odd mais nova das duas máquinas.
 - [ ] **12b. Comparar casas** (9j): as 4 casas já ficam em `odds`; mostrar a
   melhor odd por aposta em Props e Valor.
 - [ ] **12c. Aviso de site fora do ar** (6.6).

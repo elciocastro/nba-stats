@@ -1,5 +1,6 @@
 # Odds automáticas (PropLine). Precisa de PROPLINE_API_KEY no .env do computador
-# que faz a carga. A odd digitada à mão sempre vale mais que a automática.
+# que faz a carga. Na VPS, NBASTATS_ODDS_MIN=15 no .env faz o site buscar sozinho
+# (não depende do computador ligado); na importação vale a odd mais nova. A odd digitada à mão sempre vale mais que a automática.
 habilitado: true
 # casas buscadas, em ordem: a primeira que tiver a prop vira a linha mostrada
 casas: [draftkings, fanduel, betmgm, pinnacle]
