@@ -135,11 +135,11 @@ class NbaApiSource:
 
     def games(self, *, season=None, start_date=None, end_date=None) -> Iterator[dict[str, Any]]:
         for postseason, rows in self._rows("T", season, start_date, end_date):
-            yield from _games_from_team_rows(rows, postseason)
+            yield from _games_from_team_rows(_terminados(rows), postseason)
 
     def stats(self, *, season=None, start_date=None, end_date=None) -> Iterator[dict[str, Any]]:
         for _, rows in self._rows("P", season, start_date, end_date):
-            for row in rows:
+            for row in _terminados(rows):
                 yield _stat_from_player_row(row)
 
     def players(self, *, season=None, start_date=None, end_date=None) -> Iterator[dict[str, Any]]:
@@ -171,6 +171,14 @@ class NbaApiSource:
             rows = self._fetch(kind, season_label(season), season_type,
                                _us_date(start_date), _us_date(end_date))
             yield postseason, rows
+
+
+def _terminados(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Tira os jogos em andamento: o LeagueGameLog já os traz com o placar e os
+    números parciais, e o WL (vitória/derrota) só vem no fim. Entram na carga
+    seguinte ao fim do jogo (o ``atualizar`` olha os últimos 2 dias)."""
+    andamento = {r["GAME_ID"] for r in rows if "WL" in r and r["WL"] not in ("W", "L")}
+    return [r for r in rows if r["GAME_ID"] not in andamento]
 
 
 def _season_from_row(row: dict[str, Any]) -> int:

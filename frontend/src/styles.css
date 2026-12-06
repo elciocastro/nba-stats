@@ -539,3 +539,25 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .glossario dt { font-weight: 700; }
 .glossario dd { margin: 0; color: var(--muted); }
 @media (max-width: 640px) { .glossario > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Início "apostas primeiro": o destaque do dia */
+.destaque-dia { border: 1px solid var(--brand); border-radius: 14px; padding: 14px 16px; margin: 10px 0 16px; cursor: pointer;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 12%, var(--panel)), var(--panel)); }
+.destaque-dia .rot { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); font-weight: 700; margin-bottom: 8px; }
+.destaque-dia .corpo { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.destaque-dia .who { flex: 1 1 200px; min-width: 0; }
+.destaque-dia .nm { font-size: 1.45rem; font-weight: 800; }
+.destaque-dia .aposta { margin-top: 6px; font-size: 1.05rem; }
+.destaque-dia .nums { display: flex; gap: 18px; align-items: flex-end; }
+.destaque-dia .nums .l { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.destaque-dia .nums .v { font-size: 1.4rem; font-weight: 800; font-family: var(--mono, monospace); }
+@media (max-width: 640px) {
+  .destaque-dia .ph.big { width: 64px; height: 64px; }
+  .destaque-dia .nums { width: 100%; justify-content: space-between; gap: 8px; }
+  .destaque-dia .barras { width: 100%; } .destaque-dia .barras svg { width: 100%; }
+}
+@media (max-width: 640px) {
+  .secao.inicio-topo { flex-wrap: wrap; }
+  .secao.inicio-topo .seg { margin-left: 0 !important; width: 100%; }
+  .secao.inicio-topo .seg button { flex: 1; }
+}

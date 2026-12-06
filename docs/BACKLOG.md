@@ -36,7 +36,7 @@ com jogos clicáveis e linhas ao vivo (#28, #29), odds automáticas da PropLine
 (#30, #31), desempenho (#32: contas da temporada uma vez só e aquecimento a
 cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
 
-**Próximo**: dois layouts do Início (12d), comparar a chance do site com a das casas
+**Próximo**: comparar a chance do site com a das casas
 (2f, a partir de ~20/12), validar o selo (5i) e mostrar ao colega (2.1).
 
 ## 12. Operação e odds — [P1]
@@ -60,8 +60,18 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".
-- [ ] **12d. Dois layouts do Início** para o usuário escolher.
-- [ ] **12e. Conferir no navegador** o tema claro e as fotos/logos no site.
+- [x] **12d. Dois layouts do Início**: "Jogos primeiro" (A) e "Apostas
+  primeiro" (B: a oportunidade de maior valor esperado em destaque, com a
+  chance que a odd paga ao lado; depois as outras, em alta e os jogos; sem
+  notícias). A escolha fica no aparelho; `?layout=apostas` também escolhe.
+- [x] **12e. Tema claro e fotos/logos** conferidos (Início, Props, Jogador,
+  Apostas; 1300 e 390 px). As fotos não apareciam nos testes porque o CDN da
+  NBA recusa navegador headless; com user agent normal carregam.
+- [x] **12h. Jogo em andamento gravado como "Final"**: o LeagueGameLog já traz
+  o jogo em andamento com placar e números parciais (WL vazio). Ficava como
+  encerrado na Última rodada e nos destaques, e a conferência de apostas
+  poderia fechar uma aposta no meio do jogo. Agora a carga ignora jogo sem WL
+  (entra na carga seguinte ao fim do jogo).
 
 ---
 

@@ -60,7 +60,7 @@ export type Detalhe = Omit<Jogador, "adversario"> & {
 export type Oportunidade = {
   player_id: number; jogador: string; time: string; adversario: string; mercado: string;
   linha: number; linha_ref: boolean; proj: number | null; lado: string; chance: number;
-  odd: number | null; ev: number | null; selo: Selo | null; valores: number[]; lesao: string | null; odd_minima?: number | null;
+  odd: number | null; ev: number | null; selo: Selo | null; valores: number[]; lesao: string | null; odd_minima?: number | null; casa?: string | null;
 };
 
 export type Inicio = {
