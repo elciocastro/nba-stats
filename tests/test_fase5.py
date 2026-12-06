@@ -123,6 +123,10 @@ def test_validacao_do_jogo():
     assert bt.validation(item, CFG)["status"] == "validada"
     p["lesao"] = "Questionable"
     assert bt.validation(item, CFG)["motivo"] == "em dúvida: X"
+    game.update(status="2nd Qtr", home_team_score=40)             # placar parcial: não é encerrado
+    assert bt.validation(item, CFG)["status"] == "em andamento"
+    game["status"] = "Final"
+    assert bt.validation(item, CFG)["status"] == "encerrado"
 
 
 def test_checklist_traz_os_itens_do_protocolo():

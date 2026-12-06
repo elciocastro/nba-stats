@@ -6,8 +6,12 @@ import "@fontsource/dm-mono/500.css";
 import App from "./App";
 import "./styles.css";
 import { ligarIndicadores } from "./indicador";
+import { recarregarUmaVez } from "./recarregar";
 
 ligarIndicadores();
+
+// arquivo de uma versão antiga do site (404 depois de atualizar): recarrega uma vez
+window.addEventListener("vite:preloadError", (e) => { if (recarregarUmaVez()) e.preventDefault(); });
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 

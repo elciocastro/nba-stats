@@ -107,8 +107,10 @@ def validation(game_item: dict[str, Any], cfg: dict[str, Any],
     """
     vcfg = cfg.get("validacao") or {}
     g = game_item["jogo"]
-    if g.get("home_team_score") is not None:
+    if str(g.get("status") or "").startswith("Final"):
         return {"status": "encerrado", "motivo": "jogo já aconteceu"}
+    if g.get("home_team_score") is not None:  # placar parcial da carga durante o jogo
+        return {"status": "em andamento", "motivo": "o jogo já começou"}
     pub = game_item.get("injury_report")
     if not pub:
         return {"status": "pré-análise", "motivo": "sem injury report para o dia"}
