@@ -71,7 +71,9 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   o jogo em andamento com placar e números parciais (WL vazio). Ficava como
   encerrado na Última rodada e nos destaques, e a conferência de apostas
   poderia fechar uma aposta no meio do jogo. Agora a carga ignora jogo sem WL
-  (entra na carga seguinte ao fim do jogo).
+  (entra na carga seguinte ao fim do jogo). E o jogo só é gravado junto com
+  os jogadores: logo depois do fim, o log dos times fecha antes do dos
+  jogadores, e um "Final" sem jogadores faria a conferência anular apostas.
 
 ---
 
