@@ -166,7 +166,10 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
   const columns = useMemo<ColumnDef<Jogador, any>[]>(() => [
     ch.accessor("jogador", { header: "Jogador", cell: (c) => <PlayerName p={c.row.original} /> }),
     ...(!temSelo ? [] : [ch.accessor((p) => p.selo?.nivel ?? "", { id: "selo", header: "BetânIAG", cell: (c) => <SealBadge s={c.row.original.selo} /> })]),
-    ch.accessor("linha", { header: "Linha", cell: (c) => c.getValue() == null ? "—" : <><b>{c.getValue()}</b><span className="muted small"> {c.row.original.linha_ref ? "ref" : nomeCasa(c.row.original.casa)}</span></> }),
+    ch.accessor("linha", { header: "Linha", cell: (c) => c.getValue() == null ? "—" : <><b>{c.getValue()}</b><span className="muted small"> {c.row.original.linha_ref ? "ref" : nomeCasa(c.row.original.casa)}</span>
+      {(c.row.original.casas?.length ?? 0) > 1 && <span className="chip" style={{ marginLeft: 4, padding: "0 6px" }}
+        title={c.row.original.casas!.map((o) => `${nomeCasa(o.casa)}: ${o.linha} · over ${o.odd_over.toFixed(2)}${o.melhor_over ? " ★" : ""} · under ${o.odd_under.toFixed(2)}${o.melhor_under ? " ★" : ""}`).join("\n")}>
+        {c.row.original.casas!.length} casas</span>}</> }),
     ...(!temOdd ? [] : [ch.accessor("odd_over", { header: "O", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd over" }),
     ch.accessor("odd_under", { header: "U", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd under" })]),
     ...rateCols.map((k) => ch.accessor((p) => p.janelas?.[k]?.pct ?? -1, {

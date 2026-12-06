@@ -17,6 +17,7 @@ export type Jogador = {
   grupo: string | null; posicao_est: string | null; lesao: string | null; lesao_motivo: string | null;
   linha: number | null; linha_ref: boolean; odd_over: number | null; odd_under: number | null;
   casa?: string | null; odds_casas?: { casa: string; linha: number; odd_over: number; odd_under: number; p_over: number | null }[];
+  casas?: CasaOdd[];
   proj: number | null; diff: number | null; p_over: number | null; p_under: number | null;
   ev: number | null; lado: "over" | "under" | null; chance: number | null;
   l5: number | null; l10: number | null; temporada: number | null;
@@ -332,4 +333,6 @@ export type Liga = { data: string; rodada: string | null; resultados: Resultado[
 export const teamLogo = (id: number, v: "L" | "D" = "L") => `https://cdn.nba.com/logos/nba/${id}/global/${v}/logo.svg`;
 
 const CASAS: Record<string, string> = { manual: "digitada", draftkings: "DraftKings", fanduel: "FanDuel", betmgm: "BetMGM", pinnacle: "Pinnacle" };
+export type CasaOdd = { casa: string; linha: number; odd_over: number; odd_under: number; p_over: number | null; p_under: number | null;
+  ev_over: number | null; ev_under: number | null; melhor_over: boolean; melhor_under: boolean; updated_at?: string };
 export const nomeCasa = (c?: string | null) => (c ? CASAS[c] ?? c : "");

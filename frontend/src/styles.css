@@ -532,3 +532,10 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .vermais { width: 100%; margin-top: 8px; }
 
 .aviso-valor { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-t); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: .88rem; }
+
+/* glossário */
+.glossario { margin: 0; display: grid; gap: 8px; }
+.glossario > div { display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 12px; align-items: baseline; }
+.glossario dt { font-weight: 700; }
+.glossario dd { margin: 0; color: var(--muted); }
+@media (max-width: 640px) { .glossario > div { grid-template-columns: 1fr; gap: 2px; } }

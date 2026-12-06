@@ -6,7 +6,7 @@ import {
   Tooltip, XAxis, YAxis,
 } from "recharts";
 import { createColumnHelper, flexRender, getCoreRowModel, getSortedRowModel, SortingState, useReactTable } from "@tanstack/react-table";
-import { api, api2, Detalhe, JogoLog, LimiteError } from "../api";
+import { api, api2, CasaOdd, Detalhe, JogoLog, LimiteError, nomeCasa } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { ddmm, heat, num, pct, Photo, Recolhe, SealBadge, Star, useCelular, useFavs } from "../components";
 
@@ -38,6 +38,7 @@ export default function JogadorPage() {
   return (
     <>
       <a href="#" className="muted small" onClick={(e) => { e.preventDefault(); if (window.history.length > 1) nav(-1); else nav("/props"); }}>← Voltar</a>
+      <a href="/glossario" className="muted small" style={{ float: "right" }} onClick={(e) => { e.preventDefault(); nav("/glossario"); }}>? O que é cada sigla</a>
       <div className="tabs" style={{ margin: "10px 0" }}>
         {Object.entries(MARKETS).map(([k, v]) => (
           <button key={k} className={`tab ${k === mercado ? "on" : ""}`} onClick={() => setSp({ mercado: k })}>{v}</button>
@@ -211,6 +212,8 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
               <button className="btn primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isSuccess ? "Salva ✓" : "Salvar"}</button>
             </div>
             {d.linha_ref && <div className="muted small" style={{ marginTop: 6 }}>Linha "ref" = L10 arredondado (não é da casa).</div>}
+            {(d.casas?.length ?? 0) > 1 && <Casas casas={d.casas!} usar={(c) => { setLine(c.linha); setOo(c.odd_over); setOu(c.odd_under); }}
+              atual={(c) => c.linha === line && c.odd_over === oo && c.odd_under === ou} />}
           </div>
           {expMin && (
             <div className="panel o-mins">
@@ -347,6 +350,26 @@ function LogTable({ rows, d, mercado }: { rows: JogoLog[]; d: Detalhe; mercado: 
       </table>
       {!rows.length && <div className="muted" style={{ padding: 12 }}>Sem jogos nesse recorte.</div>}
       <span hidden>{d.player_id}</span>
+    </div>
+  );
+}
+
+function Casas({ casas, usar, atual }: { casas: CasaOdd[]; usar: (c: CasaOdd) => void; atual: (c: CasaOdd) => boolean }) {
+  const lado = (c: CasaOdd, l: "over" | "under") => {
+    const ev = c[`ev_${l}`], best = c[`melhor_${l}`];
+    return <td className={best && (ev ?? 0) > 0 ? "over" : ""} title={ev == null ? "" : `valor esperado ${ev > 0 ? "+" : ""}${(100 * ev).toFixed(1)}%`}>
+      {best ? <b>{c[`odd_${l}`].toFixed(2)}</b> : c[`odd_${l}`].toFixed(2)}
+      <span className="muted small"> {ev == null ? "" : `${ev > 0 ? "+" : ""}${(100 * ev).toFixed(0)}%`}</span></td>;
+  };
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div className="muted small" style={{ marginBottom: 4 }}>Casas (em negrito, a de maior valor esperado em cada lado; clique para usar)</div>
+      <div className="tw"><table className="t">
+        <thead><tr><th>Casa</th><th>Linha</th><th>Over</th><th>Under</th></tr></thead>
+        <tbody>{casas.map((c) => (
+          <tr key={c.casa} onClick={() => usar(c)} style={{ cursor: "pointer", outline: atual(c) ? "1px solid var(--brand)" : undefined }}>
+            <td>{nomeCasa(c.casa)}</td><td>{c.linha}</td>{lado(c, "over")}{lado(c, "under")}</tr>))}
+        </tbody></table></div>
     </div>
   );
 }

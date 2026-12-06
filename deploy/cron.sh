@@ -15,6 +15,8 @@
 #   07:00: calibracao (backtest da temporada atual, para a página Calibração)
 #   a cada 15 min, 12h-02h: alertas (inclui jogos em andamento) (Telegram; só se config/alertas.yaml habilitado)
 #   17:00: resumo do dia (Telegram; idem)
+#   com MONITOR_URL=https://.../api/saude: a cada 5 min confere se o site está no ar
+#   e avisa (notificação do Windows e Telegram) depois de duas falhas seguidas.
 #   com VPS_SYNC=1 (VPS_SYNC=1 deploy/cron.sh instalar): 10 min depois de cada
 #   atualizar, envia as estatísticas para o site da VPS (deploy/vps.sh dados), e uma
 #   vez por dia traz a cópia do banco da VPS (deploy/vps.sh backup)
@@ -39,6 +41,9 @@ linhas() {
 7,22,37,52 0-2,12-23 * * * $run alertas >> $LOG 2>&1 $TAG
 0 17 * * * $run resumo >> $LOG 2>&1 $TAG
 EOF
+  if [ -n "${MONITOR_URL:-}" ]; then
+    echo "*/5 * * * * cd $DIR && $BIN monitorar $MONITOR_URL >> $LOG 2>&1 $TAG"
+  fi
   if [ -n "${VPS_SYNC:-}" ]; then
     echo "10,25,40,55 0-2,10-23 * * * cd $DIR && flock -n $LOCK deploy/vps.sh dados >> $LOG 2>&1 $TAG"
     echo "35 * * * * cd $DIR && deploy/vps.sh backup >> $LOG 2>&1 $TAG"

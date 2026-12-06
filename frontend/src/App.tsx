@@ -15,6 +15,7 @@ const Valor = pagina(() => import("./pages/Valor"));
 const Jogos = pagina(() => import("./pages/Jogos"));
 const Admin = pagina(() => import("./pages/Admin"));
 const Calibracao = pagina(() => import("./pages/Calibracao"));
+const Glossario = pagina(() => import("./pages/Glossario"));
 import { BolaQuicando, BotaoTema, Logo, Site, useMarca } from "./marca";
 
 type Prefs = { data: string; setData: (d: string) => void; betaniag: boolean; setBetaniag: (b: boolean) => void };
@@ -171,6 +172,7 @@ function Shell() {
           <Route path="/admin" element={m ? <Admin meta={m} /> : null} />
           <Route path="/conta" element={<TrocarSenha onOk={() => null} />} />
           <Route path="/mais" element={<Mais meta={m} />} />
+          <Route path="/glossario" element={<Glossario />} />
         </Routes>
         </div>
         </Suspense>
@@ -196,6 +198,7 @@ function Conta({ meta }: { meta: Meta }) {
       <summary title={u ? `${u.nome} (${u.papel})` : "Conta"}>{u ? u.nome.slice(0, 1).toUpperCase() : "⚙"}</summary>
       <div className="menu" onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}>
         {u && <div className="muted small" style={{ padding: "4px 10px" }}>{u.nome} · {u.papel}</div>}
+        <NavLink to="/glossario">Glossário (siglas)</NavLink>
         <NavLink to="/conferencia">Conferência das estatísticas</NavLink>
         {podeAdmin(meta) && <NavLink to="/admin">Administração</NavLink>}
         {u && <NavLink to="/conta">Trocar senha</NavLink>}
@@ -235,7 +238,7 @@ function Atualizar({ ultima }: { ultima: string | null }) {
 
 function MaisLink() {
   const { pathname } = useLocation();
-  const on = ["/mais", "/comparar", "/lesoes", "/ranking", "/jogos", "/conferencia", "/admin", "/conta"].some((p) => pathname.startsWith(p));
+  const on = ["/mais", "/glossario", "/comparar", "/lesoes", "/ranking", "/jogos", "/conferencia", "/admin", "/conta"].some((p) => pathname.startsWith(p));
   return <NavLink to="/mais" className={on ? "active" : ""}><b>⋯</b>Mais</NavLink>;
 }
 
@@ -245,7 +248,8 @@ function Mais({ meta }: { meta?: Meta }) {
                  ["/comparar", "⇄", "Comparar", "Jogador × jogador, time × time e tendências"],
                  ["/ranking", "≡", "Ranking", "Médias, últimos jogos, por 36 min e arremesso"],
                  ["/jogos", "▦", "Jogos", "Box score completo de cada jogo"],
-                 ["/conferencia", "◎", "Conferência", "Quando o site disse X%, quanto acertou"]];
+                 ["/conferencia", "◎", "Conferência", "Quando o site disse X%, quanto acertou"],
+                 ["/glossario", "?", "Glossário", "O que quer dizer cada sigla (PRA, H2H, DvP, CLV...)"]];
   if (meta && podeAdmin(meta)) items.push(["/admin", "⚙", "Administração", "Usuários, acessos, carga e backup"]);
   if (meta?.usuario) items.push(["/conta", "🔑", "Trocar senha", meta.usuario.nome]);
   return (
