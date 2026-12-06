@@ -1,30 +1,48 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
-import { api, api2, api3, Atuacao, Classif, Liga, Manchete, Oportunidade, Resultado } from "../api";
+import { api, api2, api3, Atuacao, Classif, Liga, Manchete, nomeCasa, Oportunidade, Resultado } from "../api";
 import { quandoAtualizou, usePrefs } from "../App";
 import { Bars, num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
 import { BolaQuicando } from "../marca";
 
-const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM" };
+const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM", pr: "PR", pa: "PA",
+  ra: "RA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers" };
+
+// Dois jeitos de abrir o dia, escolhidos por aparelho: jogos primeiro (A) ou apostas primeiro (B).
+type Layout = "jogos" | "apostas";
+const LAYOUT_KEY = "inicio-layout";
+function useLayout(): [Layout, (l: Layout) => void] {
+  const [l, setL] = useState<Layout>(() => {
+    const url = new URLSearchParams(window.location.search).get("layout");  // ?layout=apostas também escolhe
+    if (url === "apostas" || url === "jogos") return url;
+    try { return localStorage.getItem(LAYOUT_KEY) === "apostas" ? "apostas" : "jogos"; } catch { return "jogos"; }
+  });
+  return [l, (x) => { try { localStorage.setItem(LAYOUT_KEY, x); } catch { /* sem storage */ } setL(x); }];
+}
 
 export default function Inicio() {
   const { data } = usePrefs();
   const liga = useQuery({ queryKey: ["liga", data], queryFn: () => api2.liga(data), refetchInterval: 10 * 60_000 });
   const L = liga.data;
   const meta = useQuery({ queryKey: ["meta"], queryFn: api.meta });
+  const [layout, setLayout] = useLayout();
   return (
     <>
-      <div className="secao"><h1>Início</h1><span className="muted small">{dataLonga(data)}
-        {meta.data && <> · dados de {quandoAtualizou(meta.data.atualizado)}</>}</span></div>
+      <div className="secao inicio-topo"><h1>Início</h1><span className="muted small">{dataLonga(data)}
+        {meta.data && <> · dados de {quandoAtualizou(meta.data.atualizado)}</>}</span>
+        <div className="seg" style={{ marginLeft: "auto" }} title="Como a página abre (fica guardado neste aparelho)">
+          <button className={layout === "jogos" ? "on" : ""} onClick={() => setLayout("jogos")}>Jogos primeiro</button>
+          <button className={layout === "apostas" ? "on" : ""} onClick={() => setLayout("apostas")}>Apostas primeiro</button>
+        </div></div>
       {liga.error && <div className="err" style={{ marginTop: 10 }}>{String((liga.error as Error).message)}</div>}
-      <Hoje />
+      <Hoje layout={layout} />
       {liga.isLoading && <Carregando texto="Buscando a liga…" />}
       {L && L.resultados.length > 0 && <Rodada l={L} />}
       {L && L.destaques.length > 0 && <Destaques d={L.destaques} rodada={L.rodada!} />}
       {L && (
         <div className="liga3">
-          <div><Noticias n={L.noticias} /></div>
+          {layout === "jogos" && <div><Noticias n={L.noticias} /></div>}
           <div><Classificacao c={L.classificacao} /></div>
           <div><Lideres l={L.lideres} /><Transacoes t={L.transacoes} /></div>
         </div>)}
@@ -186,7 +204,7 @@ function Transacoes({ t }: { t: Liga["transacoes"] }) {
 }
 
 /** O dia dos props: pesado (projeções), carrega à parte sem travar a página. */
-function Hoje() {
+function Hoje({ layout }: { layout: Layout }) {
   const { data, betaniag } = usePrefs();
   const nav = useNavigate();
   const [verOpp, setVerOpp] = useState(false);
@@ -207,9 +225,9 @@ function Hoje() {
 
   const [nOpp, nAlta] = [verOpp ? 99 : CURTA, verAlta ? 99 : CURTA];
   const opps = [...d.oportunidades.com_odd, ...d.oportunidades.sem_odd];
-  return (
+  const jogos = (
     <>
-      <h2>Hoje · {d.jogos.length} {d.jogos.length === 1 ? "jogo" : "jogos"}</h2>
+      <h2>{layout === "apostas" ? "Jogos de hoje" : "Hoje"} · {d.jogos.length} {d.jogos.length === 1 ? "jogo" : "jogos"}</h2>
       <div className="games hoje">
         {d.jogos.map((g) => { const ao = vivo(g.game_id); const ir = () => nav(`/jogos/${g.game_id}?dia=${data}`); return (
           <div className="game" key={g.game_id} role="link" tabIndex={0} style={{ cursor: "pointer" }} title="Ver detalhes da partida"
@@ -234,6 +252,13 @@ function Hoje() {
             )}
           </div>); })}
       </div>
+    </>);
+  // apostas primeiro: a de maior valor esperado com odd; sem odd, a de maior chance
+  const topo = layout === "apostas" ? opps[0] : undefined;
+  const listaOpps = layout === "apostas" ? opps.slice(1) : opps;
+  return (
+    <>
+      {layout === "jogos" ? jogos : topo && <Destaque o={topo} onClick={() => open(topo.player_id, topo.mercado)} />}
 
       {favPlayers.length > 0 && (
         <>
@@ -252,10 +277,10 @@ function Hoje() {
 
       <div className="grid2">
         <section>
-          <h2>Melhores oportunidades</h2>
+          <h2>{layout === "apostas" ? "Outras oportunidades" : "Melhores oportunidades"}</h2>
           <p className="muted small">Com odd da casa, pelo valor esperado; sem odd, pela chance do modelo (linha "ref" = L10, favorece o under).</p>
-          <div className="plist">{opps.slice(0, nOpp).map((o) => <OppRow key={`${o.player_id}${o.mercado}`} o={o} onClick={() => open(o.player_id, o.mercado)} />)}</div>
-          <VerMais total={opps.length} aberto={verOpp} trocar={() => setVerOpp(!verOpp)} />
+          <div className="plist">{listaOpps.slice(0, nOpp).map((o) => <OppRow key={`${o.player_id}${o.mercado}`} o={o} onClick={() => open(o.player_id, o.mercado)} />)}</div>
+          <VerMais total={listaOpps.length} aberto={verOpp} trocar={() => setVerOpp(!verOpp)} />
         </section>
         <section>
           <h2>Em alta: vale acompanhar</h2>
@@ -276,7 +301,34 @@ function Hoje() {
           <VerMais total={d.em_alta.length} aberto={verAlta} trocar={() => setVerAlta(!verAlta)} />
         </section>
       </div>
+      {layout === "apostas" && jogos}
     </>
+  );
+}
+
+function Destaque({ o, onClick }: { o: Oportunidade; onClick: () => void }) {
+  const cls = o.lado === "over" ? "over" : "under";
+  return (
+    <section className="destaque-dia" role="link" tabIndex={0} onClick={onClick} onKeyDown={(e) => e.key === "Enter" && onClick()}>
+      <div className="rot">{o.odd ? "Maior valor do dia" : "Maior chance do dia (sem odd da casa)"}</div>
+      <div className="corpo">
+        <Photo id={o.player_id} big />
+        <div className="who">
+          <div className="nm">{o.jogador}</div>
+          <div className="muted small">{o.time} x {o.adversario}{o.lesao ? ` · ${o.lesao}` : ""}</div>
+          <div className="aposta"><b className={cls}>{o.lado === "over" ? "Over" : "Under"} {o.linha}</b> {MK[o.mercado] ?? o.mercado}
+            {o.linha_ref ? " (linha ref)" : ""}{o.odd ? <> @ <b>{o.odd.toFixed(2)}</b> {nomeCasa(o.casa)}</> : ""}</div>
+        </div>
+        <div className="nums">
+          <div><div className="l">Chance</div><div className="v">{Math.round(100 * o.chance)}%</div>
+            {o.odd ? <div className="muted small" title="Chance que a odd paga (com a margem da casa)">a odd paga {Math.round(100 / o.odd)}%</div> : null}</div>
+          {o.ev != null && <div><div className="l">Valor esp.</div><div className={`v ${o.ev > 0 ? "over" : "under"}`}>{o.ev > 0 ? "+" : ""}{(100 * o.ev).toFixed(1)}%</div></div>}
+          <div><div className="l">Projeção</div><div className={`v ${cls}`}>{num(o.proj)}</div></div>
+          {o.selo && <div className="selo"><SealBadge s={o.selo}>{o.selo.nivel}</SealBadge></div>}
+        </div>
+        <div className="barras"><Bars values={o.valores} line={o.linha} w={220} h={54} /></div>
+      </div>
+    </section>
   );
 }
 

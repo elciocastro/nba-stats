@@ -104,7 +104,8 @@ def opportunities(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] 
                     "player_id": p["player_id"], "jogador": p["jogador"], "time": p["time"],
                     "adversario": p["adversario"], "mercado": stat, "linha": p.get("linha"),
                     "linha_ref": p.get("linha_ref"), "proj": p.get("proj"), "lesao": p.get("lesao"),
-                    **side, "selo": s, "historico": p.get("historico") or [],
+                    "casa": None if p.get("linha_ref") else p.get("casa"), **side, "selo": s,
+                    "historico": p.get("historico") or [],
                 })
     def best_per_player(rows):
         seen, out = set(), []

@@ -190,3 +190,15 @@ def test_times_com_conferencia_e_divisao():
     assert (t["BOS"]["conference"], t["BOS"]["division"]) == ("East", "Atlantic")
     assert (t["LAL"]["conference"], t["LAL"]["division"]) == ("West", "Pacific")
     assert len(TEAM_DIVISION) == 30
+
+
+def test_jogo_em_andamento_fica_de_fora():
+    """O LeagueGameLog traz o jogo em andamento com placar parcial e WL vazio
+    (visto em 05/12/2026, BOS 31 x DET 36): não pode entrar como 'Final'."""
+    from nbastats.sources.nba_api_source import _terminados
+    fim = [{**r, "WL": wl} for r, wl in zip(TEAM_ROWS, ("W", "L"))]
+    vivo = [{**r, "GAME_ID": "0022600102", "WL": None} for r in TEAM_ROWS]
+    assert [r["GAME_ID"] for r in _terminados(fim + vivo)] == ["0022600101", "0022600101"]
+    jog = [{**PLAYER_ROWS[0], "WL": "W"}, {**PLAYER_ROWS[1], "GAME_ID": "0022600102", "WL": None}]
+    assert [r["GAME_ID"] for r in _terminados(jog)] == ["0022600101"]
+    assert _terminados(TEAM_ROWS) == TEAM_ROWS  # sem a coluna WL (dados antigos): fica como está
