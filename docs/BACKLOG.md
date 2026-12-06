@@ -1,12 +1,12 @@
 # Backlog do nba-stats
 
-Atualizado em 2026-12-03. Ordem de cima para baixo = ordem sugerida.
+Atualizado em 2026-12-05. Ordem de cima para baixo = ordem sugerida.
 Legenda: **[P0]** bloqueia o resto · **[P1]** necessário para o MVP ·
 **[P2]** melhoria · **[?]** depende de decisão com o colega.
 
 ## Estado atual
 
-Atualizado em 2026-12-03 (211 testes). Detalhes do que o site faz no README.
+Atualizado em 2026-12-05 (228 testes). Detalhes do que o site faz no README.
 
 - **Dados**: nba_api validada contra o nba.com (seção 1); duas temporadas na
   base; agenda, injury report oficial (a cada 15 min) e zonas de arremesso.
@@ -29,12 +29,29 @@ painel de administração, cron, backup, alerta de carga e CI
 no Telegram (desligados até criar o bot), sem lavadas, diário de apostas,
 jogo responsável, filtros salvos e PWA (`docs/decisoes/0011-fase9-diferenciais.md`).
 
-**Fase 12 (2026-12-03)**: página Valor (edge, #21), carga que busca os dias
-perdidos (#22), empate na linha inteira (#23), backup diário do PC e da VPS.
+**Fase 12 (2026-12-03 a 05)**: página Valor (edge, #21, #25), carga que busca
+os dias perdidos (#22), empate na linha inteira (#23), backups do PC e da VPS
+(#24), visual de Props e Jogos (#26), Streamlit como legado (#27), Início A
+com jogos clicáveis e linhas ao vivo (#28, #29), odds automáticas da PropLine
+(#30, #31), desempenho (#32: contas da temporada uma vez só e aquecimento a
+cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
 
-**Próximo**: fase 3b (API de odds, depende das
-casas), validar as faixas do selo com o registro de apostas (5i) e mostrar ao
-colega (2.1).
+**Próximo**: odds pela VPS (12a), comparar a chance do site com a das casas
+(2f, a partir de ~20/12), validar o selo (5i) e mostrar ao colega (2.1).
+
+## 12. Operação e odds — [P1]
+
+- [ ] **12a. Odds carregadas na VPS.** A carga roda no PC (o stats.nba.com
+  bloqueia a VPS) e, com o PC desligado, nada entra: de 04/12 01:00 a 05/12
+  20:48 não houve carga, e as odds de fechamento desses jogos se perderam (a
+  PropLine só mostra odd de antes do jogo). A PropLine responde de qualquer
+  lugar: rodar `sync_odds` na VPS a cada 15 min e deixar de enviar `odds` do
+  PC (a VPS passa a ser a dona da tabela).
+- [ ] **12b. Comparar casas** (9j): as 4 casas já ficam em `odds`; mostrar a
+  melhor odd por aposta em Props e Valor.
+- [ ] **12c. Aviso de site fora do ar** (6.6).
+- [ ] **12d. Dois layouts do Início** para o usuário escolher.
+- [ ] **12e. Conferir no navegador** o tema claro e as fotos/logos no site.
 
 ---
 
@@ -161,8 +178,9 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   normal), odd justa e valor esperado.
 - [x] 3d. Página Props dinâmica: tema escuro, abas de mercado, chips dos
   jogos, janela L5/L10/L20/temporada, foto, barras contra a linha, detalhe.
-- [ ] 3b. API de odds gravando na tabela `lines`. **Pendente: quais casas**
-  (o colega informa).
+- [x] 3b. Odds automáticas da PropLine (tabela `odds`; DraftKings, FanDuel,
+  BetMGM e Pinnacle; `config/odds.yaml`). A digitada vale mais (#30).
+  Casas brasileiras (Stake, 1win, 99play...) não estão na PropLine.
 
 **Fase 4 — registro de apostas** (ver `docs/decisoes/0007-registro-de-apostas.md`)
 - [x] 4a. Guardar aposta (jogador, mercado, linha, lado, odd, unidades, casa)
@@ -171,8 +189,11 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   anulada se não jogou), no `atualizar`, no botão do site e em `nbastats apostas`.
 - [x] 4c. Página Apostas: acerto real x chance média, lucro, ROI, curva e
   desempenho por mercado, unidades, faixa de chance e lado.
-- [ ] 4d. CLV (closing line value): guardar a linha de fechamento e comparar
-  com a linha apostada. Depende da API de odds (3b).
+- [x] 4d. CLV (closing line value): a última odd da casa antes do jogo é a de
+  fechamento; o CLV é o retorno esperado da aposta pelo preço justo (sem a
+  margem) dessa odd. Linha diferente é convertida pela distribuição do
+  mercado. Usa a casa da aposta se a PropLine a trouxer; senão a primeira de
+  `config/odds.yaml`. Página Apostas: coluna, média e % que bateu o fechamento.
 
 **Fase 5 — Protocolo BetânIAG** (0008 e `docs/decisoes/0009-fase5-betaniag-desktop-h2h.md`)
 - [x] 5a. Texto do protocolo recebido e analisado.
@@ -268,7 +289,7 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
 - [x] 9h. **Filtros salvos** na página Props (ex.: "PRA, chance ≥ 60%, só
   favoritos").
 - [x] 9i. **PWA**: instalar no celular, ícone, funcionar com conexão ruim.
-- [ ] 9j. **Comparar linhas entre casas** (depende de 3b).
+- [ ] 9j. **Comparar linhas entre casas** (ver 12b).
 - [x] 9k. Alertas ao vivo dos favoritos: "a caminho de bater" (chance ≥ 70%
   no ritmo atual) e "bateu"; cron a cada 15 min até 2h (Telegram desligado).
 - [~] 9l. **Testado e descartado** (0012): os titulares perdem ~12% dos

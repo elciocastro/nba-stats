@@ -52,8 +52,11 @@ export default function Apostas() {
               <div className="s">{config.valor_unidade ? `${config.moeda} ${(g.lucro_unidades * config.valor_unidade).toFixed(2)}` : ""}</div></div>
             <div className="kpi"><div className="l">ROI</div><div className={`v ${cls}`}><Num v={g.roi_pct} decimals={1} prefix={(g.roi_pct ?? 0) > 0 ? "+" : ""} suffix="%" /></div>
               <div className="s">{g.unidades_apostadas} u apostadas</div></div>
+            <div className="kpi" title="Retorno esperado de cada aposta pela odd justa (sem a margem) da casa no início do jogo"><div className="l">CLV</div>
+              <div className={`v ${(g.clv_medio_pct ?? 0) > 0 ? "over" : (g.clv_medio_pct ?? 0) < 0 ? "under" : ""}`}><Num v={g.clv_medio_pct} decimals={1} prefix={(g.clv_medio_pct ?? 0) > 0 ? "+" : ""} suffix="%" /></div>
+              <div className="s">{g.clv_n ? `${g.clv_positivo_pct}% bateram o fechamento (${g.clv_n})` : "sem odd de fechamento"}</div></div>
           </div>
-          <p className="muted small">Acerto real × chance média calculada: se o acerto fica abaixo da chance por muitas apostas, o método está otimista. ROI só ganha significado depois de dezenas de apostas.</p>
+          <p className="muted small">Acerto real × chance média calculada: se o acerto fica abaixo da chance por muitas apostas, o método está otimista. ROI só ganha significado depois de dezenas de apostas. CLV positivo (odd ou linha melhor que a do fechamento) é o sinal mais rápido de que as apostas têm valor.</p>
           {d.curva.length >= 2 && (
             <div className="chart"><ResponsiveContainer width="100%" height={200}>
               <AreaChart data={d.curva.map((c) => ({ ...c, x: ddmm(c.data) }))} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
@@ -72,7 +75,7 @@ export default function Apostas() {
         {STATUS.map((s) => <button key={s} className={`tab ${s === status ? "on" : ""}`} onClick={() => setStatus(s)}>{ICON[s]} {s}</button>)}
       </div>
       <div className="tw"><table className="t">
-        <thead><tr><th>Jogador</th><th>Aposta</th><th>Odd</th><th>Unid.</th><th>Chance</th><th>Real</th><th>Lucro</th><th>Data</th><th>Casa</th><th>Motivo</th>{todas && <th>Quem</th>}<th></th></tr></thead>
+        <thead><tr><th>Jogador</th><th>Aposta</th><th>Odd</th><th>Unid.</th><th>Chance</th><th>Real</th><th>Lucro</th><th title="Contra a odd da casa no início do jogo">CLV</th><th>Data</th><th>Casa</th><th>Motivo</th>{todas && <th>Quem</th>}<th></th></tr></thead>
         <tbody>{apostas.map((b: Bet) => (
           <tr key={b.id}>
             <td>{ICON[b.status]} <b>{b.jogador}</b></td>
@@ -82,6 +85,7 @@ export default function Apostas() {
             <td>{b.actual ?? "—"}</td>
             <td className={b.profit_units == null ? "" : b.profit_units > 0 ? "over" : b.profit_units < 0 ? "under" : ""}>
               {b.profit_units == null ? "—" : `${b.profit_units > 0 ? "+" : ""}${b.profit_units.toFixed(2)}`}</td>
+            <td><ClvCell c={b.clv} /></td>
             <td>{ddmm(b.date)}</td><td>{b.bookmaker ?? ""}</td>
             <td className="small" style={{ whiteSpace: "normal", minWidth: 120 }} title={b.note ?? ""}>{b.etiquetas.join(", ")}{b.note ? " 📝" : ""}</td>
             {todas && <td className="small">{b.usuario ?? "—"}</td>}
@@ -107,14 +111,23 @@ export default function Apostas() {
 function Group({ rows, label }: { rows: Record<string, Resumo>; label: (k: string) => string }) {
   return (
     <div className="tw"><table className="t">
-      <thead><tr><th>Grupo</th><th>Apostas</th><th>Acerto</th><th>Chance méd.</th><th>Lucro</th><th>ROI</th></tr></thead>
+      <thead><tr><th>Grupo</th><th>Apostas</th><th>Acerto</th><th>Chance méd.</th><th>Lucro</th><th>ROI</th><th>CLV</th></tr></thead>
       <tbody>{Object.entries(rows).map(([k, v]) => (
         <tr key={k}><td>{label(k)}</td><td>{v.conferidas}</td><td>{v.acerto_pct == null ? "—" : `${v.acerto_pct}%`}</td>
           <td>{v.chance_media_pct == null ? "—" : `${v.chance_media_pct}%`}</td>
           <td className={v.lucro_unidades > 0 ? "over" : v.lucro_unidades < 0 ? "under" : ""}>{v.lucro_unidades}</td>
-          <td>{v.roi_pct == null ? "—" : `${v.roi_pct}%`}</td></tr>))}
+          <td>{v.roi_pct == null ? "—" : `${v.roi_pct}%`}</td>
+          <td className={(v.clv_medio_pct ?? 0) > 0 ? "over" : (v.clv_medio_pct ?? 0) < 0 ? "under" : ""}>{v.clv_medio_pct == null ? "—" : `${v.clv_medio_pct > 0 ? "+" : ""}${v.clv_medio_pct}%`}</td></tr>))}
       </tbody></table></div>
   );
+}
+
+function ClvCell({ c }: { c: import("../api").Clv | null }) {
+  if (!c) return <>—</>;
+  const dica = `${c.fechada ? "Fechamento" : "Agora (o jogo não começou)"} na ${c.casa}: linha ${c.linha}, odd ${c.odd.toFixed(2)}`
+    + ` · chance justa ${Math.round(100 * c.chance_justa)}%` + (c.linha_dif ? ` · ${c.linha_dif > 0 ? "+" : ""}${c.linha_dif} pt a favor` : "");
+  return <span title={dica} className={c.clv_pct > 0 ? "over" : c.clv_pct < 0 ? "under" : ""} style={{ opacity: c.fechada ? 1 : 0.6 }}>
+    {c.clv_pct > 0 ? "+" : ""}{c.clv_pct.toFixed(1)}%{c.fechada ? "" : "*"}</span>;
 }
 
 function Limites({ l }: { l: import("../api").Limites }) {
