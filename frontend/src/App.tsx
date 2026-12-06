@@ -1,19 +1,20 @@
 import { createContext, lazy, Suspense, useContext, useState } from "react";
+import { pagina, SemTelaBranca } from "./recarregar";
 import { QueryClient, QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { api, api2, Meta, Modo, SenhaError } from "./api";
 import Inicio from "./pages/Inicio";
-const JogadorPage = lazy(() => import("./pages/Jogador"));
-const Props = lazy(() => import("./pages/Props"));
-const AoVivo = lazy(() => import("./pages/AoVivo"));
-const Apostas = lazy(() => import("./pages/Apostas"));
-const Comparar = lazy(() => import("./pages/Comparar"));
-const Lesoes = lazy(() => import("./pages/Lesoes"));
-const Ranking = lazy(() => import("./pages/Ranking"));
-const Valor = lazy(() => import("./pages/Valor"));
-const Jogos = lazy(() => import("./pages/Jogos"));
-const Admin = lazy(() => import("./pages/Admin"));
-const Calibracao = lazy(() => import("./pages/Calibracao"));
+const JogadorPage = pagina(() => import("./pages/Jogador"));
+const Props = pagina(() => import("./pages/Props"));
+const AoVivo = pagina(() => import("./pages/AoVivo"));
+const Apostas = pagina(() => import("./pages/Apostas"));
+const Comparar = pagina(() => import("./pages/Comparar"));
+const Lesoes = pagina(() => import("./pages/Lesoes"));
+const Ranking = pagina(() => import("./pages/Ranking"));
+const Valor = pagina(() => import("./pages/Valor"));
+const Jogos = pagina(() => import("./pages/Jogos"));
+const Admin = pagina(() => import("./pages/Admin"));
+const Calibracao = pagina(() => import("./pages/Calibracao"));
 import { BolaQuicando, BotaoTema, Logo, Site, useMarca } from "./marca";
 
 type Prefs = { data: string; setData: (d: string) => void; betaniag: boolean; setBetaniag: (b: boolean) => void };
@@ -149,6 +150,7 @@ function Shell() {
       </header>
       {m?.alerta && <div className="alerta">⚠ {m.alerta}</div>}
       <main className="main">
+        <SemTelaBranca chave={pathname}>
         <Suspense fallback={<Esqueleto />}>
         <div className="pagina" key={pathname.split("/")[1] || "inicio"}>
         <Routes>
@@ -172,6 +174,7 @@ function Shell() {
         </Routes>
         </div>
         </Suspense>
+        </SemTelaBranca>
       </main>
       <nav className="bottom">
         <NavLink to="/" end><b>⌂</b>Início</NavLink>
