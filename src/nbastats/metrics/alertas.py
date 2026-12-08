@@ -145,3 +145,74 @@ def daily_summary(day: str, cards: list[dict[str, Any]], opps: dict[str, list[di
     if alerta_carga:
         lines += ["", f"⚠ {alerta_carga}"]
     return "\n".join(lines)
+
+
+# ---------- montar e enviar (CLI e o site na VPS) ----------
+
+def _reports(conn: sqlite3.Connection, day: str) -> dict[str, list[dict[str, Any]]]:
+    from ..ingest import last_refresh
+    from . import destaques as dq
+    from .painel import day_reports
+    return day_reports(conn, day, dq.HOME_MARKETS, last_refresh(conn), None)
+
+
+def compose_summary(conn: sqlite3.Connection, day: str, cfg: dict[str, Any]) -> str:
+    from . import destaques as dq
+    from .sistema import status_carga
+    reports = _reports(conn, day)
+    return daily_summary(day, dq.game_cards(reports, None), dq.opportunities(reports, None),
+                         status_carga(conn)["alerta"], cfg.get("resumo_top", 5))
+
+
+def compose_alerts(conn: sqlite3.Connection, day: str, cfg: dict[str, Any],
+                   live_games=None) -> list[tuple[str, str]]:
+    """Alertas ainda não enviados: lesão e linha com valor dos favoritos (de
+    todos: o grupo é um só) e, com jogo em andamento, quem vai bater a linha."""
+    from . import destaques as dq
+    from . import favoritos as fv
+    from . import noticias as nt
+    reports = _reports(conn, day)
+    opps = dq.opportunities(reports, None)
+    favs = fv.list_favorites(conn, todos=True)
+    team_ids = {r["abbreviation"]: r["id"] for r in conn.execute("SELECT id, abbreviation FROM teams")}
+    alerts = injury_alerts(nt.changes(conn, day)["mudancas"], favs, team_ids, cfg, day)
+    alerts += value_alerts(opps["com_odd"], favs, cfg, day)
+    try:  # placar ao vivo do CDN da NBA; fora do ar, segue com os outros
+        if live_games is None:
+            from ..sources.nba_live import NbaLiveSource
+            live_games = NbaLiveSource().live_games()
+        if any(g["status"] == 2 for g in live_games):
+            from . import aovivo as av
+            from .projecao import load_projection_params
+            params = load_projection_params()
+            live = {s: av.live_report(live_games, av.pre_from_report(reports[s]), s, params, "linha") for s in reports}
+            alerts += live_alerts(live, favs, cfg, day)
+    except Exception:  # noqa: BLE001
+        pass
+    return pending(conn, alerts)
+
+
+def in_window(hour: int, janela: list[int] | tuple[int, int]) -> bool:
+    """Hora dentro de [início, fim), que pode virar a meia-noite (12 → 3)."""
+    ini, fim = janela
+    return ini <= hour < fim if ini < fim else hour >= ini or hour < fim
+
+
+def round_trip(conn: sqlite3.Connection, cfg: dict[str, Any], now_brt: datetime, day: str, send) -> dict[str, Any]:
+    """Uma rodada do envio automático (o site chama a cada poucos minutos).
+    ``send(texto)`` envia; ``day`` = dia dos jogos (horário da NBA)."""
+    out: dict[str, Any] = {"alertas": 0, "resumo": False}
+    if not cfg.get("habilitado"):
+        return out
+    chave = f"resumo:{day}"
+    if now_brt.hour >= cfg.get("resumo_hora", 17) and pending(conn, [(chave, "")]):
+        send(compose_summary(conn, day, cfg))
+        mark_sent(conn, [chave])
+        out["resumo"] = True
+    if in_window(now_brt.hour, cfg.get("janela") or (12, 3)):
+        novos = compose_alerts(conn, day, cfg)
+        if novos:
+            send("\n\n".join(t for _, t in novos))
+            mark_sent(conn, [k for k, _ in novos])
+            out["alertas"] = len(novos)
+    return out

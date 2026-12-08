@@ -13,10 +13,15 @@ class NaoConfigurado(Exception):
     pass
 
 
-def telegram_config() -> tuple[str, str]:
-    token, chat = os.getenv("NBASTATS_TELEGRAM_TOKEN", ""), os.getenv("NBASTATS_TELEGRAM_CHAT", "")
-    if not token or not chat:
-        raise NaoConfigurado("Defina NBASTATS_TELEGRAM_TOKEN e NBASTATS_TELEGRAM_CHAT no .env.")
+def telegram_config(chat: str | None = None) -> tuple[str, str]:
+    """Token só do .env (é a senha do bot); o chat (grupo) vem da configuração
+    (Administração → Alertas) ou, sem ela, do .env."""
+    token = os.getenv("NBASTATS_TELEGRAM_TOKEN", "").strip()
+    chat = str(chat or os.getenv("NBASTATS_TELEGRAM_CHAT", "")).strip()
+    if not token:
+        raise NaoConfigurado("Falta NBASTATS_TELEGRAM_TOKEN no .env.")
+    if not chat:
+        raise NaoConfigurado("Falta o grupo do Telegram (Administração → Alertas).")
     return token, chat
 
 
@@ -31,8 +36,8 @@ def partes(texto: str, limite: int = LIMITE) -> list[str]:
     return out + ([cur] if cur else [])
 
 
-def enviar(texto: str, opener=urllib.request.urlopen) -> int:
-    token, chat = telegram_config()
+def enviar(texto: str, opener=urllib.request.urlopen, chat: str | None = None) -> int:
+    token, chat = telegram_config(chat)
     n = 0
     for p in partes(texto):
         req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",
@@ -43,3 +48,18 @@ def enviar(texto: str, opener=urllib.request.urlopen) -> int:
                 raise RuntimeError("Telegram recusou a mensagem.")
         n += 1
     return n
+
+
+def grupos(opener=urllib.request.urlopen) -> list[dict[str, object]]:
+    """Grupos em que o bot recebeu mensagem nas últimas 24 h (o Telegram só
+    guarda isso): para achar o número do grupo sem procurar na mão."""
+    token, _ = telegram_config("-")
+    with opener(f"https://api.telegram.org/bot{token}/getUpdates", timeout=20) as r:
+        data = json.load(r)
+    out: dict[int, dict[str, object]] = {}
+    for u in data.get("result", []):
+        for k in ("message", "my_chat_member", "channel_post"):
+            c = (u.get(k) or {}).get("chat")
+            if c and c.get("type") in ("group", "supergroup", "channel"):
+                out[c["id"]] = {"id": str(c["id"]), "titulo": c.get("title") or ""}
+    return list(out.values())

@@ -11,7 +11,7 @@ import hmac
 import os
 import threading
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -118,12 +118,41 @@ def _odds_loop(minutos: float) -> None:
         time.sleep(60 * minutos)
 
 
+def _alertas_loop(minutos: float) -> None:
+    """VPS: alertas e resumo do dia pelo Telegram, com a configuração da tela
+    (Administração → Alertas). O horário é o de Brasília; o dia, o da NBA."""
+    import logging
+    import time
+    from zoneinfo import ZoneInfo
+
+    from nbastats import notificar
+    from nbastats.metrics import alertas as al
+    from nbastats.metrics.valor import now_et
+    log = logging.getLogger("uvicorn.error")
+    while True:
+        try:
+            cfg = al.load_alert_config()
+            conn = db.connect(settings.db_path, threads=True)
+            try:
+                r = al.round_trip(conn, cfg, datetime.now(ZoneInfo("America/Sao_Paulo")), now_et().date().isoformat(),
+                                  lambda t, chat=cfg.get("chat"): notificar.enviar(t, chat=chat))
+                if r["alertas"] or r["resumo"]:
+                    log.info("telegram: %s", r)
+            finally:
+                conn.close()
+        except Exception as e:  # noqa: BLE001 - sem rede, sem grupo: tenta na próxima
+            log.warning("telegram: falhou (%s)", type(e).__name__)
+        time.sleep(60 * minutos)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     if os.getenv("NBASTATS_AQUECER", "1") == "1":
         threading.Thread(target=_warm, daemon=True).start()
     if float(os.getenv("NBASTATS_ODDS_MIN", "0") or 0) > 0:  # 0 = desligado (o computador busca no atualizar)
         threading.Thread(target=_odds_loop, args=(float(os.environ["NBASTATS_ODDS_MIN"]),), daemon=True).start()
+    if float(os.getenv("NBASTATS_ALERTAS_MIN", "0") or 0) > 0:  # 0 = desligado (só na VPS)
+        threading.Thread(target=_alertas_loop, args=(float(os.environ["NBASTATS_ALERTAS_MIN"]),), daemon=True).start()
     yield
 
 
@@ -967,6 +996,28 @@ def admin_system(conn=Depends(get_conn)):
     return {"carga": si.status_carga(conn), "backup": si.status_backup(BACKUP_DIR), "cargas": syncs,
             "alertas": {"habilitado": bool(load_alert_config().get("habilitado")), "telegram": tg},
             "banco_mb": round(db_file.stat().st_size / 1e6, 1) if db_file.exists() else None}
+
+
+@app.post("/api/admin/telegram/teste")
+def admin_telegram_teste():
+    from nbastats import notificar
+    from nbastats.metrics.alertas import load_alert_config
+    try:
+        notificar.enviar("✅ Garrafão: teste do Telegram. Os alertas chegam neste grupo.", chat=load_alert_config().get("chat"))
+    except notificar.NaoConfigurado as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"O Telegram recusou: {type(e).__name__}")
+    return {"ok": True}
+
+
+@app.get("/api/admin/telegram/grupos")
+def admin_telegram_grupos():
+    from nbastats import notificar
+    try:
+        return {"grupos": notificar.grupos()}
+    except notificar.NaoConfigurado as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/api/admin/backup")

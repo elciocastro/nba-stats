@@ -309,6 +309,8 @@ export const config = {
     call<{ ok: boolean; valor: unknown }>("/api/admin/config", { method: "PUT", body: JSON.stringify({ arquivo, caminho, valor }) }),
   restaurar: (arquivo: string, caminho: string) =>
     call<{ ok: boolean }>(`/api/admin/config?arquivo=${arquivo}&caminho=${encodeURIComponent(caminho)}`, { method: "DELETE" }),
+  telegramTeste: () => call<{ ok: boolean }>("/api/admin/telegram/teste", { method: "POST" }),
+  telegramGrupos: () => call<{ grupos: { id: string; titulo: string }[] }>("/api/admin/telegram/grupos"),
 };
 
 // ---------- panorama da liga (página inicial) ----------

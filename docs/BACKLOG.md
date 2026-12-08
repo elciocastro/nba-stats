@@ -57,6 +57,11 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   seguidas avisam uma vez (notificação do Windows e Telegram, se ligado) e
   avisam de novo quando volta. Com o PC desligado não há aviso: para isso, um
   monitor externo (UptimeRobot, grátis) em `/api/saude`.
+- [x] **12i. Telegram pelo site (VPS)**: alertas e resumo saem do site
+  (`NBASTATS_ALERTAS_MIN` no .env da VPS), com a configuração da tela
+  (Administração → Configurações → Alertas: ligar, grupo, hora do resumo...),
+  "Procurar grupos" e "Enviar teste". Token só no .env. O cron do PC não envia
+  mais (o aviso de site fora do ar continua no PC).
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".
@@ -298,7 +303,7 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   jogos disputados (backtest) e com as apostas registradas.
 - [x] 9b. **Efeito cascata da lesão**: quando o injury report muda, recalcular
   e mostrar quem ganha minutos/uso e a nova projeção contra a linha.
-- [x] 9c. **Alertas** (Telegram primeiro; falta criar o bot e ligar) para favoritos: mudança de status,
+- [x] 9c. **Alertas** (Telegram; bot @GarrafaoNBA_bot, envio pelo site, 12i) para favoritos: mudança de status,
   linha com valor, jogador a caminho de bater no Ao Vivo.
 - [x] 9d. **Resumo do dia** às 17h (Telegram/e-mail): jogos, desfalques e as
   melhores oportunidades.

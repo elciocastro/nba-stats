@@ -373,3 +373,9 @@ def test_aquecer_so_com_dados_novos(client, base, monkeypatch):  # noqa: F811
     feito = api.aquecer(base)
     assert api.aquecer(base, feito) == feito and len(n) == 1
     assert api.aquecer(base, "outra|2026-01-01") == feito and len(n) == 2
+
+
+def test_telegram_sem_token_responde_400(client, monkeypatch):  # noqa: F811
+    monkeypatch.delenv("NBASTATS_TELEGRAM_TOKEN", raising=False)
+    assert client.post("/api/admin/telegram/teste").status_code == 400
+    assert client.get("/api/admin/telegram/grupos").status_code == 400
