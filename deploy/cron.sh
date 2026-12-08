@@ -13,8 +13,7 @@
 #   12:00: saude (escreve ALERTA no log se a carga falhou ou está velha)
 #   de hora em hora, 12h-22h: previsoes (foto da chance antes dos jogos)
 #   07:00: calibracao (backtest da temporada atual, para a página Calibração)
-#   a cada 15 min, 12h-02h: alertas (inclui jogos em andamento) (Telegram; só se config/alertas.yaml habilitado)
-#   17:00: resumo do dia (Telegram; idem)
+#   (alertas e resumo do dia pelo Telegram saem do site na VPS: NBASTATS_ALERTAS_MIN)
 #   com MONITOR_URL=https://.../api/saude: a cada 5 min confere se o site está no ar
 #   e avisa (notificação do Windows e Telegram) depois de duas falhas seguidas.
 #   com VPS_SYNC=1 (VPS_SYNC=1 deploy/cron.sh instalar): 10 min depois de cada
@@ -38,8 +37,6 @@ linhas() {
 0 12 * * * cd $DIR && $BIN saude >> $LOG 2>&1 $TAG
 5 12-22 * * * $run previsoes >> $LOG 2>&1 $TAG
 0 7 * * * $run calibracao >> $LOG 2>&1 $TAG
-7,22,37,52 0-2,12-23 * * * $run alertas >> $LOG 2>&1 $TAG
-0 17 * * * $run resumo >> $LOG 2>&1 $TAG
 EOF
   if [ -n "${MONITOR_URL:-}" ]; then
     echo "*/5 * * * * cd $DIR && $BIN monitorar $MONITOR_URL >> $LOG 2>&1 $TAG"

@@ -82,3 +82,50 @@ def test_alertas_ao_vivo():
     assert "a caminho de 20.5 pontos" in out[0][1] and "chance 80%" in out[0][1]
     assert al.live_alerts(live, FAVS, {"ao_vivo_chance_min": 0.9}, "x")[0][0].endswith("bateu")
     assert al.live_alerts(live, FAVS, {"ao_vivo": False}, "x") == []
+
+
+def test_grupo_da_configuracao_vale_mais_que_o_env(monkeypatch):
+    monkeypatch.setenv("NBASTATS_TELEGRAM_TOKEN", "t")
+    monkeypatch.setenv("NBASTATS_TELEGRAM_CHAT", "do-env")
+    assert notificar.telegram_config("-1001") == ("t", "-1001")
+    assert notificar.telegram_config("") == ("t", "do-env")
+    monkeypatch.delenv("NBASTATS_TELEGRAM_CHAT")
+    with pytest.raises(notificar.NaoConfigurado):
+        notificar.telegram_config(None)
+
+
+def test_procura_grupos(monkeypatch):
+    monkeypatch.setenv("NBASTATS_TELEGRAM_TOKEN", "t")
+    upd = {"ok": True, "result": [
+        {"message": {"chat": {"id": -1001, "type": "supergroup", "title": "Garrafão"}}},
+        {"my_chat_member": {"chat": {"id": -1001, "type": "supergroup", "title": "Garrafão"}}},
+        {"message": {"chat": {"id": 55, "type": "private", "first_name": "Ana"}}}]}
+
+    class Resp(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    assert notificar.grupos(opener=lambda url, timeout: Resp(json.dumps(upd).encode())) == [{"id": "-1001", "titulo": "Garrafão"}]
+
+
+@pytest.mark.parametrize("hora,dentro", [(11, False), (12, True), (23, True), (0, True), (2, True), (3, False)])
+def test_janela_vira_a_meia_noite(hora, dentro):
+    assert al.in_window(hora, [12, 3]) is dentro
+    assert al.in_window(hora, [10, 20]) is (10 <= hora < 20)
+
+
+def test_rodada_do_site(conn, monkeypatch):
+    from datetime import datetime
+    enviados = []
+    monkeypatch.setattr(al, "compose_summary", lambda c, d, cfg: f"resumo {d}")
+    novos = [[("k1", "alerta 1")], []]
+    monkeypatch.setattr(al, "compose_alerts", lambda c, d, cfg: novos.pop(0) if novos else [])
+    cfg = {"habilitado": True, "resumo_hora": 17, "janela": [12, 3]}
+    assert al.round_trip(conn, {**cfg, "habilitado": False}, datetime(2026, 12, 8, 18), "2026-12-08", enviados.append) \
+        == {"alertas": 0, "resumo": False} and not enviados
+    r = al.round_trip(conn, cfg, datetime(2026, 12, 8, 16), "2026-12-08", enviados.append)   # antes das 17h: só alertas
+    assert r == {"alertas": 1, "resumo": False} and enviados == ["alerta 1"]
+    r = al.round_trip(conn, cfg, datetime(2026, 12, 8, 17, 5), "2026-12-08", enviados.append)
+    assert r["resumo"] and enviados[-1] == "resumo 2026-12-08"
+    al.round_trip(conn, cfg, datetime(2026, 12, 8, 17, 20), "2026-12-08", enviados.append)    # resumo uma vez por dia
+    assert enviados.count("resumo 2026-12-08") == 1
+    assert al.round_trip(conn, cfg, datetime(2026, 12, 9, 4), "2026-12-09", enviados.append) == {"alertas": 0, "resumo": False}

@@ -203,8 +203,34 @@ function Configuracoes() {
       <div className="tabs" style={{ marginBottom: 12 }}>{q.data.secoes.map((x) => (
         <button key={x.arquivo} className={`tab ${x.arquivo === s.arquivo ? "on" : ""}`} onClick={() => setSec(x.arquivo)}>
           {x.titulo}{x.campos.some((c) => c.mudado) ? " •" : ""}</button>))}</div>
+      {s.arquivo === "alertas" && <Telegram />}
       <div className="grid2">{s.campos.map((c) => <Campo key={c.caminho} c={c} />)}</div>
     </>
+  );
+}
+
+function Telegram() {
+  const qc = useQueryClient();
+  const teste = useMutation({ mutationFn: config.telegramTeste });
+  const grupos = useMutation({ mutationFn: config.telegramGrupos });
+  const usar = useMutation({ mutationFn: (id: string) => config.definir("alertas", "chat", id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-config"] }) });
+  return (
+    <div className="panel" style={{ marginBottom: 12 }}>
+      <b>Telegram</b>
+      <p className="muted small" style={{ margin: "4px 0 8px" }}>Os alertas e o resumo saem do site. Para achar o grupo: adicione o bot ao grupo,
+        mande nele uma mensagem citando o bot (ex.: <code>/start@NomeDoBot</code>) e clique em “Procurar grupos”.</p>
+      <div className="row">
+        <button className="btn" onClick={() => grupos.mutate()} disabled={grupos.isPending}>{grupos.isPending ? "Procurando…" : "Procurar grupos"}</button>
+        <button className="btn primary" onClick={() => teste.mutate()} disabled={teste.isPending}>{teste.isPending ? "Enviando…" : "Enviar teste"}</button>
+        {teste.isSuccess && <span className="over small">Enviado ✓ (confira no grupo)</span>}
+        {teste.error && <span className="under small">{(teste.error as Error).message}</span>}
+        {grupos.error && <span className="under small">{(grupos.error as Error).message}</span>}
+      </div>
+      {grupos.data && (grupos.data.grupos.length ? <div className="row" style={{ marginTop: 8 }}>{grupos.data.grupos.map((g) => (
+        <button key={g.id} className="tab" onClick={() => usar.mutate(g.id)}>{usar.isSuccess && usar.variables === g.id ? "✓ " : "Usar "}{g.titulo} ({g.id})</button>))}</div>
+        : <p className="muted small" style={{ marginBottom: 0 }}>Nenhum grupo nas últimas 24 h. Mande uma mensagem citando o bot no grupo e procure de novo.</p>)}
+    </div>
   );
 }
 

@@ -462,65 +462,36 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _alertas(conn, args) -> int:
+    """Simular (ou enviar à mão) o que o site manda pelo Telegram."""
     from . import notificar
-    from .ingest import last_refresh
     from .metrics import alertas as al
-    from .metrics import destaques as dq
-    from .metrics import favoritos as fv
-    from .metrics import noticias as nt
-    from .metrics.painel import day_report
-    from .metrics.sistema import status_carga
+    from .metrics.valor import now_et
 
     cfg = al.load_alert_config()
     if not cfg.get("habilitado") and not args.simular:
-        print("Alertas desligados (config/alertas.yaml: habilitado: false).")
+        print("Alertas desligados (Administração → Configurações → Alertas).")
         return 0
-    day = args.data or date.today().isoformat()
-    version = last_refresh(conn)
-    reports = {s: day_report(conn, day, s, version, None) for s in dq.HOME_MARKETS}
-    opps = dq.opportunities(reports, None)
+    day = args.data or now_et().date().isoformat()
     if args.cmd == "resumo":
-        texto = al.daily_summary(day, dq.game_cards(reports, None), opps, status_carga(conn)["alerta"],
-                                 cfg.get("resumo_top", 5))
-        if args.simular:
-            print(texto)
-            return 0
-        try:
-            notificar.enviar(texto)
-        except notificar.NaoConfigurado as exc:
-            print(exc, file=sys.stderr)
-            return 1
-        print("Resumo enviado.")
-        return 0
-    favs = fv.list_favorites(conn, todos=True)  # o chat é um só: favoritos de todos
-    team_ids = {r["abbreviation"]: r["id"] for r in conn.execute("SELECT id, abbreviation FROM teams")}
-    alerts = al.injury_alerts(nt.changes(conn, day)["mudancas"], favs, team_ids, cfg, day)
-    alerts += al.value_alerts(opps["com_odd"], favs, cfg, day)
-    try:  # jogos em andamento (placar ao vivo do CDN da NBA)
-        from .metrics import aovivo as av
-        from .metrics.projecao import load_projection_params
-        from .sources.nba_live import NbaLiveSource
-        games = NbaLiveSource().live_games()
-        if any(g["status"] == 2 for g in games):
-            params = load_projection_params()
-            live = {s: av.live_report(games, av.pre_from_report(reports[s]), s, params, "linha") for s in reports}
-            alerts += al.live_alerts(live, favs, cfg, day)
-    except Exception as exc:  # placar fora do ar: segue com os outros alertas
-        print(f"Ao vivo indisponível: {exc}", file=sys.stderr)
-    novos = al.pending(conn, alerts)
+        texto = al.compose_summary(conn, day, cfg)
+        novos = None
+    else:
+        novos = al.compose_alerts(conn, day, cfg)
+        texto = "\n\n".join(t for _, t in novos)
     if args.simular:
-        print("\n".join(t for _, t in novos) or "(nenhum alerta novo)")
+        print(texto or "(nenhum alerta novo)")
         return 0
-    if not novos:
+    if not texto:
         print("Nenhum alerta novo.")
         return 0
     try:
-        notificar.enviar("\n\n".join(t for _, t in novos))
+        notificar.enviar(texto, chat=cfg.get("chat"))
     except notificar.NaoConfigurado as exc:
         print(exc, file=sys.stderr)
         return 1
-    al.mark_sent(conn, [k for k, _ in novos])
-    print(f"{len(novos)} alerta(s) enviado(s).")
+    if novos:
+        al.mark_sent(conn, [k for k, _ in novos])
+    print("Enviado.")
     return 0
 
 

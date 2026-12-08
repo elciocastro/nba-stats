@@ -1,8 +1,11 @@
 # Alertas e resumo do dia pelo Telegram (metrics/alertas.py, `nbastats alertas` e `nbastats resumo`).
-# O token do bot e o chat ficam só no .env:
-#   NBASTATS_TELEGRAM_TOKEN=...   (do @BotFather)
-#   NBASTATS_TELEGRAM_CHAT=...    (id do chat ou do grupo)
+# Quem envia é o site (VPS), com NBASTATS_ALERTAS_MIN no .env de lá. O token do bot
+# fica só no .env (NBASTATS_TELEGRAM_TOKEN, do @BotFather); o grupo vai em `chat`
+# (Administração → Configurações → Alertas) ou em NBASTATS_TELEGRAM_CHAT.
 habilitado: false
+chat: ""
+# alertas das 12h às 3h e resumo às 17h (horário de Brasília)
+janela: [12, 3]
 
 # Alertas (a cada 15 min no cron): mudança no injury report e linha com valor
 so_favoritos: true      # false = alerta de qualquer jogador
@@ -13,5 +16,6 @@ status_alerta: [Out, Doubtful, Questionable]
 ao_vivo: true
 ao_vivo_chance_min: 0.7
 
-# Resumo do dia (17h no cron)
+# Resumo do dia
+resumo_hora: 17
 resumo_top: 5
