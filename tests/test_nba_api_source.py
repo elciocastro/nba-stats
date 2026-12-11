@@ -202,3 +202,22 @@ def test_jogo_em_andamento_fica_de_fora():
     jog = [{**PLAYER_ROWS[0], "WL": "W"}, {**PLAYER_ROWS[1], "GAME_ID": "0022600102", "WL": None}]
     assert [r["GAME_ID"] for r in _terminados(jog)] == ["0022600101"]
     assert _terminados(TEAM_ROWS) == TEAM_ROWS  # sem a coluna WL (dados antigos): fica como está
+
+
+def test_final_da_copa_entra_na_agenda():
+    """11/12/2026: o único jogo do dia era a final da Copa NBA (gameId 006...)
+    e o site dizia que não havia jogos."""
+    from nbastats.sources.nba_api_source import _game_from_scoreboard
+    row = {"gameId": "0062600001", "gameStatus": 1, "gameStatusText": "8:00 pm ET",
+           "homeTeam": {"teamId": 1610612738}, "awayTeam": {"teamId": 1610612759}}
+    g = _game_from_scoreboard(row, "2026-12-11")
+    assert g and g["id"] == 62600001 and g["season"] == 2026 and g["postseason"] is False
+
+
+def test_dia_de_jogos_so_vira_de_madrugada():
+    from datetime import datetime
+
+    from nbastats.metrics.valor import nba_day
+    assert nba_day(datetime(2026, 12, 10, 23, 30)) == "2026-12-10"   # 1h30 em Brasília: jogo em andamento
+    assert nba_day(datetime(2026, 12, 11, 1, 30)) == "2026-12-10"    # 3h30 em Brasília
+    assert nba_day(datetime(2026, 12, 11, 4, 0)) == "2026-12-11"     # 6h em Brasília

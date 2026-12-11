@@ -62,6 +62,12 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   (Administração → Configurações → Alertas: ligar, grupo, hora do resumo...),
   "Procurar grupos" e "Enviar teste". Token só no .env. O cron do PC não envia
   mais (o aviso de site fora do ar continua no PC).
+- [x] **12j. "Nenhum jogo" com jogo no dia**: (1) o site usava a data do
+  aparelho, que vira à meia-noite de Brasília com jogos de Nova York em
+  andamento; agora o dia de jogos é o de Nova York e só vira às 6h de Brasília
+  (`nba_day`, no site e na API). (2) A final da Copa NBA (gameId 006…, 11/12)
+  era descartada pela agenda; agora entra (não conta nas estatísticas, então
+  aposta nela não é conferida sozinha).
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".

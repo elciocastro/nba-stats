@@ -26,7 +26,7 @@ Critérios em ``config/apostas.yaml`` (seção ``valor``).
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -39,6 +39,16 @@ FORA = ("Out", "Doubtful")  # nem entra: provavelmente não joga
 def now_et() -> datetime:
     """Agora no horário da agenda da NBA (ET, sem fuso)."""
     return datetime.now(ZoneInfo("America/New_York")).replace(tzinfo=None)
+
+
+VIRADA_H = 4  # o dia de jogos só vira às 4h de Nova York (6h de Brasília)
+
+
+def nba_day(agora_et: datetime | None = None) -> str:
+    """Dia de jogos de agora. Os jogos são gravados no dia de Nova York e os da
+    noite vão até ~1h de lá (3h de Brasília): pela data de Brasília, depois da
+    meia-noite o site dizia que não havia jogos."""
+    return ((agora_et or now_et()) - timedelta(hours=VIRADA_H)).date().isoformat()
 
 
 def started(game: dict[str, Any], agora: datetime) -> bool:
