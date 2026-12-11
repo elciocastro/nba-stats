@@ -73,10 +73,11 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   00:45 a 10/12 21:15; 11/12 01:15 a 17:30). O site avisa no privado (ou no
   grupo) se a última carga passar de `aviso_carga_horas` (2 h) no horário de
   carga, uma vez por parada, e avisa quando volta.
-- [ ] **12l. VPS sem depender do PC** para agenda, injury report e resultados.
-  O CDN da NBA (`scheduleLeagueV2.json`, `todaysScoreboard`) respondeu 403 à
-  VPS e ao PC com cabeçalho simples em 11/12; testar outros cabeçalhos/fontes
-  ou uma fonte paga (2.4).
+- [x] **12l. VPS sem depender do PC**: em 11/12 o stats.nba.com respondeu
+  normalmente à VPS (a carga inteira levou 11 s, ~100 MB); a carga passou a
+  rodar no site da VPS (`nbastats/carga.py`, `NBASTATS_CARGA=1`), com os
+  horários do cron. O PC só traz a cópia do banco e vigia o site. Se a NBA
+  voltar a bloquear: aviso no Telegram e volta para o PC (README, "Carga").
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".
