@@ -258,10 +258,11 @@ def _player_from_index_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-# Segundo dígito do gameId: 2 = temporada regular, 4 = playoffs.
-# Pré-temporada (1), All-Star (3), play-in (5) e final da Copa (6) ficam de fora,
+# Terceiro dígito do gameId: 2 = temporada regular, 4 = playoffs, 6 = final da
+# Copa NBA (entra na agenda para aparecer no dia; não conta nas estatísticas).
+# Pré-temporada (1), All-Star (3) e play-in (5) ficam de fora,
 # como no LeagueGameLog.
-_GAME_TYPES = {"2": False, "4": True}
+_GAME_TYPES = {"2": False, "4": True, "6": False}
 
 
 def _game_from_scoreboard(row: dict[str, Any], day: str) -> dict[str, Any] | None:

@@ -22,10 +22,10 @@ type Prefs = { data: string; setData: (d: string) => void; betaniag: boolean; se
 const Ctx = createContext<Prefs>(null!);
 export const usePrefs = () => useContext(Ctx);
 
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+// Dia de jogos: o de Nova York, que só vira às 4h de lá (6h de Brasília). Pela data
+// do aparelho, depois da meia-noite o site dizia "nenhum jogo" com jogo em andamento.
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" })
+  .format(new Date(Date.now() - 4 * 3600_000));
 
 const qc = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: (n, e) => !(e instanceof SenhaError) && n < 1 } },

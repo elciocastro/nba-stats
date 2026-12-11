@@ -127,14 +127,14 @@ def _alertas_loop(minutos: float) -> None:
 
     from nbastats import notificar
     from nbastats.metrics import alertas as al
-    from nbastats.metrics.valor import now_et
+    from nbastats.metrics.valor import nba_day
     log = logging.getLogger("uvicorn.error")
     while True:
         try:
             cfg = al.load_alert_config()
             conn = db.connect(settings.db_path, threads=True)
             try:
-                r = al.round_trip(conn, cfg, datetime.now(ZoneInfo("America/Sao_Paulo")), now_et().date().isoformat(),
+                r = al.round_trip(conn, cfg, datetime.now(ZoneInfo("America/Sao_Paulo")), nba_day(),
                                   lambda t, chat=cfg.get("chat"): notificar.enviar(t, chat=chat))
                 if r["alertas"] or r["resumo"]:
                     log.info("telegram: %s", r)
@@ -259,7 +259,7 @@ def _abbr(conn) -> dict[int, str]:
 
 
 def _day(d: str | None) -> str:
-    return d or date.today().isoformat()
+    return d or vl.nba_day()
 
 
 def _player_row(p: dict[str, Any], stat: str, n: int = 20) -> dict[str, Any]:
@@ -384,7 +384,7 @@ def change_password(body: TrocaSenha, request: Request, conn=Depends(get_conn)):
 @app.get("/api/meta")
 def meta(request: Request, conn=Depends(get_conn)):
     cfg = bt.load_betaniag()
-    return {"mercados": MARKETS, "hoje": date.today().isoformat(), "atualizado": last_refresh(conn),
+    return {"mercados": MARKETS, "hoje": vl.nba_day(), "atualizado": last_refresh(conn),
             "betaniag": bool(cfg.get("habilitado")), "esportes": bt.active_sports(cfg),
             "modo": auth.modo(conn, _senha_unica()), "usuario": request.state.usuario, "lavada": _lavada(),
             "etiquetas": ap.load_bet_config().get("etiquetas") or [], "site": aj.load_site(),
@@ -398,7 +398,7 @@ def props(data: str | None = None, mercado: str = "pts", betaniag: bool | None =
         raise HTTPException(400, "mercado inválido")
     day = _day(data)
     report = day_report(conn, day, mercado, last_refresh(conn), _cfg(betaniag))
-    if day == date.today().isoformat():  # foto antes do jogo, para a calibração pública
+    if day == vl.nba_day():  # foto antes do jogo, para a calibração pública
         _guardar_previsoes(conn, day, mercado, report)
     season = report[0]["jogo"]["season"] if report else None
     return {

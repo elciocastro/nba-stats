@@ -465,13 +465,13 @@ def _alertas(conn, args) -> int:
     """Simular (ou enviar à mão) o que o site manda pelo Telegram."""
     from . import notificar
     from .metrics import alertas as al
-    from .metrics.valor import now_et
+    from .metrics.valor import nba_day
 
     cfg = al.load_alert_config()
     if not cfg.get("habilitado") and not args.simular:
         print("Alertas desligados (Administração → Configurações → Alertas).")
         return 0
-    day = args.data or now_et().date().isoformat()
+    day = args.data or nba_day()
     if args.cmd == "resumo":
         texto = al.compose_summary(conn, day, cfg)
         novos = None
