@@ -134,10 +134,13 @@ def _alertas_loop(minutos: float) -> None:
             cfg = al.load_alert_config()
             conn = db.connect(settings.db_path, threads=True)
             try:
-                r = al.round_trip(conn, cfg, datetime.now(ZoneInfo("America/Sao_Paulo")), nba_day(),
+                agora = datetime.now(ZoneInfo("America/Sao_Paulo"))
+                aviso = al.stale_check(conn, cfg, agora, last_refresh(conn),
+                                       lambda t, chat=cfg.get("chat_aviso") or cfg.get("chat"): notificar.enviar(t, chat=chat))
+                r = al.round_trip(conn, cfg, agora, nba_day(),
                                   lambda t, chat=cfg.get("chat"): notificar.enviar(t, chat=chat))
-                if r["alertas"] or r["resumo"]:
-                    log.info("telegram: %s", r)
+                if r["alertas"] or r["resumo"] or aviso:
+                    log.info("telegram: %s %s", r, aviso or "")
             finally:
                 conn.close()
         except Exception as e:  # noqa: BLE001 - sem rede, sem grupo: tenta na próxima

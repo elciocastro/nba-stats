@@ -311,7 +311,7 @@ export const config = {
   restaurar: (arquivo: string, caminho: string) =>
     call<{ ok: boolean }>(`/api/admin/config?arquivo=${arquivo}&caminho=${encodeURIComponent(caminho)}`, { method: "DELETE" }),
   telegramTeste: () => call<{ ok: boolean }>("/api/admin/telegram/teste", { method: "POST" }),
-  telegramGrupos: () => call<{ grupos: { id: string; titulo: string }[] }>("/api/admin/telegram/grupos"),
+  telegramGrupos: () => call<{ grupos: { id: string; titulo: string; tipo: "grupo" | "privado" }[] }>("/api/admin/telegram/grupos"),
 };
 
 // ---------- panorama da liga (página inicial) ----------

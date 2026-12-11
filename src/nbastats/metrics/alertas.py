@@ -216,3 +216,39 @@ def round_trip(conn: sqlite3.Connection, cfg: dict[str, Any], now_brt: datetime,
             mark_sent(conn, [k for k, _ in novos])
             out["alertas"] = len(novos)
     return out
+
+
+def stale_check(conn: sqlite3.Connection, cfg: dict[str, Any], now_brt: datetime, last_iso: str | None,
+                send) -> str | None:
+    """Aviso de dados atrasados: a carga roda no PC (o site da NBA bloqueia a
+    VPS) e para se ele desligar ou dormir. Um aviso por parada e outro quando
+    volta. Só no horário da carga e depois de ``aviso_carga_horas`` do início
+    dele (de manhã os dados são da madrugada). Vale com os alertas desligados.
+    ``now_brt`` com fuso; ``last_iso`` = última carga (UTC, com fuso)."""
+    horas = float(cfg.get("aviso_carga_horas", 2) or 0)
+    if horas <= 0 or not last_iso:
+        return None
+    last = datetime.fromisoformat(last_iso)
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)
+    idade = (now_brt - last).total_seconds() / 3600
+    quando = last.astimezone(now_brt.tzinfo).strftime("%d/%m %H:%M")
+    ini, fim = cfg.get("janela_carga") or (10, 3)
+    desde_ini = (now_brt.hour - ini) % 24 + now_brt.minute / 60
+    if idade > horas:
+        chave = f"carga-atrasada:{last_iso}"
+        if in_window(now_brt.hour, (ini, fim)) and desde_ini >= horas and pending(conn, [(chave, "")]):
+            send(f"⚠️ Garrafão: os dados não atualizam desde {quando} (há {idade:.0f} h). "
+                 "A carga roda no PC: ele pode estar desligado ou dormindo.")
+            mark_sent(conn, [chave])
+            return "atrasada"
+        return None
+    ultimo = conn.execute("SELECT key FROM alerts_sent WHERE key LIKE 'carga-atrasada:%'"
+                          " ORDER BY sent_at DESC LIMIT 1").fetchone()
+    if ultimo:
+        ok = "carga-ok:" + ultimo[0].split(":", 1)[1]
+        if pending(conn, [(ok, "")]):
+            send(f"✅ Garrafão: os dados voltaram a atualizar (última carga {quando}).")
+            mark_sent(conn, [ok])
+            return "voltou"
+    return None

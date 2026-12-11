@@ -104,7 +104,8 @@ def test_procura_grupos(monkeypatch):
     class Resp(io.BytesIO):
         def __enter__(self): return self
         def __exit__(self, *a): return False
-    assert notificar.grupos(opener=lambda url, timeout: Resp(json.dumps(upd).encode())) == [{"id": "-1001", "titulo": "Garrafão"}]
+    assert notificar.grupos(opener=lambda url, timeout: Resp(json.dumps(upd).encode())) == [
+        {"id": "-1001", "titulo": "Garrafão", "tipo": "grupo"}, {"id": "55", "titulo": "Ana", "tipo": "privado"}]
 
 
 @pytest.mark.parametrize("hora,dentro", [(11, False), (12, True), (23, True), (0, True), (2, True), (3, False)])
@@ -129,3 +130,32 @@ def test_rodada_do_site(conn, monkeypatch):
     al.round_trip(conn, cfg, datetime(2026, 12, 8, 17, 20), "2026-12-08", enviados.append)    # resumo uma vez por dia
     assert enviados.count("resumo 2026-12-08") == 1
     assert al.round_trip(conn, cfg, datetime(2026, 12, 9, 4), "2026-12-09", enviados.append) == {"alertas": 0, "resumo": False}
+
+
+def test_aviso_de_dados_atrasados(conn):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    brt = ZoneInfo("America/Sao_Paulo")
+    cfg = {"aviso_carga_horas": 2, "janela_carga": [10, 3]}
+    enviados = []
+    ultima = "2026-12-11T04:15:14+00:00"                               # 01:15 em Brasília
+    check = lambda h, m=0, last=ultima, c=cfg: al.stale_check(  # noqa: E731
+        conn, c, datetime(2026, 12, 11, h, m, tzinfo=brt), last, enviados.append)
+    assert check(1, 30) is None                                       # carga recente
+    assert check(8) is None and check(11) is None                     # fora do horário / começo do dia
+    assert check(12, 5) == "atrasada" and "desde 11/12 01:15" in enviados[-1]
+    assert check(14) is None and len(enviados) == 1                   # um aviso por parada
+    assert check(17, 35, "2026-12-11T20:30:17+00:00") == "voltou" and enviados[-1].startswith("✅")
+    assert check(17, 50, "2026-12-11T20:45:00+00:00") is None and len(enviados) == 2
+    assert check(14, 0, ultima, {**cfg, "aviso_carga_horas": 0}) is None   # desligado
+
+
+def test_procura_conversa_privada(monkeypatch):
+    monkeypatch.setenv("NBASTATS_TELEGRAM_TOKEN", "t")
+    upd = {"ok": True, "result": [{"message": {"chat": {"id": 55, "type": "private", "first_name": "Ana", "last_name": "B"}}}]}
+
+    class Resp(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    assert notificar.grupos(opener=lambda url, timeout: Resp(json.dumps(upd).encode())) == [
+        {"id": "55", "titulo": "Ana B", "tipo": "privado"}]

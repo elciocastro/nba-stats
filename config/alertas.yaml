@@ -16,6 +16,12 @@ status_alerta: [Out, Doubtful, Questionable]
 ao_vivo: true
 ao_vivo_chance_min: 0.7
 
+# Aviso de dados atrasados: a carga roda no PC (o site da NBA bloqueia a VPS) e
+# para se ele desligar ou dormir. Vale mesmo com os alertas acima desligados.
+aviso_carga_horas: 2
+chat_aviso: ""        # conversa privada com o bot; vazio = vai para o grupo
+janela_carga: [10, 3] # horário em que a carga roda (Brasília)
+
 # Resumo do dia
 resumo_hora: 17
 resumo_top: 5

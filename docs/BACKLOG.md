@@ -68,6 +68,15 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   (`nba_day`, no site e na API). (2) A final da Copa NBA (gameId 006…, 11/12)
   era descartada pela agenda; agora entra (não conta nas estatísticas, então
   aposta nela não é conferida sozinha).
+- [x] **12k. Aviso de dados atrasados no Telegram**: a carga roda no PC (o
+  stats.nba.com bloqueia a VPS) e parou com o PC desligado/dormindo (08/12
+  00:45 a 10/12 21:15; 11/12 01:15 a 17:30). O site avisa no privado (ou no
+  grupo) se a última carga passar de `aviso_carga_horas` (2 h) no horário de
+  carga, uma vez por parada, e avisa quando volta.
+- [ ] **12l. VPS sem depender do PC** para agenda, injury report e resultados.
+  O CDN da NBA (`scheduleLeagueV2.json`, `todaysScoreboard`) respondeu 403 à
+  VPS e ao PC com cabeçalho simples em 11/12; testar outros cabeçalhos/fontes
+  ou uma fonte paga (2.4).
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".
