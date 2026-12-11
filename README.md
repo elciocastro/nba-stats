@@ -293,9 +293,15 @@ deploy/vps.sh desativar    # baixa o banco da VPS para data/backup/vps-*.db e re
   Depois a VPS é dona do que se faz no site (logins, sessões, apostas, linhas,
   favoritos) e do computador só vão as estatísticas: `nbastats importar-dados
   <arquivo>` faz upsert das tabelas de dados e não toca nas de uso.
-- **Dados**: na nuvem o stats.nba.com bloqueia o IP, então o "Atualizar"
-  não funciona lá. Para enviar sozinho, instale o cron com
-  `VPS_SYNC=1 deploy/cron.sh instalar` (10 min depois de cada atualização).
+- **Carga**: desde 11/12/2026 roda na própria VPS (`NBASTATS_CARGA=1` e
+  `TZ=America/Sao_Paulo` no `/opt/nba-stats/.env`; `nbastats/carga.py`, mesmos
+  horários do cron), sem depender do PC ligado. Até então o stats.nba.com
+  parecia bloquear o IP da nuvem; em 11/12 respondeu normalmente. Se voltar a
+  bloquear, a carga falha e chega o aviso de dados atrasados no Telegram. Para
+  voltar a carga para o PC: `NBASTATS_CARGA=0` no `.env` da VPS, `subir`, e
+  `VPS_SYNC=1 deploy/cron.sh instalar` no PC (envia 10 min depois de cada
+  atualização). No modo VPS, o PC usa `VPS_BACKUP=1 deploy/cron.sh instalar`
+  (só a cópia do banco).
 - **HTTPS**: com `DOMINIO=nba.exemplo.com`, o contêiner entra na rede do Caddy
   (`REDE`, padrão `netsentinel_default`) com o nome `nba-stats` e a porta fica
   só em `127.0.0.1`; o Caddy precisa de um bloco
@@ -305,9 +311,7 @@ deploy/vps.sh desativar    # baixa o banco da VPS para data/backup/vps-*.db e re
   `/config/sites/*.caddy`; o bloco do site está em
   `/var/lib/docker/volumes/netsentinel_caddy-config/_data/sites/nba.caddy`).
   O bloco é versionado em `deploy/nba.caddy` e instalado pelo `subir`;
-  `desativar` o remove e recarrega o Caddy. Com o cron `VPS_SYNC`, pausado o
-  envio de dados falha sem estragar nada; para parar o envio de vez:
-  `deploy/cron.sh instalar` (sem a variável).
+  `desativar` o remove e recarrega o Caddy.
 
 Padrão: `root@45.159.173.222` com a chave `~/.ssh/netsentinel-vps`.
 

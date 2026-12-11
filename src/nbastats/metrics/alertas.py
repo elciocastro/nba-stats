@@ -220,8 +220,8 @@ def round_trip(conn: sqlite3.Connection, cfg: dict[str, Any], now_brt: datetime,
 
 def stale_check(conn: sqlite3.Connection, cfg: dict[str, Any], now_brt: datetime, last_iso: str | None,
                 send) -> str | None:
-    """Aviso de dados atrasados: a carga roda no PC (o site da NBA bloqueia a
-    VPS) e para se ele desligar ou dormir. Um aviso por parada e outro quando
+    """Aviso de dados atrasados: a carga parou (PC desligado, quando é ele que
+    carrega, ou a NBA bloqueou a VPS). Um aviso por parada e outro quando
     volta. Só no horário da carga e depois de ``aviso_carga_horas`` do início
     dele (de manhã os dados são da madrugada). Vale com os alertas desligados.
     ``now_brt`` com fuso; ``last_iso`` = última carga (UTC, com fuso)."""
@@ -239,7 +239,7 @@ def stale_check(conn: sqlite3.Connection, cfg: dict[str, Any], now_brt: datetime
         chave = f"carga-atrasada:{last_iso}"
         if in_window(now_brt.hour, (ini, fim)) and desde_ini >= horas and pending(conn, [(chave, "")]):
             send(f"⚠️ Garrafão: os dados não atualizam desde {quando} (há {idade:.0f} h). "
-                 "A carga roda no PC: ele pode estar desligado ou dormindo.")
+                 "Veja Administração → Sistema (a carga pode ter sido bloqueada ou o servidor caiu).")
             mark_sent(conn, [chave])
             return "atrasada"
         return None

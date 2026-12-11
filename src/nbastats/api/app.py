@@ -148,12 +148,37 @@ def _alertas_loop(minutos: float) -> None:
         time.sleep(60 * minutos)
 
 
+def _carga_loop() -> None:
+    """VPS: a carga (estatísticas, agenda, injury report, previsões) roda aqui,
+    sem depender do computador ligado (nbastats/carga.py)."""
+    import logging
+    import time
+    from zoneinfo import ZoneInfo
+
+    from nbastats import carga
+    log = logging.getLogger("uvicorn.error")
+    feitas: dict[str, str] = {}
+    while True:
+        try:
+            conn = db.connect(settings.db_path, threads=True)
+            try:
+                for linha in carga.tick(datetime.now(ZoneInfo("America/Sao_Paulo")), conn, feitas):
+                    log.info("carga: %s", linha)
+            finally:
+                conn.close()
+        except Exception as e:  # noqa: BLE001
+            log.warning("carga: falhou (%s)", type(e).__name__)
+        time.sleep(60)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     if os.getenv("NBASTATS_AQUECER", "1") == "1":
         threading.Thread(target=_warm, daemon=True).start()
     if float(os.getenv("NBASTATS_ODDS_MIN", "0") or 0) > 0:  # 0 = desligado (o computador busca no atualizar)
         threading.Thread(target=_odds_loop, args=(float(os.environ["NBASTATS_ODDS_MIN"]),), daemon=True).start()
+    if os.getenv("NBASTATS_CARGA", "0") == "1":  # só na VPS; no computador a carga é o cron
+        threading.Thread(target=_carga_loop, daemon=True).start()
     if float(os.getenv("NBASTATS_ALERTAS_MIN", "0") or 0) > 0:  # 0 = desligado (só na VPS)
         threading.Thread(target=_alertas_loop, args=(float(os.environ["NBASTATS_ALERTAS_MIN"]),), daemon=True).start()
     yield
