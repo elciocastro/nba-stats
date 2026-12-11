@@ -209,7 +209,31 @@ def find_player(conn: sqlite3.Connection, text: str) -> list[dict[str, Any]]:
 
 # ---------- juntar com a análise ----------
 
-def compare_books(proj: float | None, odds: list[dict[str, Any]], market: dict[str, Any]) -> list[dict[str, Any]]:
+def market_prob(odd_over: float | None, odd_under: float | None) -> float | None:
+    """Chance de over que a casa dá, sem a margem (as duas odds juntas)."""
+    if not odd_over or not odd_under:
+        return None
+    return (1 / odd_over) / (1 / odd_over + 1 / odd_under)
+
+
+def model_weight(params: dict[str, Any] | None) -> float:
+    """Peso do modelo na chance final quando há odd da casa (config/projecao.yaml,
+    mistura_mercado.peso_modelo). Medido em 05 a 07/12/2026: o modelo sozinho
+    errava mais que a casa e exagerava o valor esperado (+20% rendia -11%)."""
+    return float(((params or {}).get("mistura_mercado") or {}).get("peso_modelo", 1.0))
+
+
+def blend(p_model: float | None, odd_over: float | None, odd_under: float | None, peso: float) -> float | None:
+    """Chance final: peso × modelo + (1 − peso) × casa sem margem. Sem as duas
+    odds, fica a do modelo."""
+    pm = market_prob(odd_over, odd_under)
+    if p_model is None or pm is None:
+        return p_model
+    return peso * p_model + (1 - peso) * pm
+
+
+def compare_books(proj: float | None, odds: list[dict[str, Any]], market: dict[str, Any],
+                  peso: float = 1.0) -> list[dict[str, Any]]:
     """Todas as casas do jogador com a nossa chance e o valor esperado de cada
     lado na linha de cada uma. ``melhor_over``/``melhor_under`` marcam a casa de
     maior valor esperado em cada lado (linhas diferentes contam: meio ponto a
@@ -217,7 +241,9 @@ def compare_books(proj: float | None, odds: list[dict[str, Any]], market: dict[s
     out = []
     for o in odds:
         o = dict(o)
-        po, push = prob_over(proj, o["linha"], market), prob_push(proj, o["linha"], market)
+        modelo, push = prob_over(proj, o["linha"], market), prob_push(proj, o["linha"], market)
+        po = blend(modelo, o["odd_over"], o["odd_under"], peso)
+        o["p_over_modelo"] = round(modelo, 3) if modelo is not None else None
         o["p_over"] = round(po, 3) if po is not None else None
         o["p_under"] = round(1 - po, 3) if po is not None else None
         o["p_push"] = push
@@ -237,18 +263,24 @@ def attach_lines(report: list[dict[str, Any]], stat: str, lines: dict[int, dict[
     """Acrescenta linha, chance de over/under, valor esperado e taxas de acerto
     a cada jogador do relatório de matchups (com projeção)."""
     market = (params.get("mercados") or {}).get(stat) or {}
+    peso = model_weight(params)
     for game in report:
         for p in game["jogadores"]:
             saved = lines.get(p["player_id"])  # digitada vale mais que a automática
-            p["casas"] = compare_books(p.get("proj"), (odds or {}).get(p["player_id"], []), market)
+            p["casas"] = compare_books(p.get("proj"), (odds or {}).get(p["player_id"], []), market, peso)
             p["odds_casas"] = [] if saved else p["casas"]
             if not saved and p["odds_casas"]:
                 a = p["odds_casas"][0]
                 saved = {"line": a["linha"], "odd_over": a["odd_over"], "odd_under": a["odd_under"], "source": a["casa"]}
             p["casa"] = saved.get("source") if saved else None
             line = saved["line"] if saved else reference_line(p["l10"])
-            p_over = prob_over(p.get("proj"), line, market)
+            modelo = prob_over(p.get("proj"), line, market)
             push = prob_push(p.get("proj"), line, market)
+            oo, ou = (saved or {}).get("odd_over"), (saved or {}).get("odd_under")
+            p_over = blend(modelo, oo, ou, peso)
+            mercado = market_prob(oo, ou)
+            p["p_over_modelo"] = round(modelo, 3) if modelo is not None else None
+            p["p_over_mercado"] = round(mercado, 3) if mercado is not None else None
             p["linha"] = line
             p["p_push"] = round(push, 3) if push is not None else None
             p["linha_ref"] = saved is None

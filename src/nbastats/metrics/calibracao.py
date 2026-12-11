@@ -121,7 +121,8 @@ def save_predictions(conn: sqlite3.Connection, day: str, stat: str, report: list
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET line = excluded.line,"
                 " line_ref = excluded.line_ref, proj = excluded.proj, p_over = excluded.p_over, updated_at = excluded.updated_at",
                 (f"{day}:{p['player_id']}:{stat}", day, p.get("game_id") or jogo.get("id"), p["player_id"], stat,
-                 p["linha"], int(bool(p.get("linha_ref"))), p.get("proj"), p["p_over"], now.isoformat(timespec="seconds")))
+                 p["linha"], int(bool(p.get("linha_ref"))), p.get("proj"), p.get("p_over_modelo", p["p_over"]),
+                 now.isoformat(timespec="seconds")))
             n += 1
     conn.commit()
     return n

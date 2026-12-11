@@ -69,6 +69,8 @@ _C = [
     ("betaniag", "destaques.min_media.ast", "numero", "Destaques: média mínima de assistências", "", {"min": 0, "max": 30}),
     ("betaniag", "destaques.min_media.pra", "numero", "Destaques: média mínima de PRA", "", {"min": 0, "max": 80}),
     ("betaniag", "destaques.min_media.fg3m", "numero", "Destaques: média mínima de bolas de 3", "", {"min": 0, "max": 10}),
+    ("projecao", "mistura_mercado.peso_modelo", "numero", "Peso do modelo contra a casa",
+     "Com odd da casa: 1 = só o modelo, 0 = só a casa. 0,3 = 30% modelo e 70% casa (sem a margem).", {"min": 0, "max": 1}),
     ("projecao", "lavada.margem", "inteiro", "Lavada: diferença final", "Jogo decidido por isto ou mais conta como lavada.",
      {"min": 5, "max": 60}),
     ("projecao", "ao_vivo.peso_ao_vivo", "numero", "Ao Vivo: peso do ritmo do jogo",
