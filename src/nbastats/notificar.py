@@ -51,8 +51,8 @@ def enviar(texto: str, opener=urllib.request.urlopen, chat: str | None = None) -
 
 
 def grupos(opener=urllib.request.urlopen) -> list[dict[str, object]]:
-    """Grupos em que o bot recebeu mensagem nas últimas 24 h (o Telegram só
-    guarda isso): para achar o número do grupo sem procurar na mão."""
+    """Grupos e conversas privadas em que o bot recebeu mensagem nas últimas
+    24 h (o Telegram só guarda isso): para achar o número sem procurar na mão."""
     token, _ = telegram_config("-")
     with opener(f"https://api.telegram.org/bot{token}/getUpdates", timeout=20) as r:
         data = json.load(r)
@@ -61,5 +61,8 @@ def grupos(opener=urllib.request.urlopen) -> list[dict[str, object]]:
         for k in ("message", "my_chat_member", "channel_post"):
             c = (u.get(k) or {}).get("chat")
             if c and c.get("type") in ("group", "supergroup", "channel"):
-                out[c["id"]] = {"id": str(c["id"]), "titulo": c.get("title") or ""}
+                out[c["id"]] = {"id": str(c["id"]), "titulo": c.get("title") or "", "tipo": "grupo"}
+            elif c and c.get("type") == "private":
+                nome = " ".join(x for x in (c.get("first_name"), c.get("last_name")) if x)
+                out[c["id"]] = {"id": str(c["id"]), "titulo": nome or c.get("username") or "", "tipo": "privado"}
     return list(out.values())
