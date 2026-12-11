@@ -192,8 +192,14 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   temporadas, mas subi-la (ajuste em 2025, medida em nov/2026) aumentou o erro
   médio em todos os mercados e piorou o Brier de pts, pra, pr e pa. Deslocar a
   chance por mercado só melhorou além do acaso em pr, fta e fg3a, e pouco.
-  Mantido como está. Falta medir contra as linhas das casas (guardadas em
-  `odds` e `predictions` desde 2026-12-04).
+  Mantido como está. *Conferido em 2026-12-08* (537 apostas de 05 a 07/12, chance
+  gravada antes do jogo × odd da casa × resultado): quanto maior o valor
+  esperado, mais o modelo exagerava (+20% dava 65% e bateu 46%; a casa dava
+  48%); a casa previu melhor (Brier 0,2418 × 0,2450) e a melhor mistura foi
+  20–30% modelo. Agora, com odd da casa, a chance final é 30% modelo + 70% casa
+  sem margem (`mistura_mercado.peso_modelo`, editável na tela). As previsões
+  seguem guardando a chance pura do modelo. **Recalibrar o peso por volta de
+  20/12** (e ver se algum mercado merece mais peso do modelo).
 - [x] 2g. Fotografia diária das zonas (`shot_zones_daily`, desde 15/11/2026);
   validar o encaixe quando houver alguns meses.
 

@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from nbastats.ingest import refresh, sync_odds
 from nbastats.metrics import linhas as ln
 from nbastats.metrics import valor as vl
@@ -118,3 +120,20 @@ def test_compara_as_casas():
     assert c["draftkings"]["p_over"] == c["betmgm"]["p_over"] and c["betmgm"]["ev_over"] > c["draftkings"]["ev_over"]
     assert not ln.compare_books(21.0, odds[:1], normal)[0]["melhor_over"]  # uma casa só: nada a comparar
     assert ln.compare_books(None, odds, normal)[0]["ev_over"] is None
+
+
+def test_mistura_com_a_chance_da_casa():
+    assert ln.market_prob(1.9, 1.9) == pytest.approx(0.5)
+    assert ln.market_prob(None, 1.9) is None
+    assert ln.blend(0.7, 1.9, 1.9, 0.3) == pytest.approx(0.3 * 0.7 + 0.7 * 0.5)
+    assert ln.blend(0.7, None, None, 0.3) == 0.7                       # sem as duas odds: só o modelo
+    assert ln.model_weight({}) == 1.0 and ln.model_weight({"mistura_mercado": {"peso_modelo": 0.3}}) == 0.3
+    params = {"mercados": {"pts": {"dist": "normal"}}, "mistura_mercado": {"peso_modelo": 0.3}}
+    auto = {7: [{"casa": "draftkings", "linha": 20.5, "odd_over": 1.9, "odd_under": 1.9}]}
+    p = ln.attach_lines([{"jogadores": [{"player_id": 7, "proj": 26, "l10": 21}]}], "pts", {}, params, auto)[0]["jogadores"][0]
+    assert p["p_over_modelo"] > 0.7 and p["p_over_mercado"] == 0.5
+    assert p["p_over"] == pytest.approx(0.3 * p["p_over_modelo"] + 0.35, abs=0.002)
+    assert p["casas"][0]["p_over"] == p["p_over"] and p["casas"][0]["p_over_modelo"] == p["p_over_modelo"]
+    rep = [{"jogadores": [{"player_id": 8, "proj": 26, "l10": 21}]}]
+    sem_odd = ln.attach_lines(rep, "pts", {}, params, {})[0]["jogadores"][0]
+    assert sem_odd["p_over"] == sem_odd["p_over_modelo"]              # linha ref: só o modelo

@@ -55,7 +55,11 @@ def test_linha_muda_a_chance(client):
     assert client.put("/api/linhas", json={**q, "player_id": pid, "linha": 99.5, "odd_over": 2.0,
                                            "odd_under": 1.8}).json() == {"ok": True}
     p = next(x for x in client.get("/api/props", params=q).json()["jogadores"] if x["player_id"] == pid)
-    assert p["linha"] == 99.5 and not p["linha_ref"] and p["p_over"] < 0.01
+    assert p["linha"] == 99.5 and not p["linha_ref"] and p["p_over_modelo"] < 0.01
+    # com as duas odds, a chance mistura o modelo com a da casa (config/projecao.yaml: mistura_mercado)
+    casa = (1 / 2.0) / (1 / 2.0 + 1 / 1.8)
+    peso = api.load_projection_params()["mistura_mercado"]["peso_modelo"]
+    assert p["p_over"] == pytest.approx(peso * p["p_over_modelo"] + (1 - peso) * casa, abs=0.002)
 
 
 def test_inicio_e_chance(client):

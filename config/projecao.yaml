@@ -14,6 +14,11 @@ ausencia:
   status: [Out, Doubtful]
 blowout: {pontos: 15, a: -0.995, b: 0.0806}
 lavada: {margem: 20}
+# Com odd da casa, a chance final mistura o modelo com a chance da casa sem a
+# margem: peso_modelo × modelo + (1 − peso_modelo) × casa. 1 = só o modelo.
+# 0,3 vem da conferência de 05 a 07/12/2026 (o modelo sozinho errava mais que a
+# casa); recalibrar com mais dias (BACKLOG 2f).
+mistura_mercado: {peso_modelo: 0.3}
 mercados:
   pts: {nivel: 0.925, ausencia: 0.574, erro_tipico: 5.14, dist: normal, sd_k: 3.048,
     sd_e: 0.291, brier: 0.2399, encolhimento: 0.8}

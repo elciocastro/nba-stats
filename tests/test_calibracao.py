@@ -49,3 +49,13 @@ def test_backtest_salvo_e_lido(conn):
     cb.save_backtest(conn, 2026, "2026-11-02", {"pts": cb.resumo([(0.6, True), (0.7, True)])})
     bt = cb.load_backtest(conn)
     assert len(bt) == 1 and bt[0]["desde"] == "2026-11-02" and bt[0]["mercados"]["pts"]["n"] == 2
+
+
+def test_previsao_guarda_a_chance_do_modelo(conn):
+    """Com a mistura, p_over mostra modelo + casa; a previsão guarda só o modelo,
+    para medir o modelo e recalibrar o peso da mistura."""
+    from nbastats.metrics.betaniag import tipoff
+    rep = _report()
+    rep[0]["jogadores"][0].update(p_over=0.55, p_over_modelo=0.68)
+    assert cb.save_predictions(conn, "2026-11-15", "pts", rep, datetime(2026, 11, 15, 18), tipoff) == 1
+    assert conn.execute("SELECT p_over FROM predictions").fetchone()[0] == 0.68

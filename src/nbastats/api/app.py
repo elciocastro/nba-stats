@@ -41,7 +41,7 @@ from nbastats.metrics import ranking as rk
 from nbastats.metrics import sistema as si
 from nbastats.metrics import valor as vl
 from nbastats.metrics.comparar import _season_of
-from nbastats.metrics.linhas import markets_with_lines, prob_over, prob_push, save_line
+from nbastats.metrics.linhas import blend, market_prob, markets_with_lines, model_weight, prob_over, prob_push, save_line
 from nbastats.metrics.matchup import dvp_table, load_matchup_rules
 from nbastats.metrics.painel import day_report, day_reports
 from nbastats.metrics.potencial import load_rules, rank_potenciais
@@ -275,6 +275,7 @@ def _player_row(p: dict[str, Any], stat: str, n: int = 20) -> dict[str, Any]:
         "odd_over": p.get("odd_over"), "odd_under": p.get("odd_under"),
         "proj": p.get("proj"), "diff": p.get("proj_vs_linha"),
         "p_over": p.get("p_over"), "p_under": p.get("p_under"),
+        "p_over_modelo": p.get("p_over_modelo"), "p_over_mercado": p.get("p_over_mercado"),
         "ev": None if side is None else side["ev"], "lado": None if side is None else side["lado"],
         "chance": None if side is None else side["chance"],
         "l5": p.get("l5"), "l10": p.get("l10"), "temporada": p.get("temporada"),
@@ -512,12 +513,15 @@ def _player_without_game(conn, player_id: int, day: str, mercado: str) -> dict[s
 
 
 @app.get("/api/chance")
-def chance(mercado: str, proj: float, linha: float):
-    """Chance de over para uma projeção e linha (usada no 'e se jogar X minutos')."""
-    market = (load_projection_params().get("mercados") or {}).get(mercado) or {}
-    po = prob_over(proj, linha, market)
-    return {"p_over": po, "p_under": None if po is None else 1 - po,
-            "p_push": prob_push(proj, linha, market)}
+def chance(mercado: str, proj: float, linha: float, odd_over: float | None = None, odd_under: float | None = None):
+    """Chance de over para uma projeção e linha (página do jogador e "e se jogar
+    X minutos"). Com as duas odds, mistura com a chance da casa (mistura_mercado)."""
+    params = load_projection_params()
+    market = (params.get("mercados") or {}).get(mercado) or {}
+    modelo = prob_over(proj, linha, market)
+    po = blend(modelo, odd_over, odd_under, model_weight(params))
+    return {"p_over": po, "p_under": None if po is None else 1 - po, "p_push": prob_push(proj, linha, market),
+            "p_over_modelo": modelo, "p_over_mercado": market_prob(odd_over, odd_under)}
 
 
 class Linha(BaseModel):
@@ -658,8 +662,11 @@ def add_bet(body: Aposta, request: Request, conn=Depends(get_conn)):
     p = next((p for g in report for p in g["jogadores"] if p["player_id"] == body.player_id), None)
     prob = proj = push = None
     if p is not None:
-        market = (load_projection_params().get("mercados") or {}).get(body.mercado) or {}
+        params = load_projection_params()
+        market = (params.get("mercados") or {}).get(body.mercado) or {}
         po = prob_over(p.get("proj"), body.linha, market)
+        if p.get("linha") == body.linha:  # mesma linha da casa: mistura com a chance dela, como na tela
+            po = blend(po, p.get("odd_over"), p.get("odd_under"), model_weight(params))
         prob = None if po is None else (po if body.lado == "over" else 1 - po)
         push = prob_push(p.get("proj"), body.linha, market)
         proj = p.get("proj")

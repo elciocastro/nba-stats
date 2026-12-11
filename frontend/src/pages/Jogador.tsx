@@ -87,8 +87,11 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
   useEffect(() => { setLine(d.linha ?? 0.5); setOo(d.odd_over ?? 0); setOu(d.odd_under ?? 0); }, [d.player_id, mercado, d.linha]);
 
   const proj = d.proj != null && expMin ? (d.proj * mins) / expMin : d.proj;
-  const ch = useQuery({ queryKey: ["chance", mercado, proj?.toFixed(2), line], enabled: proj != null,
-                        queryFn: () => api.chance(mercado, proj!, line) });
+  const ch = useQuery({ queryKey: ["chance", mercado, proj?.toFixed(2), line, oo, ou], enabled: proj != null,
+                        queryFn: () => api.chance(mercado, proj!, line, oo, ou) });
+  const mod = ch.data?.p_over_modelo ?? null, mkt = ch.data?.p_over_mercado ?? null;
+  const fonte = (lado: "over" | "under") => mkt == null || mod == null ? null
+    : `modelo ${Math.round(100 * (lado === "over" ? mod : 1 - mod))}% · casa ${Math.round(100 * (lado === "over" ? mkt : 1 - mkt))}%`;
   const po = ch.data?.p_over ?? null;
   const push = ch.data?.p_push ?? 0;  // linha inteira: o empate devolve a aposta
   const qc = useQueryClient();
@@ -224,8 +227,10 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
           <div className="kpis o-resumo">
             <div className="kpi"><div className="l">Projeção</div><div className={`v ${proj != null && proj > line ? "over" : "under"}`}>{num(proj)}</div>
               <div className="s">{proj != null ? `${(proj - line > 0 ? "+" : "")}${(proj - line).toFixed(1)} vs linha` : ""}</div></div>
-            <div className="kpi"><div className="l">Over</div><div className="v">{pct(po)}</div><div className="s">odd justa {po ? (1 / po).toFixed(2) : "—"}</div></div>
-            <div className="kpi"><div className="l">Under</div><div className="v">{pct(po == null ? null : 1 - po)}</div><div className="s">odd justa {po != null && po < 1 ? (1 / (1 - po)).toFixed(2) : "—"}</div></div>
+            <div className="kpi" title="Com odd da casa, a chance mistura o modelo com a da casa (Administração → Projeção)"><div className="l">Over</div><div className="v">{pct(po)}</div>
+              <div className="s">{fonte("over") ?? `odd justa ${po ? (1 / po).toFixed(2) : "—"}`}</div></div>
+            <div className="kpi" title="Com odd da casa, a chance mistura o modelo com a da casa (Administração → Projeção)"><div className="l">Under</div><div className="v">{pct(po == null ? null : 1 - po)}</div>
+              <div className="s">{fonte("under") ?? `odd justa ${po != null && po < 1 ? (1 / (1 - po)).toFixed(2) : "—"}`}</div></div>
             {push > 0 && <div className="kpi"><div className="l">Empate</div><div className="v">{pct(push)}</div><div className="s">devolve a aposta</div></div>}
             {ev && <div className="kpi"><div className="l">Valor esp.</div><div className={`v ${ev[1] > 0 ? "over" : "under"}`}>{ev[1] > 0 ? "+" : ""}{(100 * ev[1]).toFixed(1)}%</div><div className="s">no {ev[0]}</div></div>}
             <div className="kpi"><div className="l">DvP</div><div className={`v ${(d.dvp_rank ?? 15) >= 21 ? "over" : (d.dvp_rank ?? 15) <= 10 ? "under" : ""}`}>{d.dvp_rank ?? "—"}º</div><div className="s">30 = cede mais</div></div>

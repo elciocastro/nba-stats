@@ -124,8 +124,9 @@ export const api = {
       `/api/props?${qs({ data, mercado, betaniag })}`),
   jogador: (id: number, data: string, mercado: string, betaniag: boolean) =>
     call<Detalhe>(`/api/jogador/${id}?${qs({ data, mercado, betaniag })}`),
-  chance: (mercado: string, proj: number, linha: number) =>
-    call<{ p_over: number | null; p_push: number | null }>(`/api/chance?${qs({ mercado, proj, linha })}`),
+  chance: (mercado: string, proj: number, linha: number, odd_over?: number, odd_under?: number) =>
+    call<{ p_over: number | null; p_push: number | null; p_over_modelo: number | null; p_over_mercado: number | null }>(
+      `/api/chance?${qs({ mercado, proj, linha, odd_over: odd_over || undefined, odd_under: odd_under || undefined })}`),
   salvarLinha: (b: { data: string; player_id: number; mercado: string; linha: number | null;
                      odd_over: number | null; odd_under: number | null }) =>
     call<{ ok: boolean }>("/api/linhas", { method: "PUT", body: JSON.stringify(b) }),
