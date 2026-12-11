@@ -2,7 +2,8 @@
 # Sobe (ou atualiza) o site numa VPS com Docker, com o código do commit atual.
 #
 #   deploy/vps.sh subir     [root@IP]   # código novo; banco inteiro só na 1ª vez, depois só as estatísticas
-#   deploy/vps.sh dados     [root@IP]   # só as estatísticas do computador (sem reiniciar o site)
+#   deploy/vps.sh dados     [root@IP]   # só as estatísticas do computador (sem reiniciar o site;
+#                                       # não faz nada com a carga na VPS, NBASTATS_CARGA=1)
 #   deploy/vps.sh ajustes   [root@IP]   # envia data/ajustes (configurações da Administração) e reinicia
 #   deploy/vps.sh status    [root@IP]   # contêiner, última atualização dos dados e endereço
 #   deploy/vps.sh backup    [root@IP]   # copia o banco da VPS para data/backup (uma por dia, 14 mais novas)
@@ -77,7 +78,12 @@ banco_inteiro() {
   echo "Banco inteiro enviado (primeira subida: leva os usuários)."
 }
 
+# Com a carga na VPS (NBASTATS_CARGA=1 no .env de lá), as estatísticas são dela:
+# importar as do PC sobrescreveria o sync_log da VPS (mesmos ids) com dados velhos.
+carga_na_vps() { r "grep -qx 'NBASTATS_CARGA=1' $DIR/.env"; }
+
 so_estatisticas() {
+  if carga_na_vps; then echo "A carga roda na VPS (NBASTATS_CARGA=1): estatísticas do PC não enviadas."; return 0; fi
   local tmp; tmp=$(mktemp --suffix=.db); copia_local "$tmp"
   scp -q -i "$KEY" "$tmp" "$VPS:$DIR/data/entrada.db"; rm -f "$tmp"
   r "chown 1000:1000 $DIR/data/entrada.db
