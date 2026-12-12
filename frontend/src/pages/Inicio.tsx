@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
-import { api, api2, api3, Atuacao, Classif, Liga, Manchete, nomeCasa, Oportunidade, Resultado } from "../api";
+import { api, api2, api3, Atuacao, Classif, Liga, Manchete, nomeCasa, Oportunidade, Resultado, tendenciasDia } from "../api";
+import { Frase } from "./Tendencias";
 import { quandoAtualizou, usePrefs } from "../App";
 import { Bars, num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
 import { BolaQuicando } from "../marca";
@@ -302,7 +303,22 @@ function Hoje({ layout }: { layout: Layout }) {
           <VerMais total={d.em_alta.length} aberto={verAlta} trocar={() => setVerAlta(!verAlta)} />
         </section>
       </div>
+      <TendenciasBloco data={data} />
       {layout === "apostas" && jogos}
+    </>
+  );
+}
+
+/** As 5 tendências mais fortes do dia; a lista toda fica em /tendencias. */
+function TendenciasBloco({ data }: { data: string }) {
+  const q = useQuery({ queryKey: ["tendenciasDia", data], queryFn: () => tendenciasDia(data) });
+  const f = q.data?.frases ?? [];
+  if (!f.length) return null;
+  return (
+    <>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
+        <h2>Tendências do dia</h2><NavLink to="/tendencias" className="small">ver as {f.length} ›</NavLink></div>
+      <div className="frases">{f.slice(0, 5).map((t) => <Frase key={`${t.player_id}${t.mercado}`} t={t} data={data} curta />)}</div>
     </>
   );
 }

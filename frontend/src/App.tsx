@@ -16,6 +16,7 @@ const Jogos = pagina(() => import("./pages/Jogos"));
 const Admin = pagina(() => import("./pages/Admin"));
 const Calibracao = pagina(() => import("./pages/Calibracao"));
 const Glossario = pagina(() => import("./pages/Glossario"));
+const Tendencias = pagina(() => import("./pages/Tendencias"));
 import { BolaQuicando, BotaoTema, Logo, Site, useMarca } from "./marca";
 
 type Prefs = { data: string; setData: (d: string) => void; betaniag: boolean; setBetaniag: (b: boolean) => void };
@@ -135,6 +136,7 @@ function Shell() {
           <NavLink to="/" end>Início</NavLink>
           <NavLink to="/props">Props</NavLink>
           <NavLink to="/valor">Valor</NavLink>
+          <NavLink to="/tendencias">Tendências</NavLink>
           <NavLink to="/lesoes">Lesões</NavLink>
           <NavLink to="/aovivo">Ao Vivo</NavLink>
           <NavLink to="/apostas">Apostas</NavLink>
@@ -144,7 +146,7 @@ function Shell() {
         </nav>
         <span className="sp" />
         <Atualizar ultima={m?.atualizado ?? null} />
-        <label className="toggle"><input type="checkbox" checked={betaniag} onChange={(e) => setBetaniag(e.target.checked)} />BetânIAG</label>
+        <label className="toggle" title="BetânIAG"><input type="checkbox" checked={betaniag} onChange={(e) => setBetaniag(e.target.checked)} />BetânIAG</label>
         <input className="input" type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} />
         <BotaoTema {...marca} />
         {m && <Conta meta={m} />}
@@ -159,6 +161,7 @@ function Shell() {
           <Route path="/jogador/:id" element={<JogadorPage />} />
           <Route path="/props" element={<Props />} />
           <Route path="/valor" element={<Valor />} />
+          <Route path="/tendencias" element={<Tendencias />} />
           <Route path="/aovivo" element={<AoVivo />} />
           <Route path="/apostas" element={<Apostas />} />
           <Route path="/comparar" element={<Comparar />} />
@@ -244,6 +247,7 @@ function MaisLink() {
 
 function Mais({ meta }: { meta?: Meta }) {
   const items = [["/valor", "◆", "Valor", "Props com edge: nossa chance acima da que a odd paga"],
+                 ["/tendencias", "↗", "Tendências do dia", "O que vem se repetindo contra a linha da casa"],
                  ["/lesoes", "✚", "Lesões", "Injury report, efeito cascata e quem pode voltar"],
                  ["/comparar", "⇄", "Comparar", "Jogador × jogador, time × time e tendências"],
                  ["/ranking", "≡", "Ranking", "Médias, últimos jogos, por 36 min e arremesso"],

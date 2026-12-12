@@ -159,7 +159,7 @@ def mark_sent(conn: sqlite3.Connection, keys: list[str]) -> None:
 
 
 def daily_summary(day: str, cards: list[dict[str, Any]], opps: dict[str, list[dict[str, Any]]],
-                  alerta_carga: str | None, top: int = 5) -> str:
+                  alerta_carga: str | None, top: int = 5, tendencias: list[dict[str, Any]] | None = None) -> str:
     """Mensagem única com o dia: jogos, desfalques, oportunidades."""
     d = f"{day[8:10]}/{day[5:7]}"
     if not cards:
@@ -179,6 +179,11 @@ def daily_summary(day: str, cards: list[dict[str, Any]], opps: dict[str, list[di
             ref = " (linha ref.)" if o.get("linha_ref") else ""
             lines.append(f"• {o['jogador']} {o['lado']} {o['linha']}{ref} {MK.get(o['mercado'], o['mercado'])}: "
                          f"{round(100 * o['chance'])}%{ev}")
+    if tendencias:
+        lines += ["", "Tendências do dia:"]
+        for t in tendencias:
+            odd = f" (odd {t['odd']:.2f})" if t.get("odd") else ""
+            lines.append(f"• {t['frase']}{odd}")
     if alerta_carga:
         lines += ["", f"⚠ {alerta_carga}"]
     return "\n".join(lines)
@@ -195,10 +200,23 @@ def _reports(conn: sqlite3.Connection, day: str) -> dict[str, list[dict[str, Any
 
 def compose_summary(conn: sqlite3.Connection, day: str, cfg: dict[str, Any]) -> str:
     from . import destaques as dq
+    from . import tendencias as td
+    from .linhas import markets_with_lines
     from .sistema import status_carga
     reports = _reports(conn, day)
+    n = cfg.get("resumo_tendencias", 3)
+    frases = []
+    if n:
+        com_linha = [m for m in markets_with_lines(conn, day) if m in td.NOMES]
+        frases = td.day_trends(_all_reports(conn, day, com_linha), day)[:n]
     return daily_summary(day, dq.game_cards(reports, None), dq.opportunities(reports, None),
-                         status_carga(conn)["alerta"], cfg.get("resumo_top", 5))
+                         status_carga(conn)["alerta"], cfg.get("resumo_top", 5), frases)
+
+
+def _all_reports(conn: sqlite3.Connection, day: str, mercados: list[str]) -> dict[str, list[dict[str, Any]]]:
+    from ..ingest import last_refresh
+    from .painel import day_reports
+    return day_reports(conn, day, mercados, last_refresh(conn), None) if mercados else {}
 
 
 def compose_alerts(conn: sqlite3.Connection, day: str, cfg: dict[str, Any],

@@ -346,3 +346,10 @@ export type ApostaViva = { id: number; player_id: number; jogador: string; merca
   estado: "pre" | "ao vivo" | "ganhou" | "perdeu" | "devolvida" | "anulada" | "encerrado"; falta: number; game_id: number; jogo: string;
   jogo_status: number; jogo_texto: string | null; periodo: number | null; relogio_seg: number | null; placar: string };
 export const apostasVivas = () => call<{ data: string | null; apostas: ApostaViva[] }>("/api/aovivo/apostas");
+
+// ---------- tendências do dia ----------
+export type Tendencia = { player_id: number; jogador: string; time: string; adversario: string; game_id: number | null; mercado: string;
+  linha: number; casa: string | null; lado: "over" | "under"; odd: number | null; odd_over: number | null; odd_under: number | null;
+  ev: number | null; chance: number | null; concorda: boolean; lesao: string | null; tipo: string; forca: number; frase: string;
+  reforcos: string[]; contra: string[] };
+export const tendenciasDia = (data: string) => call<{ data: string; frases: Tendencia[] }>(`/api/tendencias/dia?data=${data}`);

@@ -30,3 +30,4 @@ janela_carga: [10, 3] # horário em que a carga roda (Brasília)
 # Resumo do dia
 resumo_hora: 17
 resumo_top: 5
+resumo_tendencias: 3   # frases de tendência no resumo (0 = nenhuma)

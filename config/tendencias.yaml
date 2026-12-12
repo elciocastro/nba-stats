@@ -1,0 +1,13 @@
+# Tendências do dia em frases (metrics/tendencias.py): página Tendências, bloco
+# no Início e no resumo das 17h. Só linhas da casa (a de referência é o L10).
+minimo_pct: 80             # vira frase com 80% ou mais de over (ou 20% ou menos: under)
+minimo_pct_temporada: 75   # na temporada inteira basta 75%
+min_jogos:                 # amostra mínima por janela (empates na linha não contam)
+  L10: 8
+  L20: 16
+  H2H: 3                   # contra o adversário de hoje, todas as temporadas
+  temporada: 15
+  local: 8                 # em casa ou fora, como hoje
+  b2b: 4                   # sem descanso (2º jogo seguido), se hoje for assim
+max_frases: 60
+peso_l5: 0.95             # desconto na força do "5 de 5" (amostra pequena)
