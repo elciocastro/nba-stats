@@ -561,3 +561,15 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
   .secao.inicio-topo .seg { margin-left: 0 !important; width: 100%; }
   .secao.inicio-topo .seg button { flex: 1; }
 }
+
+/* registro rápido de aposta (registrar.tsx) e suas apostas no Ao Vivo */
+.btn.apostar { padding: 3px 9px; font-size: .75rem; white-space: nowrap; flex-shrink: 0; color: var(--soft); }
+.btn.apostar:hover { color: var(--text); border-color: var(--brand); }
+.janela-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .55); display: flex; align-items: center;
+  justify-content: center; padding: 16px; cursor: default; }
+.janela { width: min(420px, 100%); text-align: left; box-shadow: 0 12px 40px rgba(0, 0, 0, .4); }
+.janela .field input { width: 100%; } .janela .row { flex-wrap: nowrap; } .janela .field { flex: 1; min-width: 0; }
+@media (max-width: 760px) { .janela-fundo { align-items: flex-end; padding: 0; }
+  .janela { width: 100%; border-radius: 14px 14px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); } }
+.vida.aposta { cursor: pointer; } .vida.aposta.perdeu { border-color: var(--under); } .vida.aposta.perdeu .barra i { background: var(--under); }
+.vida.aposta.perdeu .pe span:first-child { color: var(--under); font-weight: 700; }

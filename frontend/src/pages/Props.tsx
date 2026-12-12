@@ -7,6 +7,7 @@ import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { api, Filtro, FiltroParams, filtros, Jogador, Jogo, LinhaIn, Potencial, nomeCasa } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { baixarCsv, Bars, DataTable, num, Photo, SealBadge, Star, Taxa, useFavs, useMobile } from "../components";
+import { Registrar } from "../registrar";
 
 export const MARKETS: Record<string, string> = {
   pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", pr: "PR", pa: "PA", ra: "RA", fg3m: "3FM",
@@ -157,6 +158,7 @@ const sideTxt = (p: Jogador) => p.chance == null ? "—" : `${p.lado === "over" 
 function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado: string; temp: string; ant: string }) {
   const nav = useNavigate();
   const mobile = useMobile();
+  const { data } = usePrefs();
   const [win, setWin] = useState("L10");
   const open = (p: Jogador) => nav(`/jogador/${p.player_id}?mercado=${mercado}`);
   const vals = (p: Jogador) => { const v = p.valores.map((x) => x.valor); return WIN[win] ? v.slice(-WIN[win]!) : v; };
@@ -184,7 +186,8 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
     ...(!temOdd ? [] : [ch.accessor((p) => p.ev ?? -9, { id: "ev", header: "EV", cell: (c) => c.getValue() <= -9 ? "—" : `${c.getValue() > 0 ? "+" : ""}${Math.round(100 * c.getValue())}%`, meta: "Valor esperado (com odd da casa)" })]),
     ch.accessor("dvp_rank", { header: "DvP", cell: (c) => c.getValue() ? `${c.getValue()}º` : "—", meta: "Rank da defesa na posição (30 = cede mais)" }),
     ch.display({ id: "bars", header: `${win} vs linha`, cell: (c) => <Bars values={vals(c.row.original)} line={c.row.original.linha} w={140} h={30} /> }),
-  ], [mercado, win, temp, ant, temOdd, temSelo]); // eslint-disable-line
+    ch.display({ id: "apostar", header: "", cell: (c) => <Registrar p={{ ...c.row.original, mercado }} data={data} rotulo="+" /> }),
+  ], [mercado, win, temp, ant, temOdd, temSelo, data]); // eslint-disable-line
 
   const cls = (p: Jogador, col: string) => {
     if (col.startsWith("r_")) return "ctaxa";
@@ -211,6 +214,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
             <div className="ed"><div className="l">PROJ</div><div className={`v ${(p.diff ?? 0) > 0 ? "over" : "under"}`}>{num(p.proj)}</div>
               <div className="small"><SealBadge s={p.selo}>{sideTxt(p)}</SealBadge></div></div>
             <Bars values={vals(p)} line={p.linha} w={84} h={32} />
+            <Registrar p={{ ...p, mercado }} data={data} rotulo="+" />
           </div>))}
         </div>
       ) : (

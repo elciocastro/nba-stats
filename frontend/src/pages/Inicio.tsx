@@ -5,6 +5,7 @@ import { api, api2, api3, Atuacao, Classif, Liga, Manchete, nomeCasa, Oportunida
 import { quandoAtualizou, usePrefs } from "../App";
 import { Bars, num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
 import { BolaQuicando } from "../marca";
+import { Registrar } from "../registrar";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM", pr: "PR", pa: "PA",
   ra: "RA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers" };
@@ -258,7 +259,7 @@ function Hoje({ layout }: { layout: Layout }) {
   const listaOpps = layout === "apostas" ? opps.slice(1) : opps;
   return (
     <>
-      {layout === "jogos" ? jogos : topo && <Destaque o={topo} onClick={() => open(topo.player_id, topo.mercado)} />}
+      {layout === "jogos" ? jogos : topo && <Destaque o={topo} data={data} onClick={() => open(topo.player_id, topo.mercado)} />}
 
       {favPlayers.length > 0 && (
         <>
@@ -279,7 +280,7 @@ function Hoje({ layout }: { layout: Layout }) {
         <section>
           <h2>{layout === "apostas" ? "Outras oportunidades" : "Melhores oportunidades"}</h2>
           <p className="muted small">Com odd da casa, pelo valor esperado; sem odd, pela chance do modelo (linha "ref" = L10, favorece o under).</p>
-          <div className="plist">{listaOpps.slice(0, nOpp).map((o) => <OppRow key={`${o.player_id}${o.mercado}`} o={o} onClick={() => open(o.player_id, o.mercado)} />)}</div>
+          <div className="plist">{listaOpps.slice(0, nOpp).map((o) => <OppRow key={`${o.player_id}${o.mercado}`} o={o} data={data} onClick={() => open(o.player_id, o.mercado)} />)}</div>
           <VerMais total={listaOpps.length} aberto={verOpp} trocar={() => setVerOpp(!verOpp)} />
         </section>
         <section>
@@ -306,7 +307,7 @@ function Hoje({ layout }: { layout: Layout }) {
   );
 }
 
-function Destaque({ o, onClick }: { o: Oportunidade; onClick: () => void }) {
+function Destaque({ o, data, onClick }: { o: Oportunidade; data: string; onClick: () => void }) {
   const cls = o.lado === "over" ? "over" : "under";
   return (
     <section className="destaque-dia" role="link" tabIndex={0} onClick={onClick} onKeyDown={(e) => e.key === "Enter" && onClick()}>
@@ -317,7 +318,8 @@ function Destaque({ o, onClick }: { o: Oportunidade; onClick: () => void }) {
           <div className="nm">{o.jogador}</div>
           <div className="muted small">{o.time} x {o.adversario}{o.lesao ? ` · ${o.lesao}` : ""}</div>
           <div className="aposta"><b className={cls}>{o.lado === "over" ? "Over" : "Under"} {o.linha}</b> {MK[o.mercado] ?? o.mercado}
-            {o.linha_ref ? " (linha ref)" : ""}{o.odd ? <> @ <b>{o.odd.toFixed(2)}</b> {nomeCasa(o.casa)}</> : ""}</div>
+            {o.linha_ref ? " (linha ref)" : ""}{o.odd ? <> @ <b>{o.odd.toFixed(2)}</b> {nomeCasa(o.casa)}</> : ""}
+            {" "}<Registrar p={o} data={data} /></div>
         </div>
         <div className="nums">
           <div><div className="l">Chance</div><div className="v">{Math.round(100 * o.chance)}%</div>
@@ -332,7 +334,7 @@ function Destaque({ o, onClick }: { o: Oportunidade; onClick: () => void }) {
   );
 }
 
-function OppRow({ o, onClick }: { o: Oportunidade; onClick: () => void }) {
+function OppRow({ o, data, onClick }: { o: Oportunidade; data: string; onClick: () => void }) {
   const cls = o.lado === "over" ? "over" : "under";
   return (
     <div className="prow" onClick={onClick}>
@@ -345,6 +347,7 @@ function OppRow({ o, onClick }: { o: Oportunidade; onClick: () => void }) {
       <div className="ed"><div className="l">PROJ</div><div className={`v ${cls}`}>{num(o.proj)}</div>
         <div className="small"><SealBadge s={o.selo}>{o.lado === "over" ? "▲" : "▼"} {Math.round(100 * o.chance)}%</SealBadge></div></div>
       <Bars values={o.valores} line={o.linha} />
+      <Registrar p={o} data={data} rotulo="+" />
     </div>
   );
 }

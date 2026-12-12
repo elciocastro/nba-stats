@@ -104,6 +104,43 @@ def live_alerts(live: dict[str, list[dict[str, Any]]], favs: dict[str, list[dict
     return out
 
 
+_RESULTADO = {"ganhou": "✅ Ganhou", "perdeu": "❌ Perdeu", "devolvida": "↩️ Devolvida", "anulada": "↩️ Anulada (não jogou)"}
+
+
+def bet_alerts(rows: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """Aposta registrada que já se decidiu (``aovivo.bets_live``): over que
+    passou da linha ou under que estourou, na hora; o resto no fim do jogo.
+    Uma mensagem por aposta."""
+    out = []
+    for r in rows:
+        if r["estado"] not in _RESULTADO:
+            continue
+        lado = "over" if r["lado"] == "over" else "under"
+        quando = "" if r["jogo_status"] == 3 else f", {_relogio(r)}"
+        out.append((f"aposta:{r['id']}",
+                    f"{_RESULTADO[r['estado']]}: {r['jogador']} {lado} {r['linha']:g} {MK.get(r['mercado'], r['mercado'])}"
+                    f" @ {r['odd']:.2f} ({r['unidades']:g}u) · fez {r['atual']:g}{quando} · {r['placar']}"))
+    return out
+
+
+def _relogio(r: dict[str, Any]) -> str:
+    per, seg = r.get("periodo") or 0, r.get("relogio_seg") or 0
+    nome = f"{per}º quarto" if per <= 4 else f"prorrogação {per - 4}"
+    return f"{nome}, {int(seg // 60)}:{int(seg % 60):02d}"
+
+
+def bets_round(conn: sqlite3.Connection, cfg: dict[str, Any], rows: list[dict[str, Any]], send) -> int:
+    """Avisa as apostas que se decidiram (``apostas_ao_vivo`` na configuração).
+    Vale com os alertas do grupo desligados: vai para a conversa de aviso."""
+    if not cfg.get("apostas_ao_vivo", True):
+        return 0
+    novos = pending(conn, bet_alerts(rows))
+    if novos:
+        send("\n\n".join(t for _, t in novos))
+        mark_sent(conn, [k for k, _ in novos])
+    return len(novos)
+
+
 def pending(conn: sqlite3.Connection, alerts: list[tuple[str, str]]) -> list[tuple[str, str]]:
     """Só os que ainda não foram enviados."""
     sent = {r[0] for r in conn.execute("SELECT key FROM alerts_sent")}
