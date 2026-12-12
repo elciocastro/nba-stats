@@ -47,7 +47,7 @@ button, input, select { font: inherit; color: inherit; }
 .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px;
   padding: 10px 20px; background: var(--topbar); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 800; letter-spacing: -.01em; font-size: 1.05rem; white-space: nowrap; }
-.nav { display: flex; gap: 4px; }
+.nav { display: flex; gap: 4px; } .nav a { white-space: nowrap; }
 .nav a { padding: 6px 12px; border-radius: 8px; color: var(--soft); }
 .nav a.active { background: var(--panel2); color: var(--text); }
 .top .sp { flex: 1; }
@@ -201,7 +201,9 @@ table.t td .prog { margin: 0; }
 .alerta { background: var(--warn-bg); color: var(--warn-t); border-bottom: 1px solid var(--warn-line); padding: 8px 20px; font-size: .85rem; }
 .nav a { padding: 6px 10px; }
 @media (max-width: 1440px) { .upd .lbl { display: none; } }
-@media (max-width: 1180px) { .top .toggle { font-size: .75rem; } .nav a { padding: 6px 7px; font-size: .9rem; } }
+@media (max-width: 1400px) { .top { gap: 10px; } .nav { gap: 2px; } .nav a { padding: 6px 7px; font-size: .92rem; }
+  .top .brand .lbl, .upd-wrap .ult { display: none; } }
+@media (max-width: 1180px) { .top .toggle { font-size: .75rem; } .nav a { padding: 6px 5px; font-size: .85rem; } .top .brand .lbl { display: none; } }
 @media (max-width: 760px) { .conta { display: none; } .alerta { padding: 8px 14px; } }
 .fixa1 td:first-child, .fixa1 th:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
 .fixa1 thead th:first-child { z-index: 3; }
@@ -573,3 +575,16 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
   .janela { width: 100%; border-radius: 14px 14px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); } }
 .vida.aposta { cursor: pointer; } .vida.aposta.perdeu { border-color: var(--under); } .vida.aposta.perdeu .barra i { background: var(--under); }
 .vida.aposta.perdeu .pe span:first-child { color: var(--under); font-weight: 700; }
+
+/* tendências do dia */
+.frases { display: flex; flex-direction: column; gap: 8px; }
+.frase { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; cursor: pointer; }
+.frase:hover { border-color: var(--brand); }
+.frase .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.frase .f { font-weight: 600; line-height: 1.35; }
+.frase b.over { color: var(--over); } .frase b.under { color: var(--under); }
+
+/* cabeçalho entre 1000 e 1180 px: 10 itens no menu (depois das regras acima, que valem para telas maiores) */
+@media (max-width: 1180px) and (min-width: 761px) { .nav a { padding: 6px 5px; font-size: .84rem; } .nav a::after { left: 5px; right: 5px; }
+  .top { gap: 8px; } .top .toggle { font-size: 0; gap: 0; } .top .toggle input { margin: 0; } }

@@ -1120,6 +1120,16 @@ def ao_vivo_linhas(request: Request, conn=Depends(get_conn), live=Depends(get_li
     return {"data": day, "linhas": out[:MAX_VIVAS]}
 
 
+@app.get("/api/tendencias/dia")
+def tendencias_dia(data: str | None = None, conn=Depends(get_conn)):
+    """Tendências do dia em frases (metrics/tendencias.py), só com linha da casa."""
+    from nbastats.metrics import tendencias as td
+    day = _day(data)
+    mercados = [m for m in markets_with_lines(conn, day) if m in MARKETS]
+    reports = day_reports(conn, day, mercados, last_refresh(conn), None) if mercados else {}
+    return {"data": day, "frases": td.day_trends(reports, day)}
+
+
 @app.get("/api/aovivo/apostas")
 def ao_vivo_apostas(request: Request, todas: bool = False, conn=Depends(get_conn), live=Depends(get_live)):
     """Apostas registradas para hoje contra o placar ao vivo (com login, as da

@@ -173,3 +173,9 @@ def test_aviso_das_apostas(conn):
     assert al.bets_round(conn, {}, rows, enviados.append) == 2
     assert al.bets_round(conn, {}, rows, enviados.append) == 0 and len(enviados) == 1   # não repete
     assert al.bets_round(conn, {"apostas_ao_vivo": False}, [{**base, "id": 9, "estado": "perdeu"}], enviados.append) == 0
+
+
+def test_resumo_com_tendencias():
+    t = [{"frase": "Sengun passou de 9,5 rebotes em 9 dos últimos 10 jogos", "odd": 1.9}]
+    txt = al.daily_summary("2026-12-12", [{"fora": "MIA", "casa": "HOU"}], {}, None, 5, t)
+    assert "Tendências do dia:\n• Sengun passou de 9,5 rebotes em 9 dos últimos 10 jogos (odd 1.90)" in txt

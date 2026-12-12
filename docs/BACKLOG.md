@@ -88,8 +88,10 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   que estoura, o resto no fim do jogo. Aviso no Telegram (conversa de aviso)
   quando cada aposta se decide (`apostas_ao_vivo`). Botão "+ apostar" no
   Início, no Valor e em Props, sem abrir a página do jogador.
-- [ ] **12o. Tendências do dia em frases** (Props.Cash/Linemate), página e bloco
-  no resumo das 17h.
+- [x] **12o. Tendências do dia em frases** (Props.Cash/Linemate): página
+  Tendências, bloco no Início e 3 frases no resumo das 17h. Só linha da casa;
+  últimos 5/10/20, contra o adversário, temporada, casa/fora e sem descanso,
+  com a força pelo limite de Wilson (`config/tendencias.yaml`).
 - [ ] **12p. Alerta de alvo** (odd, linha ou valor esperado de um jogador) e
   **histórico das linhas** (abertura × atual, "linha mexeu").
 - [ ] **12q. Criar aposta (múltipla) com correlação** e **12r. total e handicap
