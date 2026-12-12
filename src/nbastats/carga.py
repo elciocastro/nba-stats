@@ -1,6 +1,7 @@
 """Carga feita pelo próprio site (VPS), no lugar do cron do computador.
 
 Mesmos horários do deploy/cron.sh (horário de Brasília):
+  backup        uma vez por dia, a partir das 5h (data/backup, 14 cópias)
   atualizar     a cada 15 min, das 10h às 2h59
   sync-daily    uma vez por dia, a partir das 6h
   calibracao    uma vez por dia, a partir das 7h
@@ -22,7 +23,8 @@ from datetime import datetime
 from .metrics.alertas import in_window, mark_sent, pending
 
 JANELA_ATUALIZAR = (10, 3)
-TIMEOUT_S = {"atualizar": 600, "sync-daily": 1200, "calibracao": 1800, "previsoes": 600}
+TIMEOUT_S = {"atualizar": 600, "sync-daily": 1200, "calibracao": 1800, "previsoes": 600, "backup": 600}
+ARGS = {"backup": ["backup", "--se-faltar"]}  # a VPS é a dona dos dados: cópia diária lá mesmo
 
 
 def due(agora: datetime, conn: sqlite3.Connection, feitas: dict[str, str]) -> list[tuple[str, str, bool]]:
@@ -30,6 +32,8 @@ def due(agora: datetime, conn: sqlite3.Connection, feitas: dict[str, str]) -> li
     ``feitas`` guarda a última marca de cada tarefa nesta execução do site."""
     dia, h = agora.date().isoformat(), agora.hour
     cand = []
+    if h >= 5:
+        cand.append(("backup", dia, True))
     if h >= 6:
         cand.append(("sync-daily", dia, True))
     if h >= 7:
@@ -52,7 +56,7 @@ def due(agora: datetime, conn: sqlite3.Connection, feitas: dict[str, str]) -> li
 def run(cmd: str, runner=subprocess.run) -> tuple[bool, str]:
     """Roda `nbastats <cmd>`; devolve (deu certo, última linha da saída)."""
     try:
-        r = runner(["nbastats", cmd], capture_output=True, text=True, timeout=TIMEOUT_S.get(cmd, 600))
+        r = runner(["nbastats", *ARGS.get(cmd, [cmd])], capture_output=True, text=True, timeout=TIMEOUT_S.get(cmd, 600))
     except subprocess.TimeoutExpired:
         return False, "tempo esgotado"
     linhas = [x for x in (r.stdout + r.stderr).splitlines() if x.strip()]

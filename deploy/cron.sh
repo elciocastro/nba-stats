@@ -16,8 +16,9 @@
 #   (alertas e resumo do dia pelo Telegram saem do site na VPS: NBASTATS_ALERTAS_MIN)
 #   com MONITOR_URL=https://.../api/saude: a cada 5 min confere se o site está no ar
 #   e avisa (notificação do Windows e Telegram) depois de duas falhas seguidas.
-#   com VPS_BACKUP=1: só traz a cópia do banco da VPS (a carga roda na própria VPS,
-#   NBASTATS_CARGA=1 no .env de lá; ver README "Carga").
+#   com VPS_BACKUP=1: a carga roda na própria VPS (NBASTATS_CARGA=1 no .env de lá;
+#   README "Carga") e o PC só traz a cópia do banco de lá e vigia o site
+#   (MONITOR_URL); nenhuma das tarefas acima entra.
 #   com VPS_SYNC=1 (VPS_SYNC=1 deploy/cron.sh instalar): 10 min depois de cada
 #   atualizar, envia as estatísticas para o site da VPS (deploy/vps.sh dados), e uma
 #   vez por dia traz a cópia do banco da VPS (deploy/vps.sh backup)
@@ -32,7 +33,9 @@ LOG="$DIR/logs/cron.log"
 
 linhas() {
   local run="cd $DIR && flock -n $LOCK $BIN"
-  cat <<EOF
+  # com a carga na VPS (VPS_BACKUP=1), o PC não carrega nada: só vigia o site e
+  # traz a cópia do banco de lá
+  [ -z "${VPS_BACKUP:-}" ] && cat <<EOF
 */15 0-2,10-23 * * * $run atualizar >> $LOG 2>&1 $TAG
 0 6 * * * $run sync-daily >> $LOG 2>&1 $TAG
 20 * * * * cd $DIR && $BIN backup --se-faltar >> $LOG 2>&1 $TAG

@@ -78,6 +78,10 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   rodar no site da VPS (`nbastats/carga.py`, `NBASTATS_CARGA=1`), com os
   horários do cron. O PC só traz a cópia do banco e vigia o site. Se a NBA
   voltar a bloquear: aviso no Telegram e volta para o PC (README, "Carga").
+- [x] **12m. Backup na VPS e PC enxuto**: com a carga na VPS, ela faz uma cópia
+  por dia do próprio banco (5h, `data/backup`, 14 cópias). O cron do PC
+  (`VPS_BACKUP=1`) ficou só com o aviso de site fora do ar e a cópia horária do
+  banco da VPS: sem carga repetida na NBA e na PropLine.
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".
