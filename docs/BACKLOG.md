@@ -82,6 +82,18 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   por dia do próprio banco (5h, `data/backup`, 14 cópias). O cron do PC
   (`VPS_BACKUP=1`) ficou só com o aviso de site fora do ar e a cópia horária do
   banco da VPS: sem carga repetida na NBA e na PropLine.
+- [x] **12n. Suas apostas ao vivo e registro rápido** (ideia do Pikkit): no Ao
+  Vivo, "Suas apostas de hoje" com o parcial contra a linha, o final projetado
+  e a chance de ganhar; over ganha na hora em que passa, under perde na hora em
+  que estoura, o resto no fim do jogo. Aviso no Telegram (conversa de aviso)
+  quando cada aposta se decide (`apostas_ao_vivo`). Botão "+ apostar" no
+  Início, no Valor e em Props, sem abrir a página do jogador.
+- [ ] **12o. Tendências do dia em frases** (Props.Cash/Linemate), página e bloco
+  no resumo das 17h.
+- [ ] **12p. Alerta de alvo** (odd, linha ou valor esperado de um jogador) e
+  **histórico das linhas** (abertura × atual, "linha mexeu").
+- [ ] **12q. Criar aposta (múltipla) com correlação** e **12r. total e handicap
+  do jogo** como contexto.
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".

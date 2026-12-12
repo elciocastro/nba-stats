@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { aoVivo, LinhaViva, linhasVivas, nomeCasa, LiveGame, LivePlayer } from "../api";
+import { aoVivo, ApostaViva, apostasVivas, LinhaViva, linhasVivas, nomeCasa, LiveGame, LivePlayer } from "../api";
 import { Photo, Star, useFavs } from "../components";
 import { Esqueleto } from "../App";
 
@@ -30,6 +30,7 @@ export default function AoVivo() {
         <h1>Ao Vivo {live.length > 0 && <span className="pulse">●</span>}</h1>
         <span className="muted small">{q.isFetching ? "atualizando…" : q.data ? `atualiza a cada 30 s · dados de há ${q.data.atualizado_ha ?? 0} s` : ""}</span>
       </div>
+      <SuasApostas />
       <Acompanhando />
       <div className="sticky-tools">
         <div className="row">
@@ -61,6 +62,49 @@ export default function AoVivo() {
 
 const NOMES: Record<string, string> = { ...MK, pr: "Pts + Reb", pa: "Pts + Ast", ra: "Reb + Ast", pra: "Pts + Reb + Ast", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA",
   ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers", dd: "Duplo-duplo", td: "Triplo-duplo" };
+
+/** Apostas registradas para hoje, com o parcial contra a linha (over enche até passar; under mostra a folga). */
+function SuasApostas() {
+  const q = useQuery({ queryKey: ["apostasVivas"], queryFn: apostasVivas, refetchInterval: 30_000, refetchIntervalInBackground: false });
+  const ap = q.data?.apostas ?? [];
+  if (!ap.length) return null;
+  const vivas = ap.filter((a) => a.estado === "ao vivo").length;
+  const ganhas = ap.filter((a) => a.estado === "ganhou").length, perdidas = ap.filter((a) => a.estado === "perdeu").length;
+  return (
+    <>
+      <h2>Suas apostas de hoje</h2>
+      <p className="muted small" style={{ marginTop: 0 }}>{ap.length} {ap.length === 1 ? "aposta" : "apostas"}
+        {vivas ? ` · ${vivas} em jogo` : ""}{ganhas ? ` · ${ganhas} ganha${ganhas > 1 ? "s" : ""}` : ""}{perdidas ? ` · ${perdidas} perdida${perdidas > 1 ? "s" : ""}` : ""}.
+        Over ganha quando passa da linha; under perde quando passa. O resultado oficial sai na conferência, depois da carga.</p>
+      <div className="vidas">{ap.map((a) => <ApostaCard key={a.id} a={a} />)}</div>
+    </>
+  );
+}
+
+function ApostaCard({ a }: { a: ApostaViva }) {
+  const nav = useNavigate();
+  const over = a.lado === "over", topo = Math.max(a.linha, 0.5);
+  const cheio = Math.min(100, (100 * a.atual) / topo);
+  const fim = ["ganhou", "perdeu", "devolvida", "anulada"].includes(a.estado);
+  const perto = a.estado === "ao vivo" && cheio >= 75;  // over: perto de bater; under: perto de estourar
+  const quando = a.jogo_status === 2 && a.periodo ? ` · ${a.periodo > 4 ? `OT${a.periodo - 4}` : `${a.periodo}º`} ${clock(a.relogio_seg ?? 0)}` : "";
+  const txt = a.estado === "ganhou" ? "✓ ganhou" : a.estado === "perdeu" ? "✗ perdeu" : a.estado === "devolvida" ? "empatou: devolvida"
+    : a.estado === "anulada" ? "não jogou: anulada" : a.estado === "encerrado" ? "fim: aguardando conferência"
+    : a.estado === "pre" ? (a.jogo_texto ?? "antes do jogo")
+    : `${over ? (a.falta === 1 ? "falta 1" : `faltam ${a.falta}`) : `pode fazer mais ${a.falta}`}${a.chance != null ? ` · ${Math.round(100 * a.chance)}%` : ""}`;
+  return (
+    <button className={`vida aposta ${a.estado === "ganhou" ? "ok" : a.estado === "perdeu" ? "perdeu" : perto ? "perto" : ""}`}
+      onClick={() => nav(`/jogador/${a.player_id}?mercado=${a.mercado}`)}>
+      <div className="cab"><div className="tx"><b>{a.jogador}</b>
+        <span><strong>{over ? "Over" : "Under"} {a.linha}</strong> {NOMES[a.mercado] ?? a.mercado}</span>
+        <span>Agora <strong>{a.atual}</strong>{a.final != null && a.estado === "ao vivo" ? <> · final ~{a.final}</> : null}</span>
+        <span>@ <strong>{a.odd.toFixed(2)}</strong> · {a.unidades}u{a.casa ? ` · ${nomeCasa(a.casa)}` : ""}</span></div>
+        <Photo id={a.player_id} /></div>
+      <div className="barra"><i style={{ width: `${fim && a.estado !== "perdeu" && !over ? 100 : cheio}%` }} /></div>
+      <div className="pe"><span>{txt}</span><span>{a.placar}{quando}</span></div>
+    </button>
+  );
+}
 
 /** Linhas digitadas do dia, de todos os mercados, com a barra enchendo até a linha. */
 function Acompanhando() {

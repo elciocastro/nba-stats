@@ -159,3 +159,17 @@ def test_procura_conversa_privada(monkeypatch):
         def __exit__(self, *a): return False
     assert notificar.grupos(opener=lambda url, timeout: Resp(json.dumps(upd).encode())) == [
         {"id": "55", "titulo": "Ana B", "tipo": "privado"}]
+
+
+def test_aviso_das_apostas(conn):
+    base = {"jogador": "A B", "lado": "over", "linha": 24.5, "mercado": "pts", "odd": 1.9, "unidades": 1, "atual": 25,
+            "placar": "BBB 75 x 80 AAA", "periodo": 3, "relogio_seg": 125, "jogo_status": 2}
+    rows = [{**base, "id": 1, "estado": "ganhou"}, {**base, "id": 2, "estado": "ao vivo"},
+            {**base, "id": 3, "estado": "devolvida", "jogo_status": 3}]
+    msgs = al.bet_alerts(rows)
+    assert [k for k, _ in msgs] == ["aposta:1", "aposta:3"]
+    assert "Ganhou: A B over 24.5 pontos @ 1.90 (1u) · fez 25, 3º quarto, 2:05" in msgs[0][1]
+    enviados = []
+    assert al.bets_round(conn, {}, rows, enviados.append) == 2
+    assert al.bets_round(conn, {}, rows, enviados.append) == 0 and len(enviados) == 1   # não repete
+    assert al.bets_round(conn, {"apostas_ao_vivo": False}, [{**base, "id": 9, "estado": "perdeu"}], enviados.append) == 0

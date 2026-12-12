@@ -17,6 +17,7 @@ Parâmetros em ``config/projecao.yaml`` (bloco ``ao_vivo``), com padrões aqui.
 
 from __future__ import annotations
 
+import math
 import sqlite3
 from typing import Any
 
@@ -165,6 +166,66 @@ def tracked(live: list[dict[str, Any]], pre: dict[int, dict[str, Any]], stat: st
     return out
 
 
+def bet_live(bet: dict[str, Any], jp: dict[str, Any] | None, game: dict[str, Any], pre: dict[str, Any] | None,
+             market: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+    """Uma aposta registrada durante o jogo: parcial, final projetado, chance de
+    ganhar e o estado (``pre``, ``ao vivo`` ou o resultado já garantido).
+
+    Over ganha assim que passa da linha; under perde assim que passa. O resto
+    só se decide no fim do jogo (empate na linha inteira = devolvida; não
+    entrou em quadra = anulada, como a conferência)."""
+    line, over = bet["line"], bet["side"] == "over"
+    atual = _value(jp, bet["market"]) if jp else 0
+    minutos = jp["minutos"] if jp else 0
+    fim, comecou = game["status"] == 3, game["status"] >= 2
+    r = player_live(atual, minutos, jp.get("faltas", 0) if jp else 0, pre or {}, line, game, market, cfg)
+    if atual > line:
+        estado = "ganhou" if over else "perdeu"
+    elif fim and not game.get("jogadores"):
+        estado = "encerrado"  # sem box score: a conferência decide depois
+    elif fim:
+        estado = "anulada" if not minutos else "devolvida" if atual == line else "perdeu" if over else "ganhou"
+    else:
+        estado = "ao vivo" if comecou else "pre"
+    if estado in ("ganhou", "perdeu", "devolvida", "anulada"):
+        chance = {"ganhou": 1.0, "perdeu": 0.0}.get(estado)
+    elif not pre or r["chance"] is None or not comecou or estado == "encerrado":
+        chance = None
+    else:
+        chance = round(r["chance"] if over else 1 - r["chance"], 3)
+    return {"id": bet["id"], "player_id": bet["player_id"], "jogador": bet.get("jogador"), "mercado": bet["market"],
+            "lado": bet["side"], "linha": line, "odd": bet["odd"], "unidades": bet["units"], "casa": bet.get("bookmaker"),
+            "atual": atual, "minutos": minutos, "final": r["final"] if pre else None, "chance": chance, "estado": estado,
+            # over: quanto falta para passar; under: quanto ainda pode fazer sem passar
+            "falta": max(math.floor(line) + 1 - atual, 0) if over else max(math.ceil(line) - 1 - atual, 0),
+            "game_id": game["game_id"], "jogo": f"{game['fora']} @ {game['casa']}", "jogo_status": game["status"],
+            "jogo_texto": game.get("status_texto"), "periodo": game.get("periodo"), "relogio_seg": game.get("relogio_seg"),
+            "placar": f"{game['fora']} {game.get('placar_fora', 0)} x {game.get('placar_casa', 0)} {game['casa']}"}
+
+
+def bets_live(games: list[dict[str, Any]], bets: list[dict[str, Any]], pres: dict[str, dict[int, dict[str, Any]]],
+              params: dict[str, Any], team_of: dict[int, str] | None = None) -> list[dict[str, Any]]:
+    """As apostas do dia contra o placar ao vivo. ``pres`` = {mercado:
+    ``pre_from_report``}; ``team_of`` = {player_id: sigla} para achar o jogo de
+    quem ainda não aparece no box score. Aposta sem jogo hoje fica de fora."""
+    cfg = params.get("ao_vivo") or {}
+    out = []
+    for b in bets:
+        pre = (pres.get(b["market"]) or {}).get(b["player_id"])
+        team = (pre or {}).get("time") or (team_of or {}).get(b["player_id"])
+        g = next((g for g in games if g["game_id"] == b.get("game_id")), None) \
+            or next((g for g in games if any(p["player_id"] == b["player_id"] for p in g["jogadores"])), None) \
+            or next((g for g in games if team and team in (g["casa"], g["fora"])), None)
+        if g is None:
+            continue
+        jp = next((p for p in g["jogadores"] if p["player_id"] == b["player_id"]), None)
+        market = (params.get("mercados") or {}).get(b["market"]) or {}
+        out.append(bet_live(b, jp, g, pre, market, cfg))
+    ordem = {"ao vivo": 0, "pre": 1, "ganhou": 2, "perdeu": 2, "encerrado": 3, "devolvida": 3, "anulada": 3}
+    out.sort(key=lambda r: (ordem[r["estado"]], -(r["chance"] or 0)))
+    return out
+
+
 def mark_box(conn: sqlite3.Connection, box: dict[str, Any], cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     """Compara cada jogador do box score com a média dele na temporada, antes do
     jogo: ``destaque[stat]`` = "acima" (já passou da média) ou "ritmo" (produz
@@ -206,3 +267,24 @@ def _value(p: dict[str, Any], stat: str) -> float:
     derived = {"pra": pts + reb + ast, "pr": pts + reb, "pa": pts + ast, "ra": reb + ast,
                "fg2m": p.get("fgm", 0) - p.get("fg3m", 0), "fg2a": p.get("fga", 0) - p.get("fg3a", 0)}
     return derived.get(stat, p.get(stat, 0))
+
+
+def bets_today(conn: sqlite3.Connection, games: list[dict[str, Any]], params: dict[str, Any],
+               user_id: int | None = None) -> list[dict[str, Any]]:
+    """As apostas registradas para o dia do placar (``user_id`` = só as da
+    pessoa; None = todas), com o andamento de ``bets_live``."""
+    if not games:
+        return []
+    from ..ingest import last_refresh
+    from .painel import day_reports
+    day = games[0]["data"]
+    bets = [dict(r) for r in conn.execute(
+        "SELECT b.*, p.first_name || ' ' || p.last_name AS jogador, t.abbreviation AS time FROM bets b"
+        " LEFT JOIN players p ON p.id = b.player_id LEFT JOIN teams t ON t.id = p.team_id"
+        " WHERE b.date = ? AND (? IS NULL OR b.user_id = ?) ORDER BY b.id", (day, user_id, user_id))]
+    if not bets:
+        return []
+    mercados = sorted({b["market"] for b in bets})
+    reports = day_reports(conn, day, mercados, last_refresh(conn), None)
+    pres = {m: pre_from_report(rep) for m, rep in reports.items()}
+    return bets_live(games, bets, pres, params, {b["player_id"]: b["time"] for b in bets if b["time"]})

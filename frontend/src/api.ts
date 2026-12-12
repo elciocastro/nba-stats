@@ -339,3 +339,10 @@ const CASAS: Record<string, string> = { manual: "digitada", draftkings: "DraftKi
 export type CasaOdd = { casa: string; linha: number; odd_over: number; odd_under: number; p_over: number | null; p_under: number | null;
   ev_over: number | null; ev_under: number | null; melhor_over: boolean; melhor_under: boolean; updated_at?: string };
 export const nomeCasa = (c?: string | null) => (c ? CASAS[c] ?? c : "");
+
+// ---------- suas apostas ao vivo ----------
+export type ApostaViva = { id: number; player_id: number; jogador: string; mercado: string; lado: "over" | "under"; linha: number;
+  odd: number; unidades: number; casa: string | null; atual: number; minutos: number; final: number | null; chance: number | null;
+  estado: "pre" | "ao vivo" | "ganhou" | "perdeu" | "devolvida" | "anulada" | "encerrado"; falta: number; game_id: number; jogo: string;
+  jogo_status: number; jogo_texto: string | null; periodo: number | null; relogio_seg: number | null; placar: string };
+export const apostasVivas = () => call<{ data: string | null; apostas: ApostaViva[] }>("/api/aovivo/apostas");

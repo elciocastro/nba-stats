@@ -120,3 +120,73 @@ def test_linhas_acompanhadas(conn):
     r = av.tracked([g, depois], pre, "ra")
     assert [(x["player_id"], x["jogo_status"]) for x in r] == [(9, 2), (7, 1)]
     assert r[1]["odd_over"] == 1.9 and r[1]["atual"] == 0
+
+
+def _bet(**kw):
+    return {"id": 1, "player_id": 9, "jogador": "A B", "market": "pts", "side": "over", "line": 24.5, "odd": 1.9,
+            "units": 1, "bookmaker": "Bet365", "game_id": None, **kw}
+
+
+def _jogo(status=2, periodo=3, jogadores=None, **kw):
+    return {"game_id": 1, "data": "2026-12-12", "status": status, "status_texto": "Q3", "periodo": periodo,
+            "relogio_seg": 0, "casa": "AAA", "fora": "BBB", "placar_casa": 80, "placar_fora": 75,
+            "jogadores": jogadores if jogadores is not None else [], **kw}
+
+
+def _jp(pts, minutos=24):
+    return {"player_id": 9, "nome": "A B", "minutos": minutos, "pts": pts, "reb": 0, "ast": 0, "faltas": 1}
+
+
+PRE = {"proj": 24.0, "min_esperado": 32.0, "time": "AAA"}
+
+
+def test_aposta_ao_vivo_over_e_under():
+    params = {"mercados": {"pts": MARKET}}
+    g = _jogo(jogadores=[_jp(18)])
+    r = {x["lado"]: x for x in av.bets_live([g], [_bet(), _bet(id=2, side="under")], {"pts": {9: PRE}}, params)}
+    over, under = r["over"], r["under"]
+    assert over["estado"] == under["estado"] == "ao vivo" and over["falta"] == 7 and under["falta"] == 6
+    assert over["chance"] + under["chance"] == pytest.approx(1)
+    # over ganha na hora em que passa; under perde na hora
+    g = _jogo(jogadores=[_jp(25)])
+    r = {x["lado"]: x for x in av.bets_live([g], [_bet(), _bet(id=2, side="under")], {"pts": {9: PRE}}, params)}
+    assert r["over"]["estado"] == "ganhou" and r["over"]["chance"] == 1
+    assert r["under"]["estado"] == "perdeu" and r["under"]["chance"] == 0
+
+
+def test_aposta_no_fim_do_jogo():
+    params = {"mercados": {"pts": MARKET}}
+    fim = _jogo(status=3, periodo=4, jogadores=[_jp(20, 30)])
+    bets = [_bet(), _bet(id=2, side="under"), _bet(id=3, line=20), _bet(id=4, player_id=7)]
+    r = {x["id"]: x for x in av.bets_live([fim], bets, {"pts": {9: PRE, 7: {**PRE}}}, params)}
+    assert r[1]["estado"] == "perdeu" and r[2]["estado"] == "ganhou" and r[3]["estado"] == "devolvida"
+    assert r[4]["estado"] == "anulada"                  # do time, mas não entrou em quadra
+    # sem box score do jogo encerrado: não decide (a conferência decide depois)
+    assert av.bets_live([_jogo(status=3)], [_bet()], {"pts": {9: PRE}}, params)[0]["estado"] == "encerrado"
+
+
+def test_aposta_antes_do_jogo_e_sem_jogo_hoje():
+    params = {"mercados": {"pts": MARKET}}
+    antes = _jogo(status=1, periodo=0)
+    r = av.bets_live([antes], [_bet()], {"pts": {9: PRE}}, params)
+    assert r[0]["estado"] == "pre" and r[0]["chance"] is None and r[0]["jogo"] == "BBB @ AAA"
+    assert av.bets_live([antes], [_bet()], {}, params, {9: "CCC"}) == []      # o time dele não joga hoje
+    assert av.bets_live([antes], [_bet()], {}, params, {9: "AAA"})[0]["final"] is None  # sem projeção
+
+
+def test_api_apostas_ao_vivo(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from nbastats import db
+    from nbastats.api import app as api
+    conn = db.connect(":memory:", threads=True)
+    db.init_db(conn)
+    api._LIVE.update(t=0.0, dados=None)
+    api.app.dependency_overrides[api.get_conn] = lambda: conn
+    api.app.dependency_overrides[api.get_live] = _source
+    monkeypatch.setenv("NBASTATS_PASSWORD", "")
+    try:
+        r = TestClient(api.app).get("/api/aovivo/apostas").json()
+        assert r == {"data": "2026-11-14", "apostas": []}
+    finally:
+        api.app.dependency_overrides.clear()

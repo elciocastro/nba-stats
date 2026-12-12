@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { api3, nomeCasa, ValorComOdd, ValorSemOdd } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { num, pct, Recolhe, useCelular } from "../components";
+import { Registrar } from "../registrar";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM",
   pr: "PR", pa: "PA", ra: "RA", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos",
@@ -19,6 +20,7 @@ export default function Valor() {
   const nav = useNavigate();
   const q = useQuery({ queryKey: ["valor", data], queryFn: () => api3.valor(data) });
   const abrir = (id: number, mercado: string) => nav(`/jogador/${id}?mercado=${mercado}`);
+  const reg = (r: ValorComOdd | ValorSemOdd) => <Registrar p={r} data={data} />;
   if (q.isLoading) return <Esqueleto />;
   if (q.error) return <div className="err">{String((q.error as Error).message)}</div>;
   const v = q.data!;
@@ -51,7 +53,7 @@ export default function Valor() {
           {v.avaliadas ? `Nenhuma das ${v.avaliadas} odds tem edge de ${min} p.p. ou mais.`
             : "Nenhuma odd recente para esta data."} As odds vêm das casas a cada 15 minutos; você também pode digitar na página do jogador.
         </p>
-      ) : <TabelaComOdd linhas={v.com_odd} abrir={abrir} />}
+      ) : <TabelaComOdd linhas={v.com_odd} abrir={abrir} reg={reg} />}
 
       <h2>Sem odd: quanto a casa precisa pagar</h2>
       <p className="muted small" style={{ marginTop: 0 }}>
@@ -60,34 +62,37 @@ export default function Valor() {
         oferecer a mesma linha.
       </p>
       {!v.sem_odd.length ? <p className="muted">Sem jogos ou projeções para esta data.</p>
-        : <TabelaSemOdd linhas={v.sem_odd} abrir={abrir} />}
+        : <TabelaSemOdd linhas={v.sem_odd} abrir={abrir} reg={reg} />}
     </>
   );
 }
 
-function Cartao({ r, abrir, children }: { r: ValorComOdd | ValorSemOdd; abrir: (id: number, m: string) => void;
-  children: React.ReactNode }) {
+type Reg = (r: ValorComOdd | ValorSemOdd) => React.ReactNode;
+
+function Cartao({ r, abrir, reg, children }: { r: ValorComOdd | ValorSemOdd; abrir: (id: number, m: string) => void;
+  reg: Reg; children: React.ReactNode }) {
   return (
-    <button className="valor-card" onClick={() => abrir(r.player_id, r.mercado)}>
+    <div className="valor-card" role="link" tabIndex={0} onClick={() => abrir(r.player_id, r.mercado)}
+      onKeyDown={(e) => e.key === "Enter" && abrir(r.player_id, r.mercado)}>
       <div><b>{r.jogador}</b> <span className="muted small">{r.time} × {r.adversario}</span>
         {r.lesao && <span className="chip hot" style={{ marginLeft: 6 }}>{r.lesao}</span>}</div>
       <div>{prop(r)}{r.linha_ref && <span className="muted small"> ref.</span>}</div>
-      <div className="valor-nums">{children}</div>
-    </button>
+      <div className="valor-nums">{children}<span>{reg(r)}</span></div>
+    </div>
   );
 }
 
-function TabelaComOdd({ linhas, abrir }: { linhas: ValorComOdd[]; abrir: (id: number, m: string) => void }) {
+function TabelaComOdd({ linhas, abrir, reg }: { linhas: ValorComOdd[]; abrir: (id: number, m: string) => void; reg: Reg }) {
   const cel = useCelular();
   if (cel) return <div className="valor-lista">{linhas.map((r) => (
-    <Cartao key={`${r.player_id}-${r.mercado}-${r.lado}`} r={r} abrir={abrir}>
+    <Cartao key={`${r.player_id}-${r.mercado}-${r.lado}`} r={r} abrir={abrir} reg={reg}>
       <span>{nomeCasa(r.casa)} <b>{num(r.odd, 2)}</b> ({pct(r.implicita)})</span><span>nossa <b>{pct(r.chance)}</b></span>
       <span className="over">edge <b>{pp(r.edge)}</b></span><span className="over">EV {sinal(r.ev)}</span>
     </Cartao>))}</div>;
   return (
     <div className="tw"><table className="t">
       <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Casa</th><th>Odd</th><th>Implícita</th><th>Nossa</th><th>Edge</th><th>EV</th>
-        <th>Odd justa</th><th>Mercado s/ margem</th></tr></thead>
+        <th>Odd justa</th><th>Mercado s/ margem</th><th></th></tr></thead>
       <tbody>{linhas.map((r) => (
         <tr key={`${r.player_id}-${r.mercado}-${r.lado}`} style={{ cursor: "pointer" }} onClick={() => abrir(r.player_id, r.mercado)}>
           <td style={{ textAlign: "left" }}><b>{r.jogador}</b> <span className="muted small">{r.time} × {r.adversario}</span>
@@ -95,29 +100,29 @@ function TabelaComOdd({ linhas, abrir }: { linhas: ValorComOdd[]; abrir: (id: nu
           <td style={{ textAlign: "left" }}>{prop(r)}</td>
           <td>{nomeCasa(r.casa)}</td><td>{num(r.odd, 2)}</td><td>{pct(r.implicita)}</td><td><b>{pct(r.chance)}</b></td>
           <td className="over"><b>{pp(r.edge)}</b></td><td className="over">{sinal(r.ev)}</td>
-          <td>{num(r.odd_justa, 2)}</td><td>{pct(r.chance_mercado)}</td>
+          <td>{num(r.odd_justa, 2)}</td><td>{pct(r.chance_mercado)}</td><td>{reg(r)}</td>
         </tr>))}</tbody>
     </table></div>
   );
 }
 
-function TabelaSemOdd({ linhas, abrir }: { linhas: ValorSemOdd[]; abrir: (id: number, m: string) => void }) {
+function TabelaSemOdd({ linhas, abrir, reg }: { linhas: ValorSemOdd[]; abrir: (id: number, m: string) => void; reg: Reg }) {
   const cel = useCelular();
   if (cel) return <div className="valor-lista">{linhas.map((r) => (
-    <Cartao key={`${r.player_id}-${r.mercado}`} r={r} abrir={abrir}>
+    <Cartao key={`${r.player_id}-${r.mercado}`} r={r} abrir={abrir} reg={reg}>
       <span>proj. {num(r.proj)}</span><span>nossa <b>{pct(r.chance)}</b></span>
       <span>justa {num(r.odd_justa, 2)}</span><span className="over">mínima <b>{num(r.odd_minima, 2)}</b></span>
     </Cartao>))}</div>;
   return (
     <div className="tw" style={{ maxHeight: 560 }}><table className="t">
-      <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Proj.</th><th>Nossa</th><th>Odd justa</th><th>Odd mínima</th></tr></thead>
+      <thead><tr><th>Jogador</th><th style={{ textAlign: "left" }}>Prop</th><th>Proj.</th><th>Nossa</th><th>Odd justa</th><th>Odd mínima</th><th></th></tr></thead>
       <tbody>{linhas.map((r) => (
         <tr key={`${r.player_id}-${r.mercado}`} style={{ cursor: "pointer" }} onClick={() => abrir(r.player_id, r.mercado)}>
           <td style={{ textAlign: "left" }}><b>{r.jogador}</b> <span className="muted small">{r.time} × {r.adversario}</span>
             {r.lesao && <span className="chip hot" style={{ marginLeft: 6 }}>{r.lesao}</span>}</td>
           <td style={{ textAlign: "left" }}>{prop(r)}{r.linha_ref && <span className="muted small"> ref.</span>}</td>
           <td>{num(r.proj)}</td><td><b>{pct(r.chance)}</b></td><td>{num(r.odd_justa, 2)}</td>
-          <td className="over"><b>{num(r.odd_minima, 2)}</b></td>
+          <td className="over"><b>{num(r.odd_minima, 2)}</b></td><td>{reg(r)}</td>
         </tr>))}</tbody>
     </table></div>
   );

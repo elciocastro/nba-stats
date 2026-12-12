@@ -139,8 +139,14 @@ def _alertas_loop(minutos: float) -> None:
                                        lambda t, chat=cfg.get("chat_aviso") or cfg.get("chat"): notificar.enviar(t, chat=chat))
                 r = al.round_trip(conn, cfg, agora, nba_day(),
                                   lambda t, chat=cfg.get("chat"): notificar.enviar(t, chat=chat))
-                if r["alertas"] or r["resumo"] or aviso:
-                    log.info("telegram: %s %s", r, aviso or "")
+                n = 0
+                if cfg.get("apostas_ao_vivo", True) and conn.execute(
+                        "SELECT 1 FROM bets WHERE date = ? LIMIT 1", (nba_day(),)).fetchone():
+                    rows = av.bets_today(conn, _live_games(get_live()), load_projection_params())
+                    n = al.bets_round(conn, cfg, rows,
+                                      lambda t, chat=cfg.get("chat_aviso") or cfg.get("chat"): notificar.enviar(t, chat=chat))
+                if r["alertas"] or r["resumo"] or aviso or n:
+                    log.info("telegram: %s %s %s", r, aviso or "", f"apostas={n}" if n else "")
             finally:
                 conn.close()
         except Exception as e:  # noqa: BLE001 - sem rede, sem grupo: tenta na próxima
@@ -1112,6 +1118,19 @@ def ao_vivo_linhas(request: Request, conn=Depends(get_conn), live=Depends(get_li
     # minhas primeiro; depois jogo em andamento, quem ainda não bateu e tem mais chance
     out.sort(key=lambda r: (not r["minha"], r["jogo_status"] != 2, r["status"] == "bateu", -(r["chance"] or 0)))
     return {"data": day, "linhas": out[:MAX_VIVAS]}
+
+
+@app.get("/api/aovivo/apostas")
+def ao_vivo_apostas(request: Request, todas: bool = False, conn=Depends(get_conn), live=Depends(get_live)):
+    """Apostas registradas para hoje contra o placar ao vivo (com login, as da
+    pessoa; ``todas=true`` mostra as de todos)."""
+    try:
+        games = _live_games(live)
+    except Exception as exc:
+        raise HTTPException(502, f"Placar ao vivo indisponível: {exc}")
+    uid = None if todas else _uid(request)
+    return {"data": games[0]["data"] if games else None,
+            "apostas": av.bets_today(conn, games, load_projection_params(), uid)}
 
 
 # ---------- site (frontend/dist), se montado ----------
