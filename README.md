@@ -323,9 +323,16 @@ nbastats backup            # cópia do banco em data/backup (14 mais novas)
 nbastats saude             # código 1 + ALERTA se a carga falhou ou tem mais de 36 h
 ```
 
-O `cron.sh` agenda `atualizar` a cada 15 min das 10h às 02h, `sync-daily`
-às 06:00, `backup` de hora em hora (uma cópia por dia; com `VPS_SYNC=1`, também
-a do banco da VPS) e `saude` às 12:00 (log em `logs/cron.log`). Só
+**Hoje a carga roda na VPS** (README, "Carga"), que também faz um backup por
+dia em `/opt/nba-stats/data/backup` (14 cópias). No PC, use
+`MONITOR_URL=https://nba.elciocastro.com/api/saude VPS_BACKUP=1 deploy/cron.sh instalar`:
+ficam só o aviso de site fora do ar (a cada 5 min) e a cópia do banco da VPS
+(de hora em hora, em `data/backup`).
+
+Sem `VPS_BACKUP` (modo antigo, o PC carregando), o `cron.sh` agenda
+`atualizar` a cada 15 min das 10h às 02h, `sync-daily` às 06:00, `backup` de
+hora em hora (uma cópia por dia; com `VPS_SYNC=1`, também envia os dados e
+traz a do banco da VPS) e `saude` às 12:00 (log em `logs/cron.log`). Só
 roda com o WSL ligado. Se a carga falhar ou ficar velha, o site mostra uma
 faixa no topo. Exemplo manual, se preferir:
 
