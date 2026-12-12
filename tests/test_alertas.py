@@ -45,10 +45,18 @@ def test_resumo_do_dia():
               "desfalques": {"fora": ["Ana"], "casa": []}}]
     opps = {"com_odd": [], "sem_odd": [{"jogador": "Caio", "lado": "over", "linha": 20.5, "linha_ref": True,
                                          "mercado": "pra", "chance": 0.66, "ev": None}]}
-    txt = al.daily_summary("2026-11-15", cards, opps, "Dados desatualizados")
-    assert "15/11: 1 jogos" in txt and "desfalques: Ana" in txt and "Caio over 20.5 (linha ref.) PRA: 66%" in txt
-    assert "⚠ Dados" in txt
-    assert "sem jogos" in al.daily_summary("2026-11-15", [], {}, None)
+    jogos, esc, pal = al.summary_blocks("2026-11-15", cards, opps, "Dados desatualizados")
+    assert "15/11 · 1 jogo" in jogos and "• 21h30 AAA @ BBB · BBB favorito por 6" in jogos and "⚠ Dados" in jogos
+    assert "AAA @ BBB\n   AAA: fora Ana" in esc
+    assert "• Caio: over 20.5 (linha ref.) PRA · chance 66%" in pal
+    assert al.summary_blocks("2026-11-15", [], {}, None) == ["🏀 NBA 15/11: sem jogos hoje."]
+    assert "AAA: fora Ana" in al.daily_summary("2026-11-15", cards, opps, None)   # tudo numa mensagem
+
+
+def test_escalacoes_por_status():
+    assert al._desfalques(["Bia (Questionable)", "Ana (Out)", "Caio (Doubtful)", "Davi"]) == \
+        {"fora": ["Ana", "Davi"], "dúvida": ["Bia", "Caio"]}
+    assert al._hora_brt("10:00 pm ET") == "0h00" and al._hora_brt("Final") == "Final"
 
 
 def test_telegram(monkeypatch):
@@ -117,7 +125,7 @@ def test_janela_vira_a_meia_noite(hora, dentro):
 def test_rodada_do_site(conn, monkeypatch):
     from datetime import datetime
     enviados = []
-    monkeypatch.setattr(al, "compose_summary", lambda c, d, cfg: f"resumo {d}")
+    monkeypatch.setattr(al, "compose_summary_blocks", lambda c, d, cfg: [f"resumo {d}"])
     novos = [[("k1", "alerta 1")], []]
     monkeypatch.setattr(al, "compose_alerts", lambda c, d, cfg: novos.pop(0) if novos else [])
     cfg = {"habilitado": True, "resumo_hora": 17, "janela": [12, 3]}
@@ -178,4 +186,4 @@ def test_aviso_das_apostas(conn):
 def test_resumo_com_tendencias():
     t = [{"frase": "Sengun passou de 9,5 rebotes em 9 dos últimos 10 jogos", "odd": 1.9}]
     txt = al.daily_summary("2026-12-12", [{"fora": "MIA", "casa": "HOU"}], {}, None, 5, t)
-    assert "Tendências do dia:\n• Sengun passou de 9,5 rebotes em 9 dos últimos 10 jogos (odd 1.90)" in txt
+    assert "📈 Tendências do dia\n\n• Sengun passou de 9,5 rebotes em 9 dos últimos 10 jogos (odd 1.90)" in txt

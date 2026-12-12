@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -158,35 +159,91 @@ def mark_sent(conn: sqlite3.Connection, keys: list[str]) -> None:
     conn.commit()
 
 
-def daily_summary(day: str, cards: list[dict[str, Any]], opps: dict[str, list[dict[str, Any]]],
-                  alerta_carga: str | None, top: int = 5, tendencias: list[dict[str, Any]] | None = None) -> str:
-    """Mensagem única com o dia: jogos, desfalques, oportunidades."""
+_STATUS = {"Out": "fora", "Doubtful": "dúvida", "Questionable": "dúvida", "Probable": "provável"}
+
+
+def _hora_brt(status: str | None) -> str:
+    """"7:30 pm ET" -> "21h30" (Brasília = ET + 2 no inverno de lá); outro texto fica como veio."""
+    m = re.match(r"(\d{1,2}):(\d{2}) ?([ap])m ET", status or "", re.I)
+    if not m:
+        return status or ""
+    h = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "p" else 0)
+    return f"{(h + 2) % 24}h{m.group(2)}"
+
+
+def _desfalques(nomes: list[str]) -> dict[str, list[str]]:
+    """["Ana (Out)", "Bia (Questionable)"] -> {"fora": ["Ana"], "dúvida": ["Bia"]}."""
+    out: dict[str, list[str]] = {}
+    for n in nomes:
+        m = re.match(r"(.*?) \((\w+)\)$", n)
+        nome, st = (m.group(1), _STATUS.get(m.group(2), m.group(2).lower())) if m else (n, "fora")
+        out.setdefault(st, []).append(nome)
+    ordem = ["fora", "dúvida", "provável"]
+    return dict(sorted(out.items(), key=lambda kv: ordem.index(kv[0]) if kv[0] in ordem else 9))
+
+
+def summary_blocks(day: str, cards: list[dict[str, Any]], opps: dict[str, list[dict[str, Any]]],
+                   alerta_carga: str | None, top: int = 5, tendencias: list[dict[str, Any]] | None = None) -> list[str]:
+    """O resumo do dia em blocos, uma mensagem cada (sugestão do Marconi):
+    jogos, escalações (injury report), melhores palpites e tendências."""
     d = f"{day[8:10]}/{day[5:7]}"
     if not cards:
-        return f"🏀 NBA {d}: sem jogos hoje."
-    lines = [f"🏀 NBA {d}: {len(cards)} jogos", ""]
+        return [f"🏀 NBA {d}: sem jogos hoje."]
+    jogos = [f"🏀 NBA {d} · {len(cards)} {'jogo' if len(cards) == 1 else 'jogos'} (horário de Brasília)", ""]
     for c in cards:
-        fav = f" · favorito {c['favorito']} por {c['margem']:.0f}" if c.get("favorito") and c.get("margem") is not None else ""
-        lines.append(f"• {c['fora']} @ {c['casa']} {c.get('status') or ''}{fav}")
-        desf = [n for side in ("fora", "casa") for n in ((c.get("desfalques") or {}).get(side) or [])]
-        if desf:
-            lines.append(f"   desfalques: {', '.join(desf[:4])}{'…' if len(desf) > 4 else ''}")
+        extra = []
+        if c.get("favorito") and c.get("margem") is not None:
+            extra.append(f"{c['favorito']} favorito por {c['margem']:.0f}" if c["margem"] >= 0.5 else "jogo equilibrado")
+        if (c.get("blowout") or 0) >= 0.4:
+            extra.append(f"risco de lavada {round(100 * c['blowout'])}%")
+        jogos.append(f"• {_hora_brt(c.get('status'))} {c['fora']} @ {c['casa']}{' · ' + ' · '.join(extra) if extra else ''}")
+    if alerta_carga:
+        jogos += ["", f"⚠ {alerta_carga}"]
+    blocos = ["\n".join(jogos)]
+
+    esc, sem = ["🚑 Escalações: quem está fora ou em dúvida", ""], []
+    for c in cards:
+        times = [(c["fora"], _desfalques((c.get("desfalques") or {}).get("fora") or [])),
+                 (c["casa"], _desfalques((c.get("desfalques") or {}).get("casa") or []))]
+        if not any(g for _, g in times):
+            sem.append(f"{c['fora']} @ {c['casa']}")
+            continue
+        esc.append(f"{c['fora']} @ {c['casa']}")
+        for time, grupos in times:
+            if grupos:
+                esc.append(f"   {time}: " + " · ".join(f"{st} {', '.join(ns)}" for st, ns in grupos.items()))
+    if sem:
+        esc += ["", f"Sem desfalques: {', '.join(sem)}"]
+    blocos.append("\n".join(esc))
+
     best = (opps.get("com_odd") or []) + (opps.get("sem_odd") or [])
     if best:
-        lines += ["", "Melhores chances:"]
+        pal = ["🎯 Melhores palpites (a projeção já desconta os desfalques)", ""]
         for o in best[:top]:
+            odd = f" @ {o['odd']:.2f}" if o.get("odd") else ""
             ev = f" · valor {100 * o['ev']:+.1f}%" if o.get("ev") is not None else ""
             ref = " (linha ref.)" if o.get("linha_ref") else ""
-            lines.append(f"• {o['jogador']} {o['lado']} {o['linha']}{ref} {MK.get(o['mercado'], o['mercado'])}: "
-                         f"{round(100 * o['chance'])}%{ev}")
+            jogo = f" ({o['time']} x {o['adversario']})" if o.get("time") and o.get("adversario") else ""
+            pal.append(f"• {o['jogador']}{jogo}: {o['lado']} {o['linha']}{ref} {_nome(o['mercado'])}{odd}"
+                       f" · chance {round(100 * o['chance'])}%{ev}")
+        blocos.append("\n".join(pal))
     if tendencias:
-        lines += ["", "Tendências do dia:"]
+        ten = ["📈 Tendências do dia", ""]
         for t in tendencias:
             odd = f" (odd {t['odd']:.2f})" if t.get("odd") else ""
-            lines.append(f"• {t['frase']}{odd}")
-    if alerta_carga:
-        lines += ["", f"⚠ {alerta_carga}"]
-    return "\n".join(lines)
+            ten.append(f"• {t['frase']}{odd}")
+        blocos.append("\n".join(ten))
+    return blocos
+
+
+def _nome(stat: str) -> str:
+    from .tendencias import NOMES
+    return NOMES.get(stat, stat)
+
+
+def daily_summary(*args, **kwargs) -> str:
+    """O resumo numa mensagem só (CLI com --simular e quem ainda quiser assim)."""
+    return "\n\n".join(summary_blocks(*args, **kwargs))
 
 
 # ---------- montar e enviar (CLI e o site na VPS) ----------
@@ -199,6 +256,10 @@ def _reports(conn: sqlite3.Connection, day: str) -> dict[str, list[dict[str, Any
 
 
 def compose_summary(conn: sqlite3.Connection, day: str, cfg: dict[str, Any]) -> str:
+    return "\n\n".join(compose_summary_blocks(conn, day, cfg))
+
+
+def compose_summary_blocks(conn: sqlite3.Connection, day: str, cfg: dict[str, Any]) -> list[str]:
     from . import destaques as dq
     from . import tendencias as td
     from .linhas import markets_with_lines
@@ -209,7 +270,7 @@ def compose_summary(conn: sqlite3.Connection, day: str, cfg: dict[str, Any]) -> 
     if n:
         com_linha = [m for m in markets_with_lines(conn, day) if m in td.NOMES]
         frases = td.day_trends(_all_reports(conn, day, com_linha), day)[:n]
-    return daily_summary(day, dq.game_cards(reports, None), dq.opportunities(reports, None),
+    return summary_blocks(day, dq.game_cards(reports, None), dq.opportunities(reports, None),
                          status_carga(conn)["alerta"], cfg.get("resumo_top", 5), frases)
 
 
@@ -261,7 +322,9 @@ def round_trip(conn: sqlite3.Connection, cfg: dict[str, Any], now_brt: datetime,
         return out
     chave = f"resumo:{day}"
     if now_brt.hour >= cfg.get("resumo_hora", 17) and pending(conn, [(chave, "")]):
-        send(compose_summary(conn, day, cfg))
+        blocos = compose_summary_blocks(conn, day, cfg)
+        for b in (blocos if cfg.get("resumo_em_blocos", True) else ["\n\n".join(blocos)]):
+            send(b)
         mark_sent(conn, [chave])
         out["resumo"] = True
     if in_window(now_brt.hour, cfg.get("janela") or (12, 3)):
