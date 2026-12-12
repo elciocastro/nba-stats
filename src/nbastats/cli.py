@@ -485,7 +485,11 @@ def _alertas(conn, args) -> int:
         print("Nenhum alerta novo.")
         return 0
     try:
-        notificar.enviar(texto, chat=cfg.get("chat"))
+        if novos is None and cfg.get("resumo_em_blocos", True):  # resumo: uma mensagem por bloco, como o site
+            for bloco in al.compose_summary_blocks(conn, day, cfg):
+                notificar.enviar(bloco, chat=cfg.get("chat"))
+        else:
+            notificar.enviar(texto, chat=cfg.get("chat"))
     except notificar.NaoConfigurado as exc:
         print(exc, file=sys.stderr)
         return 1

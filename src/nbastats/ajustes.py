@@ -63,6 +63,8 @@ _C = [
      "Avisa na sua conversa com o bot quando uma aposta registrada ganha ou perde (vale com os alertas desligados).", {}),
     ("alertas", "ao_vivo_chance_min", "numero", "Ao vivo: chance mínima", "0,7 = 70%.", {"min": 0.5, "max": 0.99}),
     ("alertas", "resumo_top", "inteiro", "Oportunidades no resumo", "Quantas entram no resumo das 17h.", {"min": 1, "max": 20}),
+    ("alertas", "resumo_em_blocos", "sim_nao", "Resumo em blocos",
+     "Uma mensagem para cada parte: jogos, escalações, palpites e tendências. Desligado: tudo numa mensagem.", {}),
     ("alertas", "resumo_tendencias", "inteiro", "Tendências no resumo", "Frases de tendência no resumo das 17h. 0 = nenhuma.",
      {"min": 0, "max": 10}),
     ("betaniag", "habilitado", "sim_nao", "BetânIAG ligado por padrão", "Cada pessoa ainda pode ligar/desligar no topo.", {}),
