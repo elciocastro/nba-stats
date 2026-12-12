@@ -8,6 +8,7 @@ import {
 import { createColumnHelper, flexRender, getCoreRowModel, getSortedRowModel, SortingState, useReactTable } from "@tanstack/react-table";
 import { api, api2, CasaOdd, Detalhe, JogoLog, LimiteError, nomeCasa } from "../api";
 import { usePrefs, Esqueleto } from "../App";
+import { HistoricoLinha, MeAvise, Mexeu } from "../movimento";
 import { ddmm, heat, num, pct, Photo, Recolhe, SealBadge, Star, useCelular, useFavs } from "../components";
 
 const MARKETS: Record<string, string> = {
@@ -215,6 +216,8 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
               <button className="btn primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isSuccess ? "Salva ✓" : "Salvar"}</button>
             </div>
             {d.linha_ref && <div className="muted small" style={{ marginTop: 6 }}>Linha "ref" = L10 arredondado (não é da casa).</div>}
+            {d.movimento?.mexeu && <div className="small" style={{ marginTop: 6 }}>A linha mexeu: <Mexeu m={d.movimento} /> desde a abertura
+              ({nomeCasa(d.movimento.casa)} abriu {d.movimento.abertura.linha}). Detalhes em “Movimento da linha”.</div>}
             {(d.casas?.length ?? 0) > 1 && <Casas casas={d.casas!} usar={(c) => { setLine(c.linha); setOo(c.odd_over); setOu(c.odd_under); }}
               atual={(c) => c.linha === line && c.odd_over === oo && c.odd_under === ou} />}
           </div>
@@ -236,6 +239,8 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
             <div className="kpi"><div className="l">DvP</div><div className={`v ${(d.dvp_rank ?? 15) >= 21 ? "over" : (d.dvp_rank ?? 15) <= 10 ? "under" : ""}`}>{d.dvp_rank ?? "—"}º</div><div className="s">30 = cede mais</div></div>
           </div>
           <div className="o-extra"><BetForm d={d} mercado={mercado} data={data} line={line} oo={oo} ou={ou} po={po} /></div>
+          <MeAvise playerId={d.player_id} mercado={mercado} linha={line} oo={oo} ou={ou} />
+          <HistoricoLinha playerId={d.player_id} mercado={mercado} data={data} />
           {d.checklist && (
             <Recolhe className="o-extra" titulo="Checklist BetânIAG">
               <table className="ck"><tbody>

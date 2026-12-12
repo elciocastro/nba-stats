@@ -21,6 +21,10 @@ ao_vivo_chance_min: 0.7
 # vale mesmo com os alertas do grupo desligados.
 apostas_ao_vivo: true
 
+# Alvos (watchlist, página do jogador): avisa quando a odd, a linha ou o valor
+# esperado chega no que você pediu. Vai para chat_aviso; dispara uma vez.
+alvos: true
+
 # Aviso de dados atrasados: a carga roda no PC (o site da NBA bloqueia a VPS) e
 # para se ele desligar ou dormir. Vale mesmo com os alertas acima desligados.
 aviso_carga_horas: 2

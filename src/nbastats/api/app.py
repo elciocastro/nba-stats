@@ -145,8 +145,15 @@ def _alertas_loop(minutos: float) -> None:
                     rows = av.bets_today(conn, _live_games(get_live()), load_projection_params())
                     n = al.bets_round(conn, cfg, rows,
                                       lambda t, chat=cfg.get("chat_aviso") or cfg.get("chat"): notificar.enviar(t, chat=chat))
-                if r["alertas"] or r["resumo"] or aviso or n:
-                    log.info("telegram: %s %s %s", r, aviso or "", f"apostas={n}" if n else "")
+                from nbastats.metrics import alvos as alv
+                ativos = sorted({w["market"] for w in alv.list_watches(conn, active=True)} & set(MARKETS))
+                a = 0
+                if cfg.get("alvos", True) and ativos:
+                    reps = day_reports(conn, nba_day(), ativos, last_refresh(conn), None)
+                    a = alv.watch_round(conn, cfg, reps,
+                                        lambda t, chat=cfg.get("chat_aviso") or cfg.get("chat"): notificar.enviar(t, chat=chat))
+                if r["alertas"] or r["resumo"] or aviso or n or a:
+                    log.info("telegram: %s %s %s %s", r, aviso or "", f"apostas={n}" if n else "", f"alvos={a}" if a else "")
             finally:
                 conn.close()
         except Exception as e:  # noqa: BLE001 - sem rede, sem grupo: tenta na próxima
@@ -305,7 +312,7 @@ def _player_row(p: dict[str, Any], stat: str, n: int = 20) -> dict[str, Any]:
         "adversario": p["adversario"], "game_id": p["game_id"], "grupo": p.get("grupo"),
         "posicao_est": p.get("posicao_est"), "lesao": p.get("lesao"), "lesao_motivo": p.get("lesao_motivo"),
         "linha": p.get("linha"), "linha_ref": p.get("linha_ref"), "casa": p.get("casa"), "odds_casas": p.get("odds_casas") or [],
-        "casas": p.get("casas") or [],
+        "casas": p.get("casas") or [], "movimento": p.get("movimento"),
         "odd_over": p.get("odd_over"), "odd_under": p.get("odd_under"),
         "proj": p.get("proj"), "diff": p.get("proj_vs_linha"),
         "p_over": p.get("p_over"), "p_under": p.get("p_under"),
@@ -1118,6 +1125,52 @@ def ao_vivo_linhas(request: Request, conn=Depends(get_conn), live=Depends(get_li
     # minhas primeiro; depois jogo em andamento, quem ainda não bateu e tem mais chance
     out.sort(key=lambda r: (not r["minha"], r["jogo_status"] != 2, r["status"] == "bateu", -(r["chance"] or 0)))
     return {"data": day, "linhas": out[:MAX_VIVAS]}
+
+
+class Alvo(BaseModel):
+    player_id: int
+    mercado: str
+    lado: str
+    tipo: str
+    valor: float
+
+
+@app.get("/api/alvos")
+def alvos(request: Request, player_id: int | None = None, conn=Depends(get_conn)):
+    """Alvos da pessoa (todos, ou só de um jogador), com a melhor casa de agora."""
+    from nbastats.metrics import alvos as alv
+    ws = alv.list_watches(conn, _uid(request), player_id=player_id)
+    mercados = sorted({w["market"] for w in ws if w["active"]} & set(MARKETS))
+    day = vl.nba_day()
+    reps = day_reports(conn, day, mercados, last_refresh(conn), None) if mercados else {}
+    return {"data": day, "alvos": alv.with_status(conn, ws, reps)}
+
+
+@app.post("/api/alvos")
+def criar_alvo(body: Alvo, request: Request, conn=Depends(get_conn)):
+    from nbastats.metrics import alvos as alv
+    if body.mercado not in MARKETS:
+        raise HTTPException(400, "mercado inválido")
+    try:
+        return {"id": alv.add_watch(conn, player_id=body.player_id, market=body.mercado, side=body.lado, kind=body.tipo,
+                                    value=body.valor, user_id=_uid(request))}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/alvos/{alvo_id}")
+def apagar_alvo(alvo_id: int, request: Request, conn=Depends(get_conn)):
+    from nbastats.metrics import alvos as alv
+    alv.delete_watch(conn, alvo_id, _uid(request))
+    return {"ok": True}
+
+
+@app.get("/api/movimento")
+def movimento(player_id: int, mercado: str, data: str | None = None, conn=Depends(get_conn)):
+    """Todas as versões da linha no dia, por casa (abertura → agora)."""
+    from nbastats.metrics import movimento as mvt
+    day = _day(data)
+    return {"data": day, "casas": mvt.history(conn, day, player_id, mercado)}
 
 
 @app.get("/api/tendencias/dia")

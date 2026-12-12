@@ -17,6 +17,7 @@ from typing import Any
 
 from . import betaniag as bt
 from . import historico as hs
+from . import movimento as mv
 from .linhas import attach_lines, lines_for, load_odds_config, odds_for
 from .matchup import load_matchup_rules, matchup_report
 from .projecao import load_projection_params
@@ -73,6 +74,7 @@ def day_report(conn: sqlite3.Connection, day: str, stat: str, version: str | Non
                "jogadores": [{**copy.deepcopy({k: v for k, v in p.items() if k != "historico"}),
                               "historico": list(p["historico"])} for p in g["jogadores"]]} for g in report]
     report = attach_lines(report, stat, lines_for(conn, day, stat), params, odds_for(conn, day, stat, odds_cfg))
+    report = mv.attach_moves(report, mv.moves(conn, day, stat, odds_cfg))
     report = hs.attach_history(report, None, day, stat, logs=logs)
     bt_cfg = bt_cfg or cfg or bt.load_betaniag()
     for g in report:

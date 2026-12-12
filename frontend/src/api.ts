@@ -17,7 +17,7 @@ export type Jogador = {
   grupo: string | null; posicao_est: string | null; lesao: string | null; lesao_motivo: string | null;
   linha: number | null; linha_ref: boolean; odd_over: number | null; odd_under: number | null;
   casa?: string | null; odds_casas?: { casa: string; linha: number; odd_over: number; odd_under: number; p_over: number | null }[];
-  casas?: CasaOdd[];
+  casas?: CasaOdd[]; movimento?: Movimento | null;
   proj: number | null; diff: number | null; p_over: number | null; p_under: number | null;
   ev: number | null; lado: "over" | "under" | null; chance: number | null;
   l5: number | null; l10: number | null; temporada: number | null;
@@ -353,3 +353,17 @@ export type Tendencia = { player_id: number; jogador: string; time: string; adve
   ev: number | null; chance: number | null; concorda: boolean; lesao: string | null; tipo: string; forca: number; frase: string;
   reforcos: string[]; contra: string[] };
 export const tendenciasDia = (data: string) => call<{ data: string; frases: Tendencia[] }>(`/api/tendencias/dia?data=${data}`);
+
+// ---------- movimento da linha e alvos ----------
+export type PontoLinha = { linha: number; odd_over: number; odd_under: number; visto_em: string; p_over: number | null };
+export type Movimento = { casa: string; abertura: PontoLinha; atual: PontoLinha; dif_linha: number; dif_pp: number | null;
+  versoes: number; mexeu: boolean };
+export const movimento = (player_id: number, mercado: string, data: string) =>
+  call<{ data: string; casas: (Movimento & { pontos: PontoLinha[] })[] }>(`/api/movimento?${qs({ player_id, mercado, data })}`);
+export type Alvo = { id: number; player_id: number; jogador: string; market: string; side: "over" | "under"; kind: "odd" | "linha" | "ev";
+  value: number; active: number; created_at: string; triggered_at: string | null; triggered_msg: string | null; descricao: string;
+  agora: { casa: string; linha: number; odd: number | null; ev: number | null; valor: number } | null };
+export const alvos = (player_id?: number) => call<{ data: string; alvos: Alvo[] }>(`/api/alvos?${qs({ player_id })}`);
+export const criarAlvo = (b: { player_id: number; mercado: string; lado: string; tipo: string; valor: number }) =>
+  call<{ id: number }>("/api/alvos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+export const apagarAlvo = (id: number) => call<{ ok: boolean }>(`/api/alvos/${id}`, { method: "DELETE" });

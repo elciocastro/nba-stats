@@ -92,8 +92,11 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   Tendências, bloco no Início e 3 frases no resumo das 17h. Só linha da casa;
   últimos 5/10/20, contra o adversário, temporada, casa/fora e sem descanso,
   com a força pelo limite de Wilson (`config/tendencias.yaml`).
-- [ ] **12p. Alerta de alvo** (odd, linha ou valor esperado de um jogador) e
-  **histórico das linhas** (abertura × atual, "linha mexeu").
+- [x] **12p. Alvos e movimento da linha**: a carga guarda cada mudança de
+  linha/odd (`odds_history`). Selo "linha mexeu" em Props e no jogador (▼1 ou
+  "over +6pp"), tabela por casa em "Movimento da linha". "Me avise quando…" na
+  página do jogador (odd, linha ou valor esperado; todas as casas, a cada 5
+  min; avisa uma vez no Telegram) e a lista de alvos em Apostas.
 - [ ] **12q. Criar aposta (múltipla) com correlação** e **12r. total e handicap
   do jogo** como contexto.
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).

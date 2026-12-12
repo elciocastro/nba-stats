@@ -132,6 +132,38 @@ CREATE TABLE IF NOT EXISTS odds (
 );
 CREATE INDEX IF NOT EXISTS idx_odds_date ON odds (date, market);
 
+-- Histórico das odds: uma linha cada vez que a casa muda a linha ou a odd (a
+-- primeira vista é a abertura). A tabela odds guarda só a última.
+CREATE TABLE IF NOT EXISTS odds_history (
+    id          TEXT PRIMARY KEY,     -- data:jogador:mercado:casa:visto_em
+    date        TEXT NOT NULL,
+    player_id   INTEGER NOT NULL,
+    market      TEXT NOT NULL,
+    book        TEXT NOT NULL,
+    line        REAL NOT NULL,
+    odd_over    REAL NOT NULL,
+    odd_under   REAL NOT NULL,
+    seen_at     TEXT NOT NULL         -- quando a carga viu esta versão (UTC)
+);
+CREATE INDEX IF NOT EXISTS idx_odds_history ON odds_history (date, market, player_id, book, seen_at);
+
+-- Alvos (watchlist): "me avise quando a odd/linha/valor esperado chegar em X".
+-- Dispara uma vez (active = 0) e avisa no Telegram.
+CREATE TABLE IF NOT EXISTS watch (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at    TEXT NOT NULL,
+    user_id       INTEGER,
+    player_id     INTEGER NOT NULL,
+    market        TEXT NOT NULL,
+    side          TEXT NOT NULL,        -- over | under
+    kind          TEXT NOT NULL,        -- odd | linha | ev
+    value         REAL NOT NULL,
+    active        INTEGER NOT NULL DEFAULT 1,
+    triggered_at  TEXT,
+    triggered_msg TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_watch_active ON watch (active, player_id);
+
 -- Apostas registradas. Guarda a fotografia do momento (chance, projeção,
 -- valor esperado) para medir o método depois; a conferência é automática.
 CREATE TABLE IF NOT EXISTS bets (
