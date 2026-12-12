@@ -8,6 +8,7 @@ import { api, Filtro, FiltroParams, filtros, Jogador, Jogo, LinhaIn, Potencial, 
 import { usePrefs, Esqueleto } from "../App";
 import { baixarCsv, Bars, DataTable, num, Photo, SealBadge, Star, Taxa, useFavs, useMobile } from "../components";
 import { Registrar } from "../registrar";
+import { Mexeu } from "../movimento";
 
 export const MARKETS: Record<string, string> = {
   pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", pr: "PR", pa: "PA", ra: "RA", fg3m: "3FM",
@@ -171,7 +172,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
     ch.accessor("linha", { header: "Linha", cell: (c) => c.getValue() == null ? "—" : <><b>{c.getValue()}</b><span className="muted small"> {c.row.original.linha_ref ? "ref" : nomeCasa(c.row.original.casa)}</span>
       {(c.row.original.casas?.length ?? 0) > 1 && <span className="chip" style={{ marginLeft: 4, padding: "0 6px" }}
         title={c.row.original.casas!.map((o) => `${nomeCasa(o.casa)}: ${o.linha} · over ${o.odd_over.toFixed(2)}${o.melhor_over ? " ★" : ""} · under ${o.odd_under.toFixed(2)}${o.melhor_under ? " ★" : ""}`).join("\n")}>
-        {c.row.original.casas!.length} casas</span>}</> }),
+        {c.row.original.casas!.length} casas</span>}<Mexeu m={c.row.original.movimento} /></> }),
     ...(!temOdd ? [] : [ch.accessor("odd_over", { header: "O", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd over" }),
     ch.accessor("odd_under", { header: "U", cell: (c) => c.getValue()?.toFixed(2) ?? "—", meta: "Odd under" })]),
     ...rateCols.map((k) => ch.accessor((p) => p.janelas?.[k]?.pct ?? -1, {
@@ -209,7 +210,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
             <Photo id={p.player_id} />
             <div className="who">
               <div className="nm">{p.jogador}<small>{p.time}</small> {p.lesao && <span className="tag">{p.lesao}</span>}</div>
-              <div className="ln">{p.linha ?? "—"}{p.linha_ref ? " ref" : ""} · x {p.adversario}{p.janelas?.H2H?.jogos ? ` · H2H ${p.janelas.H2H.over}/${p.janelas.H2H.jogos}` : ""}</div>
+              <div className="ln">{p.linha ?? "—"}{p.linha_ref ? " ref" : ""} <Mexeu m={p.movimento} /> · x {p.adversario}{p.janelas?.H2H?.jogos ? ` · H2H ${p.janelas.H2H.over}/${p.janelas.H2H.jogos}` : ""}</div>
             </div>
             <div className="ed"><div className="l">PROJ</div><div className={`v ${(p.diff ?? 0) > 0 ? "over" : "under"}`}>{num(p.proj)}</div>
               <div className="small"><SealBadge s={p.selo}>{sideTxt(p)}</SealBadge></div></div>

@@ -61,6 +61,8 @@ _C = [
     ("alertas", "ao_vivo", "sim_nao", "Alertas durante os jogos", "Favorito a caminho de bater a linha e quem bateu.", {}),
     ("alertas", "apostas_ao_vivo", "sim_nao", "Aviso das suas apostas",
      "Avisa na sua conversa com o bot quando uma aposta registrada ganha ou perde (vale com os alertas desligados).", {}),
+    ("alertas", "alvos", "sim_nao", "Aviso dos alvos",
+     "Avisa na sua conversa com o bot quando um alvo (página do jogador) bate. Vale com os alertas desligados.", {}),
     ("alertas", "ao_vivo_chance_min", "numero", "Ao vivo: chance mínima", "0,7 = 70%.", {"min": 0.5, "max": 0.99}),
     ("alertas", "resumo_top", "inteiro", "Oportunidades no resumo", "Quantas entram no resumo das 17h.", {"min": 1, "max": 20}),
     ("alertas", "resumo_tendencias", "inteiro", "Tendências no resumo", "Frases de tendência no resumo das 17h. 0 = nenhuma.",

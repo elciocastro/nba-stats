@@ -9,3 +9,6 @@ idade_max_min: 90
 # par over/under com margem da casa fora da faixa é descartado (dado estranho)
 margem_min: 0.0
 margem_max: 0.2
+# Movimento da linha (metrics/movimento.py): "mexeu" = linha diferente da abertura
+# ou chance de over (sem a margem) que mudou isto ou mais, em pontos percentuais
+movimento_min_pp: 4

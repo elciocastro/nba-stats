@@ -359,6 +359,7 @@ def sync_odds(conn, source: OddsSource, now: datetime | None = None, registrar: 
         stamp = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
         rows = [{"id": f"{o['date']}:{o['player_id']}:{o['market']}:{o['book']}", **o, "updated_at": stamp}
                 for o in source.odds()]
+        _odds_history(conn, rows, stamp)
         return {"games": 0, "stats": _upsert(conn, "odds", rows)}
 
     if registrar:
@@ -366,6 +367,21 @@ def sync_odds(conn, source: OddsSource, now: datetime | None = None, registrar: 
     out = work()
     conn.commit()
     return out
+
+
+def _odds_history(conn, rows: list[dict], stamp: str) -> int:
+    """Guarda no histórico só o que mudou desde a última versão vista (a
+    primeira vista do dia é a abertura). Repetir a mesma carga não grava nada."""
+    novos = []
+    for r in rows:
+        last = conn.execute("SELECT line, odd_over, odd_under FROM odds_history WHERE date = ? AND market = ?"
+                            " AND player_id = ? AND book = ? ORDER BY seen_at DESC LIMIT 1",
+                            (r["date"], r["market"], r["player_id"], r["book"])).fetchone()
+        if last is None or (last[0], last[1], last[2]) != (r["line"], r["odd_over"], r["odd_under"]):
+            novos.append({"id": f"{r['id']}:{stamp}", "date": r["date"], "player_id": r["player_id"],
+                          "market": r["market"], "book": r["book"], "line": r["line"], "odd_over": r["odd_over"],
+                          "odd_under": r["odd_under"], "seen_at": stamp})
+    return _upsert(conn, "odds_history", novos) if novos else 0
 
 
 def sync_shot_zones(conn, source: DataSource, season: int, today: date | None = None) -> dict[str, int]:

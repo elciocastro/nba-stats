@@ -137,3 +137,12 @@ def test_mistura_com_a_chance_da_casa():
     rep = [{"jogadores": [{"player_id": 8, "proj": 26, "l10": 21}]}]
     sem_odd = ln.attach_lines(rep, "pts", {}, params, {})[0]["jogadores"][0]
     assert sem_odd["p_over"] == sem_odd["p_over_modelo"]              # linha ref: só o modelo
+
+
+def test_historico_guarda_so_o_que_mudou(conn):
+    from datetime import timedelta
+    for i, (over, linha) in enumerate([(2.0, 20.5), (2.0, 20.5), (1.8, 20.5), (1.9, 19.5)]):
+        sync_odds(conn, Fixa([_o(over=over, linha=linha)]), now=NOW + timedelta(minutes=15 * i))
+    sync_odds(conn, Fixa([_o(over=1.9, linha=19.5)]), now=NOW + timedelta(hours=1))   # repetida: nada
+    hist = [tuple(r) for r in conn.execute("SELECT line, odd_over FROM odds_history ORDER BY seen_at")]
+    assert hist == [(20.5, 2.0), (20.5, 1.8), (19.5, 1.9)]

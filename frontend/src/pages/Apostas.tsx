@@ -5,6 +5,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { api2, Bet, Resumo } from "../api";
 import { baixarCsv, ddmm, Num } from "../components";
 import { Esqueleto } from "../App";
+import { ListaAlvos } from "../movimento";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", pr: "PR", pa: "PA", ra: "RA",
   fg3m: "3FM", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers" };
@@ -68,6 +69,8 @@ export default function Apostas() {
           )}
         </>
       )}
+
+      <ListaAlvos />
 
       <h2>Registro</h2>
       <div className="tabs" style={{ marginBottom: 8 }}>
