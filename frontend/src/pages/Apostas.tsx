@@ -5,11 +5,12 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { api2, apagarMultipla, Bet, MultiplaReg, multiplas, Resumo } from "../api";
 import { baixarCsv, ddmm, Num } from "../components";
 import { Esqueleto } from "../App";
+import { StickyNote, Trash2 } from "lucide-react";
+import { Aviso, StatusIcon } from "../icones";
 import { ListaAlvos } from "../movimento";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", pr: "PR", pa: "PA", ra: "RA",
   fg3m: "3FM", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers" };
-const ICON: Record<string, string> = { ganha: "✅", perdida: "❌", devolvida: "↩️", anulada: "⛔", pendente: "⏳" };
 const STATUS = ["pendente", "ganha", "perdida", "devolvida", "anulada"];
 
 export default function Apostas() {
@@ -75,13 +76,13 @@ export default function Apostas() {
       <h2>Registro</h2>
       <div className="tabs" style={{ marginBottom: 8 }}>
         <button className={`tab ${!status ? "on" : ""}`} onClick={() => setStatus(undefined)}>Todas</button>
-        {STATUS.map((s) => <button key={s} className={`tab ${s === status ? "on" : ""}`} onClick={() => setStatus(s)}>{ICON[s]} {s}</button>)}
+        {STATUS.map((s) => <button key={s} className={`tab ${s === status ? "on" : ""}`} onClick={() => setStatus(s)}><StatusIcon s={s} /> {s}</button>)}
       </div>
       <div className="tw"><table className="t">
         <thead><tr><th>Jogador</th><th>Aposta</th><th>Odd</th><th>Unid.</th><th>Chance</th><th>Real</th><th>Lucro</th><th title="Contra a odd da casa no início do jogo">CLV</th><th>Data</th><th>Casa</th><th>Motivo</th>{todas && <th>Quem</th>}<th></th></tr></thead>
         <tbody>{apostas.map((b: Bet) => (
           <tr key={b.id}>
-            <td>{ICON[b.status]} <b>{b.jogador}</b></td>
+            <td><StatusIcon s={b.status} /> <b>{b.jogador}</b></td>
             <td>{b.side === "over" ? "Over" : "Under"} {b.line} {MK[b.market] ?? b.market}</td>
             <td>{b.odd.toFixed(2)}</td><td>{b.units}</td>
             <td>{b.prob == null ? "—" : `${Math.round(100 * b.prob)}%`}</td>
@@ -90,9 +91,9 @@ export default function Apostas() {
               {b.profit_units == null ? "—" : `${b.profit_units > 0 ? "+" : ""}${b.profit_units.toFixed(2)}`}</td>
             <td><ClvCell c={b.clv} /></td>
             <td>{ddmm(b.date)}</td><td>{b.bookmaker ?? ""}</td>
-            <td className="small" style={{ whiteSpace: "normal", minWidth: 120 }} title={b.note ?? ""}>{b.etiquetas.join(", ")}{b.note ? " 📝" : ""}</td>
+            <td className="small" style={{ whiteSpace: "normal", minWidth: 120 }} title={b.note ?? ""}>{b.etiquetas.join(", ")}{b.note ? <> <StickyNote className="ico" size={13} aria-label="tem nota" /></> : null}</td>
             {todas && <td className="small">{b.usuario ?? "—"}</td>}
-            <td><button className="star" title="Apagar" onClick={() => confirm(`Apagar a aposta em ${b.jogador}?`) && apagar.mutate(b.id)}>🗑</button></td>
+            <td><button className="star" title="Apagar" onClick={() => confirm(`Apagar a aposta em ${b.jogador}?`) && apagar.mutate(b.id)}><Trash2 size={15} /></button></td>
           </tr>))}
         </tbody></table>
         {!apostas.length && <div className="muted" style={{ padding: 12 }}>Nada aqui.</div>}
@@ -151,7 +152,7 @@ function Limites({ l }: { l: import("../api").Limites }) {
         {item("Últimos 7 dias", l.semana.unidades, l.semana.limite)}
         <div className="small muted">Derrotas seguidas: <b style={{ color: l.limite_sequencia && l.sequencia_perdas >= l.limite_sequencia ? "var(--under)" : "var(--text)" }}>{l.sequencia_perdas}</b></div>
       </div>
-      {l.avisos.length > 0 && <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}>⚠ {l.avisos.join(" ")}</div>}
+      {l.avisos.length > 0 && <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}><Aviso /> {l.avisos.join(" ")}</div>}
       <div className="muted small" style={{ marginTop: 4 }}>Limites em config/apostas.yaml. Ao passar, o site pede confirmação antes de registrar.</div>
     </div>
   );
@@ -169,15 +170,15 @@ function Multiplas({ todas, resumo }: { todas: boolean; resumo?: Resumo }) {
     <>
       <h2>Múltiplas</h2>
       {r && r.conferidas > 0 && <p className="small" style={{ marginTop: 0 }}>{r.conferidas} conferidas · {r.ganhas} ganhas
-        {r.acerto_pct != null ? ` (${String(r.acerto_pct).replace(".", ",")}%)` : ""}{r.chance_media_pct != null ? ` · chance média calculada ${String(r.chance_media_pct).replace(".", ",")}%` : ""}
+        {r.acerto_pct != null ? ` (${String(r.acerto_pct)}%)` : ""}{r.chance_media_pct != null ? ` · chance média calculada ${String(r.chance_media_pct)}%` : ""}
         {" · lucro "}<b className={r.lucro_unidades > 0 ? "over" : r.lucro_unidades < 0 ? "under" : ""}>{r.lucro_unidades > 0 ? "+" : ""}{r.lucro_unidades} u</b>
-        {r.roi_pct != null ? ` · ROI ${r.roi_pct > 0 ? "+" : ""}${String(r.roi_pct).replace(".", ",")}%` : ""}</p>}
+        {r.roi_pct != null ? ` · ROI ${r.roi_pct > 0 ? "+" : ""}${String(r.roi_pct)}%` : ""}</p>}
       <div className="tw"><table className="t">
         <thead><tr><th style={{ textAlign: "left" }}>Pernas</th><th>Odd</th><th>Unid.</th><th title="Com a correlação, no registro">Chance</th><th>EV</th><th>Lucro</th><th>Data</th><th>Casa</th>{todas && <th>Quem</th>}<th></th></tr></thead>
         <tbody>{lista.map((m: MultiplaReg) => (
           <tr key={m.id}>
-            <td style={{ textAlign: "left", whiteSpace: "normal", minWidth: 260 }}>{ICON[m.status]} <b>{m.pernas.length} pernas</b>
-              {m.pernas.map((p) => <div key={p.id} className="small">{ICON[p.status]} {p.jogador} {p.side === "over" ? "over" : "under"} {p.line} {MK[p.market] ?? p.market}
+            <td style={{ textAlign: "left", whiteSpace: "normal", minWidth: 260 }}><StatusIcon s={m.status} /> <b>{m.pernas.length} pernas</b>
+              {m.pernas.map((p) => <div key={p.id} className="small"><StatusIcon s={p.status} /> {p.jogador} {p.side === "over" ? "over" : "under"} {p.line} {MK[p.market] ?? p.market}
                 {p.actual != null ? <span className="muted"> · fez {p.actual}</span> : null}</div>)}</td>
             <td>{m.odd.toFixed(2)}{m.odd_final != null && m.odd_final !== m.odd && m.status === "ganha" ? <div className="small muted">paga {m.odd_final.toFixed(2)}</div> : null}</td>
             <td>{m.units}</td>
@@ -187,7 +188,7 @@ function Multiplas({ todas, resumo }: { todas: boolean; resumo?: Resumo }) {
               {m.profit_units == null ? "—" : `${m.profit_units > 0 ? "+" : ""}${m.profit_units.toFixed(2)}`}</td>
             <td>{ddmm(m.date)}</td><td>{m.bookmaker ?? ""}</td>
             {todas && <td className="small">{m.usuario ?? "—"}</td>}
-            <td><button className="star" title="Apagar" onClick={() => confirm("Apagar esta múltipla?") && apagar.mutate(m.id)}>🗑</button></td>
+            <td><button className="star" title="Apagar" onClick={() => confirm("Apagar esta múltipla?") && apagar.mutate(m.id)}><Trash2 size={15} /></button></td>
           </tr>))}
         </tbody></table></div>
     </>

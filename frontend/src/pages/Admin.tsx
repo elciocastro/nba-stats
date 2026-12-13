@@ -1,4 +1,5 @@
 // Administração: usuários (criar, desativar, validade, senha provisória,
+import { Trash2 } from "lucide-react";
 // encerrar sessões), registro de acessos e saúde da carga/backup.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -127,7 +128,7 @@ function Usuarios({ eu }: { eu?: number }) {
               <button className="btn" onClick={() => mudar.mutate({ id: u.id, b: { ativo: !u.ativo } })}>{u.ativo ? "Desativar" : "Ativar"}</button>{" "}
               <button className="btn" title="Gera uma senha provisória e encerra as sessões" onClick={() => confirm(`Gerar nova senha para ${u.login}?`) && reset.mutate(u)}>Nova senha</button>{" "}
               <button className="btn" disabled={!u.sessoes} title="Desconecta todos os aparelhos" onClick={() => derrubar.mutate(u.id)}>Desconectar</button>{" "}
-              {u.id !== eu && <button className="star" title="Apagar" onClick={() => confirm(`Apagar ${u.login}? Não dá para desfazer.`) && apagar.mutate(u.id)}>🗑</button>}
+              {u.id !== eu && <button className="star" title="Apagar" onClick={() => confirm(`Apagar ${u.login}? Não dá para desfazer.`) && apagar.mutate(u.id)}><Trash2 size={15} /></button>}
             </td>
           </tr>))}
         </tbody></table></div>

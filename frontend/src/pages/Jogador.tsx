@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Aviso } from "../icones";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -331,7 +332,7 @@ function BetForm({ d, mercado, data, line, oo, ou, po }: { d: Detalhe; mercado: 
         <button className="btn primary" disabled={m.isPending || !(oddLado > 1)} onClick={() => m.mutate()}>{m.isSuccess ? "Registrada ✓" : "Registrar"}</button>
       </div>
       {m.error && !(m.error instanceof LimiteError) && <div className="err small">{String((m.error as Error).message)}</div>}
-      {m.data?.avisos?.length ? <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}>⚠ {m.data.avisos.join(" ")}</div> : null}
+      {m.data?.avisos?.length ? <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}><Aviso /> {m.data.avisos.join(" ")}</div> : null}
     </Recolhe>
   );
 }

@@ -80,7 +80,7 @@ def hit(w: dict[str, Any], agora: dict[str, Any] | None) -> bool:
 
 def describe(w: dict[str, Any]) -> str:
     """"over 2,00 ou mais" / "linha 24,5 ou menos" / "valor esperado +5% ou mais"."""
-    v = f"{w['value']:g}".replace(".", ",")
+    v = f"{w['value']:g}"
     if w["kind"] == "odd":
         return f"odd do {w['side']} {v} ou mais"
     if w["kind"] == "linha":

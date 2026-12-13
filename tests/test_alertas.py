@@ -184,6 +184,6 @@ def test_aviso_das_apostas(conn):
 
 
 def test_resumo_com_tendencias():
-    t = [{"frase": "Sengun passou de 9,5 rebotes em 9 dos últimos 10 jogos", "odd": 1.9}]
+    t = [{"frase": "Sengun passou de 9.5 rebotes em 9 dos últimos 10 jogos", "odd": 1.9}]
     txt = al.daily_summary("2026-12-12", [{"fora": "MIA", "casa": "HOU"}], {}, None, 5, t)
-    assert "📈 Tendências do dia\n\n• Sengun passou de 9,5 rebotes em 9 dos últimos 10 jogos (odd 1.90)" in txt
+    assert "📈 Tendências do dia\n\n• Sengun passou de 9.5 rebotes em 9 dos últimos 10 jogos (odd 1.90)" in txt

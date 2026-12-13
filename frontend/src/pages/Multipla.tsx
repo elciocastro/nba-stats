@@ -9,8 +9,8 @@ import { useMultipla } from "../multipla";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM", pr: "PR", pa: "PA",
   ra: "RA", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers" };
-const pc = (x: number | null | undefined, d = 0) => (x == null ? "—" : `${(100 * x).toFixed(d).replace(".", ",")}%`);
-const dec = (x: number | null | undefined) => (x == null ? "—" : x.toFixed(2).replace(".", ","));
+const pc = (x: number | null | undefined, d = 0) => (x == null ? "—" : `${(100 * x).toFixed(d)}%`);
+const dec = (x: number | null | undefined) => (x == null ? "—" : x.toFixed(2));
 
 export default function Multipla() {
   const prefs = usePrefs();
@@ -66,9 +66,9 @@ export default function Multipla() {
             {r.odd_produto && <div className="kpi"><div className="l">Odds multiplicadas</div><div className="v">{dec(r.odd_produto)}</div><div className="s">das pernas</div></div>}
           </div>
           {r.fator != null && r.pernas.length > 1 && <p className="small" style={{ marginTop: 8 }}>
-            {r.fator >= 1.05 ? <>As pernas <b>andam juntas</b>: a chance real é <b>{r.fator.toFixed(2).replace(".", ",")}×</b> a de pernas independentes.
+            {r.fator >= 1.05 ? <>As pernas <b>andam juntas</b>: a chance real é <b>{r.fator.toFixed(2)}×</b> a de pernas independentes.
               Se a casa pagar perto das odds multiplicadas, a múltipla tende a ter valor.</>
-              : r.fator <= 0.95 ? <>As pernas <b>brigam entre si</b>: a chance real é só <b>{r.fator.toFixed(2).replace(".", ",")}×</b> a de pernas independentes.
+              : r.fator <= 0.95 ? <>As pernas <b>brigam entre si</b>: a chance real é só <b>{r.fator.toFixed(2)}×</b> a de pernas independentes.
               A casa paga como se fossem independentes, então a múltipla perde valor.</>
               : <>As pernas são quase independentes: a chance real fica perto da conta da casa.</>}</p>}
           <div className="panel" style={{ marginTop: 12 }}>
@@ -87,7 +87,7 @@ export default function Multipla() {
               <thead><tr><th style={{ textAlign: "left" }}>Par</th><th>Relação</th><th>Correlação</th><th>Jogos</th></tr></thead>
               <tbody>{r.pares.map((x: ParCalc) => (
                 <tr key={`${x.a}-${x.b}`}><td style={{ textAlign: "left" }}>{nome(x.a)} × {nome(x.b)}</td><td>{x.tipo}</td>
-                  <td className={x.r > 0.05 ? "over" : x.r < -0.05 ? "under" : ""}>{x.r > 0 ? "+" : ""}{x.r.toFixed(2).replace(".", ",")}</td>
+                  <td className={x.r > 0.05 ? "over" : x.r < -0.05 ? "under" : ""}>{x.r > 0 ? "+" : ""}{x.r.toFixed(2)}</td>
                   <td>{x.jogos || "—"}</td></tr>))}</tbody>
             </table></div>
             <p className="muted small">+ = quando uma bate, a outra tende a bater junto; − = tendem a se anular. Já com o lado (over/under) e encolhida quando há poucos jogos.</p>
@@ -124,7 +124,7 @@ function Registrar({ data, pernas, odd, limpar }: { data: string; pernas: { play
       <div className="seg">{[0.5, 1, 2].map((u) => <button key={u} className={u === un ? "on" : ""} onClick={() => setUn(u)}>{u}u</button>)}</div>
       <label className="field">Casa<input className="input" value={casa} placeholder="opcional" onChange={(e) => setCasa(e.target.value)} /></label>
       <button className="btn primary" disabled={!odd || odd <= 1 || m.isPending} onClick={() => m.mutate()}>
-        Registrar múltipla{odd ? ` @ ${odd.toFixed(2).replace(".", ",")}` : ""} · {un}u</button>
+        Registrar múltipla{odd ? ` @ ${odd.toFixed(2)}` : ""} · {un}u</button>
       {!odd && <span className="muted small">Digite acima a odd que a casa paga pela múltipla.</span>}
       {m.error && !(m.error instanceof LimiteError) && <div className="err small">{String((m.error as Error).message)}</div>}
     </div>

@@ -103,7 +103,7 @@ function Destaques({ d, rodada }: { d: Atuacao[]; rodada: string }) {
             {a.marcas.length > 0 && <div className="row" style={{ gap: 4, marginTop: 4 }}>{a.marcas.map((m) =>
               <span key={m} className={`chip ${m === "triplo-duplo" || m.startsWith("recorde") ? "hot" : "ok"}`}>{m}</span>)}</div>}
           </div>
-          <div className="gs" title="Game Score (Hollinger): ~10 é uma atuação média; 30+ é excepcional"><div className="v">{a.game_score}</div><div className="l">GMSC</div></div>
+          <div className="gs" title="Game Score (Hollinger): ~10 é uma atuação média; 30+ é excepcional"><div className="v">{a.game_score}</div><div className="l">GmSc</div></div>
         </div>))}
       </div>
       {d.length > 4 && <button className="btn vermais" onClick={() => setTodos(!todos)}>{todos ? "Ver menos" : `Ver mais ${d.length - 4}`}</button>}
@@ -271,7 +271,7 @@ function Hoje({ layout }: { layout: Layout }) {
               <Photo id={p.player_id} />
               <div className="who"><div className="nm">{p.jogador}<small>{p.time} x {p.adversario}</small></div>
                 <div className="ln">linha {p.linha}{p.linha_ref ? " ref" : ""} · L10 {num(p.l10)}</div></div>
-              <div className="ed"><div className="l">PROJ</div><div className={`v ${(p.diff ?? 0) > 0 ? "over" : "under"}`}>{num(p.proj)}</div>
+              <div className="ed"><div className="l">proj.</div><div className={`v ${(p.diff ?? 0) > 0 ? "over" : "under"}`}>{num(p.proj)}</div>
                 <div className="small"><SealBadge s={p.selo}>{p.lado === "over" ? "▲" : "▼"} {Math.round(100 * (p.chance ?? 0))}%</SealBadge></div></div>
             </div>))}
           </div>
@@ -296,7 +296,7 @@ function Hoje({ layout }: { layout: Layout }) {
                   <div className="nm">{r.jogador}<small>{r.time} x {r.adversario}</small> {r.lesao && <span className="tag">{r.lesao}</span>}</div>
                   <div className="ln">PRA L5 {r.l5} · temp. {r.temporada} · min {Math.round(r.min_l5)} (L10 {Math.round(r.min_l10)})</div>
                 </div>
-                <div className="ed"><div className="l">ALTA</div><div className="v over">+{r.alta_pct}%</div><div className="small muted">proj {num(r.proj)}</div></div>
+                <div className="ed"><div className="l">alta</div><div className="v over">+{r.alta_pct}%</div><div className="small muted">proj {num(r.proj)}</div></div>
                 <Bars values={r.valores} line={r.temporada} />
               </div>
             ))}
@@ -376,7 +376,7 @@ function OppRow({ o, data, onClick }: { o: Oportunidade; data: string; onClick: 
         <div className="ln">{o.lado === "over" ? "Over" : "Under"} {o.linha}{o.linha_ref ? " ref" : ""} {MK[o.mercado]}
           {o.odd ? ` @ ${o.odd.toFixed(2)}` : ""}{o.ev != null ? ` · EV ${o.ev > 0 ? "+" : ""}${Math.round(100 * o.ev)}%` : o.odd_minima ? ` · pede odd ${o.odd_minima.toFixed(2)}` : ""}</div>
       </div>
-      <div className="ed"><div className="l">PROJ</div><div className={`v ${cls}`}>{num(o.proj)}</div>
+      <div className="ed"><div className="l">proj.</div><div className={`v ${cls}`}>{num(o.proj)}</div>
         <div className="small"><SealBadge s={o.selo}>{o.lado === "over" ? "▲" : "▼"} {Math.round(100 * o.chance)}%</SealBadge></div></div>
       <Bars values={o.valores} line={o.linha} />
       <Registrar p={o} data={data} rotulo="+" />

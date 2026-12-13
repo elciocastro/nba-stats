@@ -8,7 +8,7 @@ import { Recolhe } from "./components";
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM", pr: "PR", pa: "PA",
   ra: "RA", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers" };
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const v = (x: number) => String(x).replace(".", ",");
+const v = (x: number) => String(x);
 
 /** Selo "a linha mexeu": ▼1 (casa baixou a linha) ou "over +5pp" (a odd do over caiu). */
 export function Mexeu({ m }: { m?: Movimento | null }) {

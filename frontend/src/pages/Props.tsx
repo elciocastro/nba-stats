@@ -9,6 +9,7 @@ import { usePrefs, Esqueleto } from "../App";
 import { baixarCsv, Bars, DataTable, num, Photo, SealBadge, Star, Taxa, useFavs, useMobile } from "../components";
 import { Registrar } from "../registrar";
 import { Mexeu } from "../movimento";
+import { Aviso } from "../icones";
 
 export const MARKETS: Record<string, string> = {
   pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", pr: "PR", pa: "PA", ra: "RA", fg3m: "3FM",
@@ -145,7 +146,7 @@ function PlayerName({ p }: { p: Jogador }) {
       <Photo id={p.player_id} />
       <div style={{ lineHeight: 1.2, textAlign: "left" }}>
         <div style={{ fontWeight: 650 }}>{p.jogador}{p.lesao && <> <span className="tag">{p.lesao}</span></>}
-          {p.fora_ultimo_jogo && !p.lesao && <span title="Não jogou a última partida: confirmar"> ⚠</span>}</div>
+          {p.fora_ultimo_jogo && !p.lesao && <span title="Não jogou a última partida: confirmar"> <Aviso size={13} /></span>}</div>
         <div className="muted small">{p.time} x {p.adversario}</div>
       </div>
     </div>
@@ -212,7 +213,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
               <div className="nm">{p.jogador}<small>{p.time}</small> {p.lesao && <span className="tag">{p.lesao}</span>}</div>
               <div className="ln">{p.linha ?? "—"}{p.linha_ref ? " ref" : ""} <Mexeu m={p.movimento} /> · x {p.adversario}{p.janelas?.H2H?.jogos ? ` · H2H ${p.janelas.H2H.over}/${p.janelas.H2H.jogos}` : ""}</div>
             </div>
-            <div className="ed"><div className="l">PROJ</div><div className={`v ${(p.diff ?? 0) > 0 ? "over" : "under"}`}>{num(p.proj)}</div>
+            <div className="ed"><div className="l">proj.</div><div className={`v ${(p.diff ?? 0) > 0 ? "over" : "under"}`}>{num(p.proj)}</div>
               <div className="small"><SealBadge s={p.selo}>{sideTxt(p)}</SealBadge></div></div>
             <Bars values={vals(p)} line={p.linha} w={84} h={32} />
             <Registrar p={{ ...p, mercado }} data={data} rotulo="+" />
@@ -311,7 +312,7 @@ function MatchupsTab({ players, mercado, jogos }: { players: Jogador[]; mercado:
       </div>
       <DataTable data={players} columns={columns} onRow={(p) => nav(`/jogador/${p.player_id}?mercado=${mercado}`)} cellClass={cls}
         initialSort={[{ id: "proj_vs_l10", desc: true }]} maxHeight={900} />
-      <p className="muted small">vs L10 = projeção acima/abaixo da média recente · DvP 30 = defesa que mais cede à posição · ⚠ = não jogou a última partida e não está no injury report.</p>
+      <p className="muted small">vs L10 = projeção acima/abaixo da média recente · DvP 30 = defesa que mais cede à posição · <Aviso size={12} /> = não jogou a última partida e não está no injury report.</p>
     </>
   );
 }

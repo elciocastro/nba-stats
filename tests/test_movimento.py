@@ -44,7 +44,7 @@ def test_alvos_por_tipo():
     assert not alv.hit(under, alv.best_now(under, ROW))
     ev = _w(kind="ev", value=0.05)
     assert alv.hit(ev, alv.best_now(ev, ROW)) and alv.best_now(ev, {"casas": []}) is None
-    assert alv.describe(linha) == "linha 24,5 ou menos para o over"
+    assert alv.describe(linha) == "linha 24.5 ou menos para o over"
 
 
 def test_rodada_avisa_uma_vez(conn):
@@ -80,7 +80,7 @@ def test_api_alvos_e_movimento(monkeypatch):
         ruim = {"player_id": 7, "mercado": "x", "lado": "over", "tipo": "odd", "valor": 2}
         assert c.post("/api/alvos", json=ruim).status_code == 400
         lista = c.get("/api/alvos").json()["alvos"]
-        assert len(lista) == 1 and lista[0]["descricao"] == "linha 24,5 ou menos para o over" and lista[0]["agora"] is None
+        assert len(lista) == 1 and lista[0]["descricao"] == "linha 24.5 ou menos para o over" and lista[0]["agora"] is None
         assert c.delete(f"/api/alvos/{lista[0]['id']}").json() == {"ok": True} and c.get("/api/alvos").json()["alvos"] == []
         assert c.get("/api/movimento", params={"player_id": 7, "mercado": "pts", "data": "2026-12-12"}).json()["casas"] == []
     finally:

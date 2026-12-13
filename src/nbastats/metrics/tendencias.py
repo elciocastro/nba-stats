@@ -56,7 +56,7 @@ def wilson(k: int, n: int, z: float = 1.28) -> float:
 
 
 def _num(x: float) -> str:
-    return f"{x:g}".replace(".", ",")
+    return f"{x:g}"
 
 
 def _fato(tipo: str, over: int, jogos: int, cfg: dict[str, Any], minimo: float | None = None) -> dict[str, Any] | None:
