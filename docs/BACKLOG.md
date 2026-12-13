@@ -97,8 +97,13 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   "over +6pp"), tabela por casa em "Movimento da linha". "Me avise quando…" na
   página do jogador (odd, linha ou valor esperado; todas as casas, a cada 5
   min; avisa uma vez no Telegram) e a lista de alvos em Apostas.
-- [ ] **12q. Criar aposta (múltipla) com correlação** e **12r. total e handicap
-  do jogo** como contexto.
+- [x] **12q. Criar aposta (múltipla) com correlação**: "+ Adicionar à múltipla"
+  no registro rápido, boletim no aparelho e página /multipla com a chance de
+  cada perna, a correlação de cada par (jogos passados; encolhida com pouca
+  amostra; under inverte; jogos diferentes = 0), a chance do conjunto
+  (cópula gaussiana), a odd justa e o valor esperado com a odd da casa.
+  Falta: registrar a múltipla em Apostas e conferir sozinha.
+- [ ] **12r. Total e handicap do jogo** como contexto.
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".

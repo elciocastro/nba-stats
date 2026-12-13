@@ -593,3 +593,8 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .chip.mexeu { margin-left: 4px; padding: 0 6px; color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); cursor: help; }
 .alvo { gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--row); flex-wrap: nowrap; }
 .alvo:last-child { border-bottom: 0; }
+
+/* múltipla */
+.barra-multipla { position: fixed; right: 18px; bottom: 18px; z-index: 25; background: var(--brand); color: var(--brand-ink) !important;
+  font-weight: 700; padding: 10px 16px; border-radius: 99px; box-shadow: 0 8px 24px var(--shadow); }
+@media (max-width: 760px) { .barra-multipla { bottom: calc(70px + env(safe-area-inset-bottom)); right: 12px; } }

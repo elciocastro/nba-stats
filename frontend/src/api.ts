@@ -367,3 +367,12 @@ export const alvos = (player_id?: number) => call<{ data: string; alvos: Alvo[] 
 export const criarAlvo = (b: { player_id: number; mercado: string; lado: string; tipo: string; valor: number }) =>
   call<{ id: number }>("/api/alvos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
 export const apagarAlvo = (id: number) => call<{ ok: boolean }>(`/api/alvos/${id}`, { method: "DELETE" });
+
+// ---------- criar aposta (múltipla) ----------
+export type PernaCalc = { player_id: number; jogador: string | null; mercado: string; lado: "over" | "under"; linha: number; odd: number | null;
+  time: string | null; adversario: string | null; game_id: number | null; chance: number | null; odd_justa_perna: number | null };
+export type ParCalc = { a: number; b: number; r: number; r_bruto: number | null; jogos: number; tipo: string };
+export type MultiplaCalc = { data: string; pernas: PernaCalc[]; pares: ParCalc[]; chance_independente: number | null; chance: number | null;
+  fator: number | null; odd_justa: number | null; odd_produto: number | null; odd: number | null; ev: number | null; faltando: (string | number)[] };
+export const calcularMultipla = (data: string, pernas: { player_id: number; mercado: string; lado: string; linha: number; odd?: number | null }[], odd?: number | null) =>
+  call<MultiplaCalc>("/api/multipla", { method: "POST", body: JSON.stringify({ data, pernas, odd: odd || null }) });

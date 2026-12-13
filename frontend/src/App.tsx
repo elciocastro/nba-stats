@@ -17,6 +17,8 @@ const Admin = pagina(() => import("./pages/Admin"));
 const Calibracao = pagina(() => import("./pages/Calibracao"));
 const Glossario = pagina(() => import("./pages/Glossario"));
 const Tendencias = pagina(() => import("./pages/Tendencias"));
+const MultiplaPage = pagina(() => import("./pages/Multipla"));
+import { BarraMultipla } from "./multipla";
 import { BolaQuicando, BotaoTema, Logo, Site, useMarca } from "./marca";
 
 type Prefs = { data: string; setData: (d: string) => void; betaniag: boolean; setBetaniag: (b: boolean) => void };
@@ -162,6 +164,7 @@ function Shell() {
           <Route path="/props" element={<Props />} />
           <Route path="/valor" element={<Valor />} />
           <Route path="/tendencias" element={<Tendencias />} />
+          <Route path="/multipla" element={<MultiplaPage />} />
           <Route path="/aovivo" element={<AoVivo />} />
           <Route path="/apostas" element={<Apostas />} />
           <Route path="/comparar" element={<Comparar />} />
@@ -181,6 +184,7 @@ function Shell() {
         </Suspense>
         </SemTelaBranca>
       </main>
+      <BarraMultipla />
       <nav className="bottom">
         <NavLink to="/" end><b>⌂</b>Início</NavLink>
         <NavLink to="/props"><b>▤</b>Props</NavLink>
@@ -248,6 +252,7 @@ function MaisLink() {
 function Mais({ meta }: { meta?: Meta }) {
   const items = [["/valor", "◆", "Valor", "Props com edge: nossa chance acima da que a odd paga"],
                  ["/tendencias", "↗", "Tendências do dia", "O que vem se repetindo contra a linha da casa"],
+                 ["/multipla", "⊕", "Criar aposta (múltipla)", "A chance real do conjunto, com a correlação entre as pernas"],
                  ["/lesoes", "✚", "Lesões", "Injury report, efeito cascata e quem pode voltar"],
                  ["/comparar", "⇄", "Comparar", "Jogador × jogador, time × time e tendências"],
                  ["/ranking", "≡", "Ranking", "Médias, últimos jogos, por 36 min e arremesso"],

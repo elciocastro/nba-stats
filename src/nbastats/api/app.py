@@ -186,6 +186,12 @@ def _carga_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_app):
+    try:  # tabelas novas antes dos loops de fundo (eles não passam por get_conn)
+        c = db.connect(settings.db_path, threads=True)
+        db.init_db(c)
+        c.close()
+    except Exception:  # noqa: BLE001 - sem banco ainda: get_conn cria depois
+        pass
     if os.getenv("NBASTATS_AQUECER", "1") == "1":
         threading.Thread(target=_warm, daemon=True).start()
     if float(os.getenv("NBASTATS_ODDS_MIN", "0") or 0) > 0:  # 0 = desligado (o computador busca no atualizar)
@@ -1171,6 +1177,33 @@ def movimento(player_id: int, mercado: str, data: str | None = None, conn=Depend
     from nbastats.metrics import movimento as mvt
     day = _day(data)
     return {"data": day, "casas": mvt.history(conn, day, player_id, mercado)}
+
+
+class Perna(BaseModel):
+    player_id: int
+    mercado: str
+    lado: str
+    linha: float
+    odd: float | None = None
+    jogador: str | None = None
+
+
+class Multipla(BaseModel):
+    data: str | None = None
+    pernas: list[Perna]
+    odd: float | None = None
+
+
+@app.post("/api/multipla")
+def multipla(body: Multipla, conn=Depends(get_conn)):
+    """Chance de uma múltipla com a correlação entre as pernas (metrics/multipla.py)."""
+    from nbastats.metrics import multipla as mp
+    if any(p.mercado not in MARKETS or p.lado not in ("over", "under") for p in body.pernas):
+        raise HTTPException(400, "mercado ou lado inválido")
+    day = _day(body.data)
+    mercados = sorted({p.mercado for p in body.pernas})
+    reps = day_reports(conn, day, mercados, last_refresh(conn), None) if mercados else {}
+    return {"data": day, **mp.build(conn, day, [p.model_dump() for p in body.pernas], reps, load_projection_params(), body.odd)}
 
 
 @app.get("/api/tendencias/dia")

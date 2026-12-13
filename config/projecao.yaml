@@ -56,3 +56,8 @@ mercados:
   td: {nivel: 1.113, ausencia: 0.0, erro_tipico: 0.01, dist: nb, r: 1000000.0, brier: 0.0097}
 margem: {intercepto: 0.003, saldo: 0.827, casa: 2.076, pra_ausente_time: -0.1151,
   pra_ausente_adv: 0.1181}
+
+# Criar aposta / múltipla (metrics/multipla.py): correlação entre as pernas pelos
+# jogos passados (temporada atual e anterior). Menos que min_jogos em comum = 0;
+# pouca amostra encolhe: r × n / (n + encolhimento_jogos).
+multipla: {min_jogos: 8, encolhimento_jogos: 10, simulacoes: 20000, max_pernas: 8}
