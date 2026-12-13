@@ -52,7 +52,7 @@ export default function Ranking() {
       : SHOOT.map(([k, label, att]) => ch.accessor((r) => r[k] as number | null, { id: k, header: label,
           cell: (c) => { const v = c.getValue() as number | null;
             return v == null ? "—" : <>{v}%{att && <span className="muted small"> {c.row.original[att]}</span>}</>; },
-          meta: att ? `${label} (tentativas por jogo ao lado)` : "True shooting: pontos ÷ (2 × (FGA + 0,44 × FTA))" }))),
+          meta: att ? `${label} (tentativas por jogo ao lado)` : "True shooting: pontos ÷ (2 × (FGA + 0.44 × FTA))" }))),
   ], [vista, modo, mobile]);
 
   const cls = (r: RankRow, col: string) => {

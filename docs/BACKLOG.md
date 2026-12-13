@@ -1,12 +1,12 @@
 # Backlog do nba-stats
 
-Atualizado em 2026-12-05. Ordem de cima para baixo = ordem sugerida.
+Atualizado em 2026-12-13. Ordem de cima para baixo = ordem sugerida.
 Legenda: **[P0]** bloqueia o resto · **[P1]** necessário para o MVP ·
 **[P2]** melhoria · **[?]** depende de decisão com o colega.
 
 ## Estado atual
 
-Atualizado em 2026-12-05 (228 testes). Detalhes do que o site faz no README.
+Atualizado em 2026-12-13 (288 testes, mais 5 de contrato). Detalhes do que o site faz no README.
 
 - **Dados**: nba_api validada contra o nba.com (seção 1); duas temporadas na
   base; agenda, injury report oficial (a cada 15 min) e zonas de arremesso.
@@ -35,6 +35,8 @@ os dias perdidos (#22), empate na linha inteira (#23), backups do PC e da VPS
 com jogos clicáveis e linhas ao vivo (#28, #29), odds automáticas da PropLine
 (#30, #31), desempenho (#32: contas da temporada uma vez só e aquecimento a
 cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
+
+**11 a 13/12**: carga, backup e Telegram na VPS (12i, 12k–12m), apostas ao vivo (12n), tendências em frases (12o), alvos e movimento da linha (12p), múltipla com correlação e registro (12q), total/handicap do jogo (12r) e revisão visual (12s).
 
 **Próximo**: comparar a chance do site com a das casas
 (2f, a partir de ~20/12), validar o selo (5i) e mostrar ao colega (2.1).
@@ -128,6 +130,10 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   (entra na carga seguinte ao fim do jogo). E o jogo só é gravado junto com
   os jogadores: logo depois do fim, o log dos times fecha antes do dos
   jogadores, e um "Final" sem jogadores faria a conferência anular apostas.
+- [x] **12s. Visual sem cara de IA** (PR #53 e revisão das páginas restantes):
+  fonte de texto no lugar de terminal nos rótulos e cabeçalhos, sem brilho e
+  menos laranja, ícones Lucide no lugar de emojis/símbolos soltos e ponto
+  decimal consistente.
 
 ---
 

@@ -39,11 +39,11 @@ const GRUPOS: [string, [string, string][]][] = [
   ]],
   ["Linhas e apostas", [
     ["Linha", "O número da casa: over = acima dele, under = abaixo."],
-    ["Linha ref", "Sem linha da casa, o site usa o L10 arredondado para x,5 só como referência."],
-    ["Odd", "Quanto a casa paga por unidade (decimal: 1,90 paga 0,90 de lucro)."],
+    ["Linha ref", "Sem linha da casa, o site usa o L10 arredondado para x.5 só como referência."],
+    ["Odd", "Quanto a casa paga por unidade (decimal: 1.90 paga 0.90 de lucro)."],
     ["Chance (Over / Under)", "Probabilidade calculada pelo site de passar ou ficar abaixo da linha."],
     ["Odd justa", "1 ÷ chance: a odd que empataria no longo prazo. Odd da casa acima dela = valor."],
-    ["Valor esp. (EV)", "Retorno esperado por unidade apostada. +5% = em média ganha 0,05 u por aposta."],
+    ["Valor esp. (EV)", "Retorno esperado por unidade apostada. +5% = em média ganha 0.05 u por aposta."],
     ["Edge", "Nossa chance menos a chance que a odd paga."],
     ["Empate (push)", "Linha inteira (ex.: 20) e o jogador faz exatamente 20: a aposta é devolvida."],
     ["Casas", "DraftKings, FanDuel, BetMGM e Pinnacle (PropLine). Em negrito, a de maior valor esperado em cada lado."],
@@ -67,7 +67,7 @@ const GRUPOS: [string, [string, string][]][] = [
   ]],
   ["Conferência", [
     ["Calibração", "Quando o site disse 60%, quantas vezes bateu. Perto da diagonal = honesto."],
-    ["Brier", "Erro das chances (0 = perfeito; 0,25 = chute de 50%)."],
+    ["Brier", "Erro das chances (0 = perfeito; 0.25 = chute de 50%)."],
   ]],
 ];
 
