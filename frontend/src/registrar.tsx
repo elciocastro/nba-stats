@@ -1,4 +1,5 @@
 // Registro rápido de aposta, direto das listas (Início, Valor, Props), sem abrir a página do jogador.
+import { Aviso } from "./icones";
 // A chance e a projeção do momento são calculadas no servidor, como no registro completo.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -91,7 +92,7 @@ function Janela({ p, data, fechar }: { p: Prop; data: string; fechar: () => void
         <button type="button" className="btn" style={{ marginTop: 8, width: "100%" }} disabled={linha === "" || naMultipla}
           onClick={paraMultipla}>{naMultipla ? `Na múltipla ✓ (${mult.pernas.length})` : "+ Adicionar à múltipla"}</button>
         {m.error && !(m.error instanceof LimiteError) && <div className="err small">{String((m.error as Error).message)}</div>}
-        {m.data?.avisos?.length ? <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}>⚠ {m.data.avisos.join(" ")}</div> : null}
+        {m.data?.avisos?.length ? <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}><Aviso /> {m.data.avisos.join(" ")}</div> : null}
       </form>
     </div>
   );

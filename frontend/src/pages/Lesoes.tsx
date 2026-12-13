@@ -1,4 +1,5 @@
 // Lesões: mudanças entre os dois últimos injury reports e quem pode voltar.
+import { ArrowDown, ArrowUp, CheckCircle2, CircleAlert, Dot } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -6,7 +7,13 @@ import { api2, cascata } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { Photo } from "../components";
 
-const ICON: Record<string, string> = { entrou: "🆕", saiu: "✅", melhorou: "⬆️", piorou: "⬇️", lista: "•" };
+const ICON: Record<string, React.ReactNode> = {
+  entrou: <CircleAlert className="ico" size={14} color="var(--amber)" aria-label="entrou" />,
+  saiu: <CheckCircle2 className="ico" size={14} color="var(--over)" aria-label="saiu" />,
+  melhorou: <ArrowUp className="ico" size={14} color="var(--over)" aria-label="melhorou" />,
+  piorou: <ArrowDown className="ico" size={14} color="var(--under)" aria-label="piorou" />,
+  lista: <Dot className="ico" size={14} aria-hidden="true" />,
+};
 // "Injury/Illness-RightKneeInjuryManagement" -> "Right Knee Injury Management"
 const motivo = (m: string | null) => (m ?? "").replace(/^Injury\/Illness-/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/;/g, "; ").replace(/-/g, " · ");
 const ST: Record<string, string> = { Out: "bad", Doubtful: "bad", Questionable: "hot", Probable: "ok", Available: "ok" };

@@ -1,4 +1,5 @@
 // Identidade: logo (bola), tema claro/escuro e cor de destaque.
+import { Moon, Sun, SunMoon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export type Tema = "escuro" | "claro" | "sistema";
@@ -53,7 +54,7 @@ export function useMarca(site?: Site | null) {
 
 export function BotaoTema({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => void }) {
   const prox: Record<Tema, Tema> = { escuro: "claro", claro: "sistema", sistema: "escuro" };
-  const icone: Record<Tema, string> = { escuro: "☾", claro: "☀", sistema: "◐" };
+  const icone: Record<Tema, React.ReactNode> = { escuro: <Moon size={15} />, claro: <Sun size={15} />, sistema: <SunMoon size={15} /> };
   return <button className="tema" title={`Tema: ${tema} (clique para ${prox[tema]})`} onClick={() => setTema(prox[tema])}>{icone[tema]}</button>;
 }
 

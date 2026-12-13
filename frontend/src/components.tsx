@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import { Star as StarIcon } from "lucide-react";
 import { headshot, Selo, teamLogo } from "./api";
 
 // Taxa de over -> cor (verde forte a vermelho forte). Só visual.
@@ -130,7 +131,7 @@ export function useFavs() {
 
 export function Star({ on, onClick, title }: { on: boolean; onClick: () => void; title?: string }) {
   return <button className={`star ${on ? "on" : ""}`} title={title ?? (on ? "Tirar dos favoritos" : "Favoritar")}
-    onClick={(e) => { e.stopPropagation(); onClick(); }}>{on ? "★" : "☆"}</button>;
+    onClick={(e) => { e.stopPropagation(); onClick(); }}><StarIcon size={15} fill={on ? "currentColor" : "none"} /></button>;
 }
 
 export function useMobile(px = 760) {

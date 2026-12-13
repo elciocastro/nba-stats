@@ -23,7 +23,7 @@ def _rep(*ps):
 
 def test_frase_principal_e_reforcos():
     r = td.day_trends(_rep(_p()), "2026-12-12", CFG)
-    assert len(r) == 1 and r[0]["frase"] == "Sengun passou de 9,5 rebotes em 9 dos últimos 10 jogos"
+    assert len(r) == 1 and r[0]["frase"] == "Sengun passou de 9.5 rebotes em 9 dos últimos 10 jogos"
     assert r[0]["lado"] == "over" and r[0]["odd"] == 1.9 and r[0]["concorda"]
     assert r[0]["reforcos"] == []                 # 2 de 2 no H2H é pouca amostra
 
@@ -31,7 +31,7 @@ def test_frase_principal_e_reforcos():
 def test_under_h2h_e_cinco_de_cinco():
     p = _p(janelas={"26/27": _j(20, 10), "H2H": _j(5, 0), "L5": _j(5, 0), "L10": _j(10, 4), "L20": _j(20, 10)})
     r = td.day_trends(_rep(p), "2026-12-12", CFG)[0]
-    assert r["lado"] == "under" and r["frase"] == "Sengun ficou abaixo de 9,5 rebotes em 5 de 5 jogos contra o MIA"
+    assert r["lado"] == "under" and r["frase"] == "Sengun ficou abaixo de 9.5 rebotes em 5 de 5 jogos contra o MIA"
     assert r["reforcos"] == ["5 de 5 nos últimos 5"] and not r["concorda"]
 
 
@@ -46,7 +46,7 @@ def test_em_casa_e_sem_descanso():
     hist = [{**casa[0], "date": "2026-12-11"}] + casa[1:] + b2b   # jogou ontem: hoje é o 2º seguido
     p = _p(janelas={"L10": _j(10, 5)}, historico_total=hist)
     r = td.day_trends(_rep(p), "2026-12-12", CFG)[0]
-    assert r["frase"] == "Sengun passou de 9,5 rebotes em 9 de 9 jogos em casa na temporada"
+    assert r["frase"] == "Sengun passou de 9.5 rebotes em 9 de 9 jogos em casa na temporada"
     assert r["contra"] == ["5 de 5 sem descanso"]
 
 

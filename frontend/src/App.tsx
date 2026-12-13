@@ -20,6 +20,9 @@ const Tendencias = pagina(() => import("./pages/Tendencias"));
 const MultiplaPage = pagina(() => import("./pages/Multipla"));
 import { BarraMultipla } from "./multipla";
 import { BolaQuicando, BotaoTema, Logo, Site, useMarca } from "./marca";
+import { ArrowLeftRight, BookOpen, ChartBar, CircleDollarSign, Ellipsis, Gem, Home, KeyRound, Layers, LayoutGrid, ListOrdered, LucideIcon, Radio, RotateCw,
+  LogOut, Settings, Stethoscope, Target, TrendingUp } from "lucide-react";
+import { Aviso } from "./icones";
 
 type Prefs = { data: string; setData: (d: string) => void; betaniag: boolean; setBetaniag: (b: boolean) => void };
 const Ctx = createContext<Prefs>(null!);
@@ -153,7 +156,7 @@ function Shell() {
         <BotaoTema {...marca} />
         {m && <Conta meta={m} />}
       </header>
-      {m?.alerta && <div className="alerta">⚠ {m.alerta}</div>}
+      {m?.alerta && <div className="alerta"><Aviso /> {m.alerta}</div>}
       <main className="main">
         <SemTelaBranca chave={pathname}>
         <Suspense fallback={<Esqueleto />}>
@@ -186,10 +189,10 @@ function Shell() {
       </main>
       <BarraMultipla />
       <nav className="bottom">
-        <NavLink to="/" end><b>⌂</b>Início</NavLink>
-        <NavLink to="/props"><b>▤</b>Props</NavLink>
-        <NavLink to="/aovivo"><b>●</b>Ao Vivo</NavLink>
-        <NavLink to="/apostas"><b>$</b>Apostas</NavLink>
+        <NavLink to="/" end><b><Home size={20} /></b>Início</NavLink>
+        <NavLink to="/props"><b><ListOrdered size={20} /></b>Props</NavLink>
+        <NavLink to="/aovivo"><b><Radio size={20} /></b>Ao Vivo</NavLink>
+        <NavLink to="/apostas"><b><CircleDollarSign size={20} /></b>Apostas</NavLink>
         <MaisLink />
       </nav>
     </Ctx.Provider>
@@ -202,7 +205,7 @@ function Conta({ meta }: { meta: Meta }) {
   const u = meta.usuario;
   return (
     <details className="conta">
-      <summary title={u ? `${u.nome} (${u.papel})` : "Conta"}>{u ? u.nome.slice(0, 1).toUpperCase() : "⚙"}</summary>
+      <summary title={u ? `${u.nome} (${u.papel})` : "Conta"}>{u ? u.nome.slice(0, 1).toUpperCase() : <Settings size={15} />}</summary>
       <div className="menu" onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}>
         {u && <div className="muted small" style={{ padding: "4px 10px" }}>{u.nome} · {u.papel}</div>}
         <NavLink to="/glossario">Glossário (siglas)</NavLink>
@@ -239,36 +242,36 @@ function Atualizar({ ultima }: { ultima: string | null }) {
         dados de {quandoAtualizou(ultima)}</span>
       <button className="btn upd" disabled={m.isPending}
         title={m.isError ? String((m.error as Error).message) : `Atualizar agora (última: ${quandoAtualizou(ultima)})`}
-        onClick={() => m.mutate()}>{m.isPending ? "⟳" : "↻"} <span className="lbl">{label}</span></button>
+        onClick={() => m.mutate()}><RotateCw size={14} className={m.isPending ? "gira" : ""} /> <span className="lbl">{label}</span></button>
     </span>);
 }
 
 function MaisLink() {
   const { pathname } = useLocation();
   const on = ["/mais", "/glossario", "/comparar", "/lesoes", "/ranking", "/jogos", "/conferencia", "/admin", "/conta"].some((p) => pathname.startsWith(p));
-  return <NavLink to="/mais" className={on ? "active" : ""}><b>⋯</b>Mais</NavLink>;
+  return <NavLink to="/mais" className={on ? "active" : ""}><b><Ellipsis size={20} /></b>Mais</NavLink>;
 }
 
 function Mais({ meta }: { meta?: Meta }) {
-  const items = [["/valor", "◆", "Valor", "Props com edge: nossa chance acima da que a odd paga"],
-                 ["/tendencias", "↗", "Tendências do dia", "O que vem se repetindo contra a linha da casa"],
-                 ["/multipla", "⊕", "Criar aposta (múltipla)", "A chance real do conjunto, com a correlação entre as pernas"],
-                 ["/lesoes", "✚", "Lesões", "Injury report, efeito cascata e quem pode voltar"],
-                 ["/comparar", "⇄", "Comparar", "Jogador × jogador, time × time e tendências"],
-                 ["/ranking", "≡", "Ranking", "Médias, últimos jogos, por 36 min e arremesso"],
-                 ["/jogos", "▦", "Jogos", "Box score completo de cada jogo"],
-                 ["/conferencia", "◎", "Conferência", "Quando o site disse X%, quanto acertou"],
-                 ["/glossario", "?", "Glossário", "O que quer dizer cada sigla (PRA, H2H, DvP, CLV...)"]];
-  if (meta && podeAdmin(meta)) items.push(["/admin", "⚙", "Administração", "Usuários, acessos, carga e backup"]);
-  if (meta?.usuario) items.push(["/conta", "🔑", "Trocar senha", meta.usuario.nome]);
+  const items: [string, LucideIcon, string, string][] = [["/valor", Gem, "Valor", "Props com edge: nossa chance acima da que a odd paga"],
+                 ["/tendencias", TrendingUp, "Tendências do dia", "O que vem se repetindo contra a linha da casa"],
+                 ["/multipla", Layers, "Criar aposta (múltipla)", "A chance real do conjunto, com a correlação entre as pernas"],
+                 ["/lesoes", Stethoscope, "Lesões", "Injury report, efeito cascata e quem pode voltar"],
+                 ["/comparar", ArrowLeftRight, "Comparar", "Jogador × jogador, time × time e tendências"],
+                 ["/ranking", ChartBar, "Ranking", "Médias, últimos jogos, por 36 min e arremesso"],
+                 ["/jogos", LayoutGrid, "Jogos", "Box score completo de cada jogo"],
+                 ["/conferencia", Target, "Conferência", "Quando o site disse X%, quanto acertou"],
+                 ["/glossario", BookOpen, "Glossário", "O que quer dizer cada sigla (PRA, H2H, DvP, CLV...)"]];
+  if (meta && podeAdmin(meta)) items.push(["/admin", Settings, "Administração", "Usuários, acessos, carga e backup"]);
+  if (meta?.usuario) items.push(["/conta", KeyRound, "Trocar senha", meta.usuario.nome]);
   return (
     <>
       <h1>Mais</h1>
-      <div className="games">{items.map(([to, i, t, s]) => (
-        <NavLink key={to} to={to} className="game" style={{ color: "inherit" }}>
-          <b style={{ fontSize: "1.1rem" }}>{i} {t}</b><div className="d">{s}</div></NavLink>))}
+      <div className="games">{items.map(([to, Icone, t, s]) => (
+        <NavLink key={to} to={to} className="game mais-item" style={{ color: "inherit" }}>
+          <b style={{ fontSize: "1.05rem" }}><Icone size={18} className="ico" /> {t}</b><div className="d">{s}</div></NavLink>))}
         {meta && meta.modo !== "aberto" && <a href="#" className="game" style={{ color: "inherit" }} onClick={(e) => { e.preventDefault(); sair(); }}>
-          <b style={{ fontSize: "1.1rem" }}>⎋ Sair</b><div className="d">Encerrar a sessão neste aparelho</div></a>}
+          <b style={{ fontSize: "1.05rem" }}><LogOut size={18} className="ico" /> Sair</b><div className="d">Encerrar a sessão neste aparelho</div></a>}
       </div>
     </>
   );
