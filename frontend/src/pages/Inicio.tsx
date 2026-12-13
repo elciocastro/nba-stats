@@ -4,7 +4,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { api, api2, api3, Atuacao, Classif, Inicio as InicioT, Liga, Manchete, nomeCasa, Oportunidade, Resultado, tendenciasDia } from "../api";
 import { Frase } from "./Tendencias";
 import { quandoAtualizou, usePrefs } from "../App";
-import { Bars, num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
+import { Bars, num, Num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
 import { BolaQuicando } from "../marca";
 import { Registrar } from "../registrar";
 
@@ -231,14 +231,17 @@ function Hoje({ layout }: { layout: Layout }) {
     <>
       <h2>{layout === "apostas" ? "Jogos de hoje" : "Hoje"} · {d.jogos.length} {d.jogos.length === 1 ? "jogo" : "jogos"}</h2>
       <div className="games hoje">
-        {d.jogos.map((g) => { const ao = vivo(g.game_id); const ir = () => nav(`/jogos/${g.game_id}?dia=${data}`); return (
-          <div className="game" key={g.game_id} role="link" tabIndex={0} style={{ cursor: "pointer" }} title="Ver detalhes da partida"
+        {d.jogos.map((g) => { const ao = vivo(g.game_id); const ir = () => nav(`/jogos/${g.game_id}?dia=${data}`);
+          const pf = ao?.placar_fora, pc = ao?.placar_casa;
+          return (
+          <div className={`game ${ao?.ao_vivo ? "ao-vivo" : ""}`} key={g.game_id} role="link" tabIndex={0} style={{ cursor: "pointer" }} title="Ver detalhes da partida"
             onClick={ir} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && ir()}>
             <div className="conf">
-              <span><TeamLogo id={g.fora_id} size={36} /><b>{g.fora}</b>{ao?.placar_fora != null && <strong>{ao.placar_fora}</strong>}</span>
+              <span><TeamLogo id={g.fora_id} size={36} /><b>{g.fora}</b>{pf != null && <strong className={pc != null && pf < pc ? "perdeu" : ""}><Num v={pf} /></strong>}</span>
               <small>{ao?.ao_vivo && <span className="pulse">● </span>}{ao?.status ?? g.status}</small>
-              <span>{ao?.placar_casa != null && <strong>{ao.placar_casa}</strong>}<b>{g.casa}</b><TeamLogo id={g.casa_id} size={36} /></span>
+              <span>{pc != null && <strong className={pf != null && pc < pf ? "perdeu" : ""}><Num v={pc} /></strong>}<b>{g.casa}</b><TeamLogo id={g.casa_id} size={36} /></span>
             </div>
+            {ao?.ao_vivo && <QuadraViva periodo={ao.periodo} relogio={ao.relogio_seg} />}
             <Linhas g={g} />
             <Desfalques sigla={g.fora} lista={g.desfalques.fora} />
             <Desfalques sigla={g.casa} lista={g.desfalques.casa} />
@@ -367,6 +370,23 @@ function Desfalques({ sigla, lista }: { sigla: string; lista: string[] }) {
       {fora.length > 0 && <> fora: {fora.join(", ")}</>}
       {fora.length > 0 && duvida.length > 0 && " · "}
       {duvida.length > 0 && <> dúvida: {duvida.join(", ")}</>}
+    </div>
+  );
+}
+
+/** Placar que rola: quadra do jogo em andamento com a bola avançando pelo relógio. */
+function QuadraViva({ periodo, relogio }: { periodo?: number | null; relogio?: number | null }) {
+  if (!periodo) return null;
+  const r = relogio ?? 0;
+  const minutos = periodo <= 4 ? (periodo - 1) * 12 + (12 - r / 60) : 48 + (periodo - 4) * 5 + (5 - r / 60);
+  const p = Math.max(0, Math.min(1, minutos / 48));
+  const rotulo = periodo > 4 ? `OT${periodo - 4}` : `${periodo}º`;
+  const rel = `${Math.floor(r / 60)}:${String(Math.floor(r % 60)).padStart(2, "0")}`;
+  return (
+    <div className="quadra-viva" title={`${rotulo} · ${rel} restantes`} aria-hidden="true">
+      <span className="aro esq" /><span className="aro dir" />
+      <span className="linha-meio" /><span className="circulo-meio" />
+      <span className="bola" style={{ left: `${4 + p * 92}%` }} />
     </div>
   );
 }

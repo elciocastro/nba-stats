@@ -233,7 +233,8 @@ export type RankRow = { player_id: number; jogador: string; posicao: string | nu
   fg_pct: number | null; fg3_pct: number | null; ft_pct: number | null; ts_pct: number | null; fga: number; fg3a: number; fta: number;
   [k: string]: number | string | null };
 export type JogoDia = { id: number; date: string; status: string | null; placar_casa: number | null; placar_fora: number | null;
-  casa: string; fora: string; casa_id: number; fora_id: number; tem_box: boolean; ao_vivo?: boolean };
+  casa: string; fora: string; casa_id: number; fora_id: number; tem_box: boolean; ao_vivo?: boolean;
+  periodo?: number | null; relogio_seg?: number | null };
 export type JogoTime = { id: number; data: string; em_casa: boolean; adversario: string; pro: number | null; contra: number | null;
   status: string | null; playoffs: boolean; resultado: "V" | "D" | null; tem_box: boolean };
 export type BoxRow = { player_id: number; jogador: string; posicao: string | null; min: number; pts: number; reb: number; ast: number;
