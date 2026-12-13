@@ -603,3 +603,43 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .star svg, .tema svg, .conta summary svg { display: block; margin: auto; }
 .star { display: inline-flex; align-items: center; }
 .gira { animation: gira 1s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
+
+/* ---------- parte 2: cartão do jogo sem pílulas ---------- */
+.game .lj { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: .8rem; font-feature-settings: "tnum" 1; }
+.game .lj th { color: var(--muted); font-weight: 500; font-size: .7rem; text-align: right; padding: 0 0 2px; }
+.game .lj td { padding: 2px 0; text-align: right; color: var(--text); }
+.game .lj td:first-child { text-align: left; color: var(--muted); }
+.game .lj td small { color: var(--muted); }
+.game .lj td.difere { color: var(--amber); }
+.game .lj tr + tr td { border-top: 1px solid var(--row); }
+.game .avisos { margin-top: 6px; font-size: .75rem; color: var(--warn-t); }
+.game .d { margin-top: 4px; line-height: 1.35; }
+.game .lj + .d, .game .avisos + .d { margin-top: 8px; }
+.game .d b { color: var(--soft); font-weight: 600; margin-right: 2px; }
+.game .b { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--row); }
+.game .b .pct { font-weight: 700; font-feature-settings: "tnum" 1; }
+
+/* tendências: lista com divisórias, sem uma caixa por linha */
+.frases { gap: 0; }
+.frase { background: none; border: 0; border-bottom: 1px solid var(--row); border-radius: 0; padding: 10px 4px; }
+.frase:hover { background: var(--panel2); }
+
+/* celular estreito: só o logo na marca, para o cabeçalho caber (data e tema não cortam) */
+@media (max-width: 480px) { .top .brand .lbl { display: none; } .top .brand .logo { margin-right: 0; } }
+
+/* Props: filtros em linha no computador, folha no celular */
+.filtros-linha > div.row:first-of-type { display: contents; }
+.filtros-linha > :last-child { flex-basis: 100%; }
+.btn.on { border-color: var(--brand); color: var(--text); }
+.btn svg { vertical-align: -2px; }
+.folha-filtros { max-height: 85vh; overflow-y: auto; }
+.filtros-col .row { flex-direction: column; align-items: stretch; gap: 12px; }
+.filtros-col .row .input { width: 100%; }
+.filtros-col > * + * { margin-top: 14px; }
+/* lista de props no celular: nome e linha numa linha só, barras menores */
+@media (max-width: 640px) {
+  .plist.props-m .prow .nm { white-space: normal; }
+  .plist.props-m .prow .nm > small { display: none; }   /* o adversário já está na linha de baixo */
+  .plist.props-m .prow .ln { white-space: nowrap; }
+  .plist.props-m .prow > svg { width: 64px; }
+}

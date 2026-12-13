@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
-import { api, api2, api3, Atuacao, Classif, Liga, LinhasJogo, Manchete, nomeCasa, Oportunidade, Resultado, tendenciasDia } from "../api";
+import { api, api2, api3, Atuacao, Classif, Inicio as InicioT, Liga, Manchete, nomeCasa, Oportunidade, Resultado, tendenciasDia } from "../api";
 import { Frase } from "./Tendencias";
 import { quandoAtualizou, usePrefs } from "../App";
 import { Bars, num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
@@ -239,18 +239,13 @@ function Hoje({ layout }: { layout: Layout }) {
               <small>{ao?.ao_vivo && <span className="pulse">● </span>}{ao?.status ?? g.status}</small>
               <span>{ao?.placar_casa != null && <strong>{ao.placar_casa}</strong>}<b>{g.casa}</b><TeamLogo id={g.casa_id} size={36} /></span>
             </div>
-            <div className="row" style={{ gap: 6, marginTop: 8 }}>
-              {g.favorito && <span className="chip">{g.favorito} por {num(g.margem)}</span>}
-              {g.blowout != null && <span className={`chip ${g.blowout >= 0.4 ? "bad" : ""}`}>risco de lavada {Math.round(100 * g.blowout)}%</span>}
-              {g.ritmo_vs_liga != null && <span className={`chip ${g.ritmo_vs_liga >= 1.5 ? "hot" : ""}`}>ritmo {g.ritmo_vs_liga > 0 ? "+" : ""}{g.ritmo_vs_liga}</span>}
-              <LinhasChips l={g.linhas_jogo} />
-              {g.props_boas > 0 && <span className="chip ok">{g.props_boas} props boas</span>}
-              {g.validacao?.status === "validada" && <span className="chip ok">validada</span>}
-            </div>
-            <div className="d">{g.fora}: {g.desfalques.fora.join(", ") || "—"}<br />{g.casa}: {g.desfalques.casa.join(", ") || "—"}</div>
+            <Linhas g={g} />
+            <Desfalques sigla={g.fora} lista={g.desfalques.fora} />
+            <Desfalques sigla={g.casa} lista={g.desfalques.casa} />
             {g.melhor && (
               <div className="b" onClick={(e) => { e.stopPropagation(); open(g.melhor!.player_id, g.melhor!.mercado); }}>
-                Maior chance: <b>{g.melhor.jogador}</b> {g.melhor.lado} {g.melhor.linha} {MK[g.melhor.mercado]} · {Math.round(100 * g.melhor.chance)}%
+                <span><b>{g.melhor.jogador}</b> {g.melhor.lado} {g.melhor.linha} {MK[g.melhor.mercado]}</span>
+                <span className={`pct ${g.melhor.lado}`}>{Math.round(100 * g.melhor.chance)}%</span>
               </div>
             )}
           </div>); })}
@@ -324,19 +319,56 @@ function TendenciasBloco({ data }: { data: string }) {
   );
 }
 
-/** Total e handicap das casas no cartão do jogo. */
-function LinhasChips({ l }: { l?: LinhasJogo | null }) {
-  if (!l) return null;
-  const dica = [l.total_media != null && l.total != null ? `Média da temporada: ${l.total_media} pontos por jogo` : "",
+type JogoHoje = InicioT["jogos"][number];
+const sinal = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v));
+
+/** Handicap e total: modelo × casa numa tabelinha; lavada e ritmo só quando chamam atenção. */
+function Linhas({ g }: { g: JogoHoje }) {
+  const l = g.linhas_jogo;
+  const difere = Math.abs(l?.dif_modelo ?? 0) >= 6;
+  const dica = l ? [l.total_media != null ? `Média da temporada: ${l.total_media} pontos por jogo` : "",
     l.pts_casa != null ? `Pontos esperados: mandante ${l.pts_casa} × visitante ${l.pts_fora}` : "",
-    l.dif_modelo != null && Math.abs(l.dif_modelo) >= 4 ? `Nosso modelo difere da casa em ${Math.abs(l.dif_modelo)} pontos de margem` : "",
-    nomeCasa(l.casa)].filter(Boolean).join("\n");
-  return <>
-    {l.total != null && <span className={`chip ${l.total_nivel === "alto" ? "hot" : ""}`} title={dica}>
-      total {l.total}{l.total_nivel === "alto" ? " · alto" : l.total_nivel === "baixo" ? " · baixo" : ""}</span>}
-    {l.favorito && <span className={`chip ${Math.abs(l.dif_modelo ?? 0) >= 6 ? "hot" : ""}`} title={dica}>casa: {l.favorito} −{l.margem}
-      {Math.abs(l.dif_modelo ?? 0) >= 6 ? " · difere do modelo" : ""}</span>}
-  </>;
+    nomeCasa(l.casa)].filter(Boolean).join("\n") : undefined;
+  const avisos = [
+    g.blowout != null && g.blowout >= 0.4 ? `risco de lavada ${Math.round(100 * g.blowout)}%` : "",
+    g.ritmo_vs_liga != null && Math.abs(g.ritmo_vs_liga) >= 1.5 ? `ritmo ${g.ritmo_vs_liga > 0 ? "alto" : "baixo"} (${sinal(g.ritmo_vs_liga)})` : "",
+    g.props_boas > 0 ? `${g.props_boas} props boas` : "",
+    g.validacao?.status === "validada" ? "validada" : "",
+  ].filter(Boolean);
+  if (!g.favorito && !l) return null;
+  return (
+    <>
+      <table className="lj" title={dica}>
+        <thead><tr><th /><th>modelo</th><th>casa</th></tr></thead>
+        <tbody>
+          <tr><td>handicap</td><td>{g.favorito ? `${g.favorito} −${num(g.margem)}` : "—"}</td>
+            <td className={difere ? "difere" : ""}>{l?.favorito ? `${l.favorito} −${l.margem}` : "—"}</td></tr>
+          <tr><td>total</td><td />
+            <td>{l?.total ?? "—"}{l?.total_nivel === "alto" || l?.total_nivel === "baixo" ? <small> {l.total_nivel}</small> : null}</td></tr>
+        </tbody>
+      </table>
+      {avisos.length > 0 && <div className="avisos">{avisos.join(" · ")}</div>}
+    </>
+  );
+}
+
+/** "BOS  fora: George, Pritchard · dúvida: Queta" (sobrenomes; só fora e dúvida). */
+function Desfalques({ sigla, lista }: { sigla: string; lista: string[] }) {
+  const fora: string[] = [], duvida: string[] = [];
+  for (const x of lista) {
+    const m = x.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+    const nome = (m ? m[1] : x).trim().split(" ").slice(1).join(" ") || (m ? m[1] : x);
+    const st = (m ? m[2] : "").toLowerCase();
+    (st.startsWith("out") ? fora : duvida).push(nome);
+  }
+  if (!fora.length && !duvida.length) return null;
+  return (
+    <div className="d"><b>{sigla}</b>
+      {fora.length > 0 && <> fora: {fora.join(", ")}</>}
+      {fora.length > 0 && duvida.length > 0 && " · "}
+      {duvida.length > 0 && <> dúvida: {duvida.join(", ")}</>}
+    </div>
+  );
 }
 
 function Destaque({ o, data, onClick }: { o: Oportunidade; data: string; onClick: () => void }) {
