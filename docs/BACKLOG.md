@@ -254,7 +254,14 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   20–30% modelo. Agora, com odd da casa, a chance final é 30% modelo + 70% casa
   sem margem (`mistura_mercado.peso_modelo`, editável na tela). As previsões
   seguem guardando a chance pura do modelo. **Recalibrar o peso por volta de
-  20/12** (e ver se algum mercado merece mais peso do modelo).
+  20/12** (e ver se algum mercado merece mais peso do modelo). **Agendado
+  para 20/12/2026**, junto com a revisão dos pesos das tendências (abaixo).
+- [x] 2h. Pesos das tendências por tipo (`config/tendencias.yaml`, `pesos` e
+  `h2h_sozinho`). Backtest 04–10/12 (300 frases × resultado, odd da casa):
+  casa/fora 79% de acerto (+37%), L10 63% (+9%), H2H 53% (−4%), "5 de 5" 50%
+  (−13%); todas juntas 57% e 0%. Com os pesos novos: 63% e +9% (as 10 do dia:
+  72% e +25%). Pesos ajustados nos mesmos dias que mediram, então **rever em
+  20/12 com 11–19/12**, que o ajuste não viu.
 - [x] 2g. Fotografia diária das zonas (`shot_zones_daily`, desde 15/11/2026);
   validar o encaixe quando houver alguns meses.
 

@@ -35,6 +35,28 @@ def test_under_h2h_e_cinco_de_cinco():
     assert r["reforcos"] == ["5 de 5 nos últimos 5"] and not r["concorda"]
 
 
+def test_h2h_sozinho_fica_de_fora_quando_desligado():
+    so_h2h = _p(janelas={"H2H": _j(5, 0), "L10": _j(10, 5)})
+    com_l5 = _p(player_id=10, janelas={"H2H": _j(5, 0), "L5": _j(5, 0), "L10": _j(10, 5)})
+    cfg = {**CFG, "h2h_sozinho": False}
+    r = td.day_trends(_rep(so_h2h, com_l5), "2026-12-12", cfg)
+    assert [x["player_id"] for x in r] == [10] and r[0]["tipo"] == "H2H"
+
+
+def test_peso_por_tipo_muda_a_frase_principal():
+    p = _p(janelas={"H2H": _j(5, 0), "L5": _j(5, 0), "L10": _j(10, 5)})
+    pesos = {**CFG["pesos"], "H2H": 0.5}
+    assert td.day_trends(_rep(p), "2026-12-12", {**CFG, "pesos": pesos})[0]["tipo"] == "L5"
+
+
+def test_config_do_projeto_e_nome_antigo(tmp_path):
+    cfg = td.load_config()
+    assert cfg["pesos"]["local"] > cfg["pesos"]["L10"] > cfg["pesos"]["H2H"] > cfg["pesos"]["L5"]
+    velho = tmp_path / "t.yaml"
+    velho.write_text("peso_l5: 0.7\n", encoding="utf-8")
+    assert td.load_config(velho)["pesos"]["L5"] == 0.7
+
+
 def test_linha_de_referencia_e_sem_tendencia_ficam_de_fora():
     fraco = _p(janelas={"L10": _j(10, 6)})
     assert td.day_trends(_rep(_p(linha_ref=True), fraco), "2026-12-12", CFG) == []

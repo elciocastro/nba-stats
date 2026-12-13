@@ -10,4 +10,15 @@ min_jogos:                 # amostra mínima por janela (empates na linha não c
   local: 8                 # em casa ou fora, como hoje
   b2b: 4                   # sem descanso (2º jogo seguido), se hoje for assim
 max_frases: 60
-peso_l5: 0.95             # desconto na força do "5 de 5" (amostra pequena)
+# Peso na força de cada tipo de frase (ordem da lista, bloco do Início e as 3
+# do resumo). Backtest 04-10/12 (300 frases, linhas da casa): casa/fora 79% de
+# acerto, L10 63%, H2H 53%, "5 de 5" 50%. Rever com mais dias.
+pesos:
+  L5: 0.85                 # "5 de 5": a casa já ajusta a linha de quem está em sequência
+  L10: 1.05
+  L20: 1.0
+  H2H: 0.9
+  temporada: 1.0
+  local: 1.1               # em casa / fora de casa
+  b2b: 1.0
+h2h_sozinho: false         # H2H só vira frase com outro sinal do mesmo lado

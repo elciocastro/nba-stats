@@ -149,6 +149,7 @@ def overlay_live(jogos: list[dict[str, Any]], live: list[dict[str, Any]]) -> lis
         out.append({**j, "status": g["status_texto"] or j["status"], "ao_vivo": g["status"] == 2,
                     "placar_casa": g["placar_casa"] if g["status"] >= 2 else j["placar_casa"],
                     "placar_fora": g["placar_fora"] if g["status"] >= 2 else j["placar_fora"],
+                    "periodo": g.get("periodo"), "relogio_seg": g.get("relogio_seg"),
                     "tem_box": j["tem_box"] or (g["status"] >= 2 and bool(g["jogadores"]))})
     return out
 

@@ -120,6 +120,8 @@ def test_troca_vira_um_item(conn, loaded):
 
 def test_rodada_classificacao_e_lideres(loaded):
     assert liga.last_round_date(loaded, "2026-11-06") == "2026-11-05"
+    # o próprio dia entra quando os jogos já terminaram: não pula para uma rodada velha
+    assert liga.last_round_date(loaded, "2026-11-05") == "2026-11-05"
     [r] = liga.results(loaded, "2026-11-05")
     assert (r["vencedor"], r["margem"]) == ("GSW", 10)
     assert r["cestinha_casa"]["pts"] == 25 and r["cestinha_fora"]["jogador"] == "Novato Cai"
