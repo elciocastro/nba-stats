@@ -19,8 +19,12 @@ FINAL = "home_team_score IS NOT NULL AND visitor_team_score IS NOT NULL"
 # ---------- última rodada ----------
 
 def last_round_date(conn: sqlite3.Connection, before: str) -> str | None:
-    """Última data antes de ``before`` com jogos encerrados e box score."""
-    r = conn.execute(f"""SELECT MAX(g.date) FROM games g WHERE g.date < ? AND {FINAL}
+    """Data mais recente até ``before`` (inclusive) com jogos encerrados e box score.
+
+    Inclui o próprio dia para a "última rodada" refletir os jogos que já
+    terminaram hoje (o dia do site vira às 4h de Nova York), em vez de pular
+    para uma rodada antiga quando a véspera tem até box score."""
+    r = conn.execute(f"""SELECT MAX(g.date) FROM games g WHERE g.date <= ? AND {FINAL}
                          AND EXISTS (SELECT 1 FROM player_game_stats s WHERE s.game_id = g.id)""", (before,)).fetchone()
     return r[0] if r else None
 

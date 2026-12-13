@@ -31,7 +31,10 @@ DEFAULTS: dict[str, Any] = {
     "min_jogos": {"L10": 8, "L20": 16, "H2H": 3, "temporada": 15, "local": 8, "b2b": 4},
     "minimo_pct_temporada": 75,
     "max_frases": 60,
-    "peso_l5": 0.95,
+    # peso na força por tipo de frase (backtest 04-10/12: casa/fora e L10 se
+    # pagaram, o "5 de 5" e o H2H sozinho não)
+    "pesos": {"L5": 0.95, "L10": 1.0, "L20": 1.0, "H2H": 1.0, "temporada": 1.0, "local": 1.0, "b2b": 1.0},
+    "h2h_sozinho": True,       # False: H2H só vira frase com outro sinal do mesmo lado
 }
 NOMES = {"pts": "pontos", "reb": "rebotes", "ast": "assistências", "pra": "PRA", "pr": "pontos + rebotes",
          "pa": "pontos + assistências", "ra": "rebotes + assistências", "fg3m": "bolas de 3", "fg3a": "tentativas de 3",
@@ -42,7 +45,11 @@ NOMES = {"pts": "pontos", "reb": "rebotes", "ast": "assistências", "pra": "PRA"
 def load_config(path: str | Path = DEFAULT_CONFIG) -> dict[str, Any]:
     p = Path(path)
     data = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.exists() else {}
-    return {**DEFAULTS, **data, "min_jogos": {**DEFAULTS["min_jogos"], **(data.get("min_jogos") or {})}}
+    pesos = {**DEFAULTS["pesos"], **(data.get("pesos") or {})}
+    if "peso_l5" in data and "L5" not in (data.get("pesos") or {}):
+        pesos["L5"] = data["peso_l5"]  # nome antigo
+    return {**DEFAULTS, **data, "pesos": pesos,
+            "min_jogos": {**DEFAULTS["min_jogos"], **(data.get("min_jogos") or {})}}
 
 
 def wilson(k: int, n: int, z: float = 1.28) -> float:
@@ -93,7 +100,6 @@ def player_facts(p: dict[str, Any], stat: str, day: str, em_casa: bool | None, c
     l5 = _decididos(jan.get("L5"))
     if l5[1] == 5 and l5[0] in (0, 5):
         f5 = _fato("L5", *l5, {**cfg, "min_jogos": {"L5": 5}}, minimo=100)
-        f5["forca"] *= cfg.get("peso_l5", 0.95)  # 5 de 5 é pouca amostra: com 9 de 10 junto, o L10 vira a frase
         fatos.append(f5)
     for tipo in ("L10", "L20", "H2H"):
         fatos.append(_fato(tipo, *_decididos(jan.get(tipo)), cfg))
@@ -107,7 +113,11 @@ def player_facts(p: dict[str, Any], stat: str, day: str, em_casa: bool | None, c
         descanso = (date.fromisoformat(day) - date.fromisoformat(str(todos[0]["date"])[:10])).days
         if descanso == 1:
             fatos.append(_fato("b2b", *_contar([g for g in todos if g.get("descanso") == 1], stat, linha), cfg))
-    return [f for f in fatos if f]
+    fatos = [f for f in fatos if f]
+    pesos = cfg.get("pesos") or DEFAULTS["pesos"]
+    for f in fatos:
+        f["forca"] *= pesos.get(f["tipo"], 1.0)
+    return fatos
 
 
 def _texto(f: dict[str, Any], nome: str, linha: float, stat: str, adv: str, em_casa: bool | None) -> str:
@@ -150,6 +160,9 @@ def day_trends(reports: dict[str, list[dict[str, Any]]], day: str, cfg: dict[str
                 fatos.sort(key=lambda f: f["forca"], reverse=True)
                 top = fatos[0]
                 lado = top["lado"]
+                if not cfg.get("h2h_sozinho", True) and top["tipo"] == "H2H" and \
+                        not any(f["lado"] == lado for f in fatos[1:]):
+                    continue  # H2H sozinho (às vezes de outras temporadas) não se pagou
                 extras = [_reforco(f, p["adversario"], em_casa) for f in fatos[1:] if f["lado"] == lado]
                 contra = [_reforco(f, p["adversario"], em_casa) for f in fatos[1:] if f["lado"] != lado]
                 chance = p.get("p_over") if lado == "over" else p.get("p_under")
