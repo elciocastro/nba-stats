@@ -213,6 +213,21 @@ def range_start(conn, today: date, days: int) -> str:
     return start.isoformat()
 
 
+def stale_dates(conn, today: date, days: int = 7) -> list[str]:
+    """Dias passados (até ``days`` atrás) com jogo que não ficou 'Final'.
+
+    A agenda só olha hoje e amanhã: o jogo que terminou depois da última
+    leitura do dia fica com o status de quando foi lido ("3rd Qtr") e sem
+    placar. O LeagueGameLog corrige os jogos normais, mas não os que ficam
+    fora dele (final da Copa NBA). Reler a agenda desses dias fecha o jogo.
+    """
+    rows = conn.execute(
+        "SELECT DISTINCT date FROM games WHERE date >= ? AND date < ?"
+        " AND (home_team_score IS NULL OR COALESCE(status, '') NOT LIKE 'Final%') ORDER BY date",
+        ((today - timedelta(days=days)).isoformat(), today.isoformat())).fetchall()
+    return [r[0] for r in rows]
+
+
 def sync_schedule(conn, source: DataSource, dates: list[str]) -> dict[str, int]:
     """Grava os jogos dos dias pedidos, inclusive os que ainda vão acontecer.
 
@@ -319,7 +334,8 @@ def refresh(conn, source: DataSource, injury_source: InjurySource | None,
 
     def work() -> dict[str, Any]:
         stats = sync_range(conn, source, range_start(conn, today, 2), today.isoformat())
-        agenda = sync_schedule(conn, source, [today.isoformat(), (today + timedelta(days=1)).isoformat()])
+        dias = [*stale_dates(conn, today), today.isoformat(), (today + timedelta(days=1)).isoformat()]
+        agenda = sync_schedule(conn, source, dias)
         inj = sync_injuries(conn, injury_source) if injury_source else {"injuries": 0}
         # zonas de arremesso: fotografia da temporada, basta uma vez a cada 12 h
         season = today.year if today.month >= 10 else today.year - 1
