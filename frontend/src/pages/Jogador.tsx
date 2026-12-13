@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Aviso } from "../icones";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -142,8 +142,8 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
       <div className="split jog">
         <div className="col" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <div className="heat o-heat">
-            {Object.entries(d.janelas).map(([k, w]) => (
-              <div key={k} style={heat(w.pct)} onClick={() => setWin(k)}>
+            {Object.entries(d.janelas).map(([k, w], i) => (
+              <div key={k} style={{ ...heat(w.pct), "--i": i } as CSSProperties} onClick={() => setWin(k)}>
                 <div className="l">{k}</div><div className="v">{w.pct == null ? "—" : `${w.pct}%`}</div>
                 <div className="s">{w.jogos ? `${w.over}/${w.jogos - (w.empates ?? 0)}${w.empates ? ` · ${w.empates} emp.` : ""} · méd ${w.media}` : "sem jogos"}</div>
               </div>

@@ -377,7 +377,9 @@ function DvpTab({ mercado }: { mercado: string }) {
         <span className="muted small">Média cedida por jogo a cada posição em {MARKETS[mercado]}. Rank 30 = cede mais (verde = alvo bom).</span>
       </div>
       {q.isLoading ? <Esqueleto /> :
-        <DataTable data={rows} columns={columns} cellClass={cls} initialSort={[{ id: `${q.data?.grupos[0]}_rank`, desc: true }]} maxHeight={900} />}
+        <div className="dvp-tab linhas-entram" key={`${mercado}-${recente}-${soHoje}`}>
+          <DataTable data={rows} columns={columns} cellClass={cls} initialSort={[{ id: `${q.data?.grupos[0]}_rank`, desc: true }]} maxHeight={900} stagger />
+        </div>}
     </>
   );
 }

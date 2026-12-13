@@ -6,16 +6,58 @@ export type Tema = "escuro" | "claro" | "sistema";
 export type Site = { nome: string; subtitulo?: string | null; cor_destaque: string; tema_padrao: Tema };
 
 export function Logo({ size = 26 }: { size?: number }) {
+  // No hover, a gota/bola do logo sai do ciclo e acompanha o ponteiro dentro do quadro.
+  const seguir = (e: React.MouseEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const s = e.currentTarget.style;
+    s.setProperty("--mx", String(((e.clientX - r.left) / r.width) * 2 - 1));
+    s.setProperty("--my", String(((e.clientY - r.top) / r.height) * 2 - 1));
+  };
+  const soltar = (e: React.MouseEvent<SVGSVGElement>) => {
+    e.currentTarget.style.setProperty("--mx", "0");
+    e.currentTarget.style.setProperty("--my", "0");
+  };
   return (
-    <svg className="logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="var(--brand)" />
-      <g fill="none" stroke="var(--brand-ink)" strokeWidth="3.6" strokeLinecap="round">
-        <circle cx="32" cy="32" r="21" />
-        <path d="M32 11 V53 M11 32 H53" />
-        <path d="M17.5 17 C25 24 25 40 17.5 47" />
-        <path d="M46.5 17 C39 24 39 40 46.5 47" />
+    <svg className="logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"
+      onMouseMove={seguir} onMouseLeave={soltar}
+      style={{ "--mx": 0, "--my": 0 } as React.CSSProperties}>
+      <g className="logo-quadra">
+        <rect x="3" y="3" width="58" height="58" rx="13" fill="var(--panel)" stroke="var(--brand)" strokeWidth="4.2" />
+        <path d="M18 58 V26 H46 V58" fill="none" stroke="var(--text)" strokeWidth="4.2" strokeLinejoin="round" />
+        <circle cx="32" cy="26" r="9" fill="none" stroke="var(--brand)" strokeWidth="3.8" />
+        <circle className="logo-gota" cx="32" cy="26" r="4.2" fill="var(--brand)" />
+      </g>
+      <g className="logo-cheia">
+        <rect width="64" height="64" rx="14" fill="var(--brand)" />
+        <g fill="none" stroke="var(--brand-ink)" strokeWidth="3.6" strokeLinecap="round">
+          <circle cx="32" cy="32" r="21" />
+          <path d="M32 11 V53 M11 32 H53" />
+          <path d="M17.5 17 C25 24 25 40 17.5 47" />
+          <path d="M46.5 17 C39 24 39 40 46.5 47" />
+        </g>
       </g>
     </svg>
+  );
+}
+
+/** Nome da marca: em "Garrafão", a bola rola do G pelas letras e ocupa o lugar do "o". */
+export function MarcaNome({ nome }: { nome: string }) {
+  if (nome.trim().toLowerCase() !== "garrafão") return <span className="lbl">{nome}</span>;
+  return (
+    <span className="lbl marca-anim" aria-label={nome}>
+      Garrafã<span className="marca-o">
+        <span className="marca-o-txt">o</span>
+        <svg className="marca-bola" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="11" fill="var(--brand)" />
+          <g fill="none" stroke="var(--brand-ink)" strokeWidth="1.7" strokeLinecap="round">
+            <path d="M12 1 V23 M1 12 H23" />
+            <path d="M5 4 C9.5 8 9.5 16 5 20" />
+            <path d="M19 4 C14.5 8 14.5 16 19 20" />
+          </g>
+          <ellipse cx="8.4" cy="7.4" rx="3.4" ry="2.4" fill="#fff" opacity=".3" transform="rotate(-32 8.4 7.4)" />
+        </svg>
+      </span>
+    </span>
   );
 }
 

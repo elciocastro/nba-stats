@@ -1,5 +1,6 @@
 :root {
   --font: "Instrument Sans Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Barlow Condensed", "Instrument Sans Variable", system-ui, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
   /* movimento (tasteskill motion.md): uma curva de UI, uma de entrada; nada passa da marca */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-enter: cubic-bezier(.22, 1, .36, 1);
@@ -46,7 +47,7 @@ button, input, select { font: inherit; color: inherit; }
 /* estrutura */
 .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px;
   padding: 10px 20px; background: var(--topbar); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-.brand { font-weight: 800; letter-spacing: -.01em; font-size: 1.05rem; white-space: nowrap; }
+.brand { font-family: var(--display); font-weight: 800; letter-spacing: .02em; font-size: 1.2rem; white-space: nowrap; }
 .nav { display: flex; gap: 4px; } .nav a { white-space: nowrap; }
 .nav a { padding: 6px 12px; border-radius: 8px; color: var(--soft); }
 .nav a.active { background: var(--panel2); color: var(--text); }
@@ -112,8 +113,10 @@ h2 { font-size: 1.02rem; color: var(--text); letter-spacing: -.005em; margin: 26
 .game .t { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; }
 .game .t small { color: var(--muted); font-weight: 500; font-size: .8rem; }
 .game .d { color: var(--muted); font-size: .75rem; margin-top: 6px; }
-.game .b { margin-top: 8px; font-size: .82rem; cursor: pointer; }
+.game .b { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--row); font-size: .82rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .game .b:hover b { text-decoration: underline; }
+.game.ao-vivo { border-color: color-mix(in srgb, var(--under) 42%, var(--line)); }
 
 /* lista de jogadores */
 .plist { display: flex; flex-direction: column; }
@@ -155,9 +158,9 @@ input[type=range] { width: 100%; accent-color: var(--brand); }
 .login { max-width: 320px; margin: 18vh auto; display: flex; flex-direction: column; gap: 10px; }
 @media (max-width: 1000px) { .split > div:last-child { order: -1; } }
 @media (max-width: 760px) {
-  .top .input[type=date] { width: 132px; padding: 5px 6px; font-size: .8rem; }
+  .top .input[type=date] { width: 118px; padding: 5px 5px; font-size: .78rem; }
   .top .toggle { font-size: .75rem; }
-  .top { gap: 8px; } .top .brand .lbl { display: none; } .top .upd { padding: 5px 9px; }
+  .top { gap: 6px; padding: 8px 10px; } .top .brand { font-size: 1.05rem; } .top .brand .logo { width: 24px; height: 24px; margin-right: 5px; } .top .upd { padding: 5px 8px; }
   .bottom { box-shadow: 0 -6px 16px var(--shadow); }
 }
 .star { background: none; border: 0; cursor: pointer; color: var(--star); font-size: 1.05rem; padding: 0 4px; line-height: 1; }
@@ -202,20 +205,59 @@ table.t td .prog { margin: 0; }
 .nav a { padding: 6px 10px; }
 @media (max-width: 1440px) { .upd .lbl { display: none; } }
 @media (max-width: 1400px) { .top { gap: 10px; } .nav { gap: 2px; } .nav a { padding: 6px 7px; font-size: .92rem; }
-  .top .brand .lbl, .upd-wrap .ult { display: none; } }
-@media (max-width: 1180px) { .top .toggle { font-size: .75rem; } .nav a { padding: 6px 5px; font-size: .85rem; } .top .brand .lbl { display: none; } }
+  .upd-wrap .ult { display: none; } }
+@media (max-width: 1180px) { .top .toggle { font-size: .75rem; } .nav a { padding: 6px 5px; font-size: .85rem; } }
 @media (max-width: 760px) { .conta { display: none; } .alerta { padding: 8px 14px; } }
 .fixa1 td:first-child, .fixa1 th:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
 .fixa1 thead th:first-child { z-index: 3; }
 @media (max-width: 760px) { .fixa1 td:first-child { max-width: 150px; overflow: hidden; text-overflow: ellipsis; } }
 
-.brand .logo { width: 26px; height: 26px; border-radius: 7px; vertical-align: middle; margin-right: 6px; }
+.brand .logo { width: 26px; height: 26px; border-radius: 7px; vertical-align: middle; margin-right: 6px; transition: transform var(--m-out) var(--ease); overflow: visible; }
+.brand .logo-quadra, .brand .logo-cheia { transform-box: fill-box; transform-origin: center; }
+.brand .logo-quadra { animation: logo-quadra 7s ease-in-out infinite; }
+.brand .logo-cheia { animation: logo-bola-cheia 7s ease-in-out infinite; opacity: 0; }
+.brand .logo-gota { transform-box: fill-box; transform-origin: center; animation: logo-gota 7s ease-in-out infinite; }
+.brand:hover .logo { transform: translateY(-1px); }
+@keyframes logo-quadra {
+  0%, 38% { opacity: 1; transform: scale(1); }
+  46%, 84% { opacity: 0; transform: scale(.86); }
+  92%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes logo-bola-cheia {
+  0%, 38% { opacity: 0; transform: scale(.86) rotate(-18deg); }
+  46%, 84% { opacity: 1; transform: scale(1) rotate(0deg); }
+  92%, 100% { opacity: 0; transform: scale(.86) rotate(18deg); }
+}
+@keyframes logo-gota {
+  0%, 10% { transform: translateY(-16px) scale(.85); opacity: 0; }
+  20% { transform: translateY(0) scale(1.08); opacity: 1; }
+  28%, 100% { transform: translateY(0) scale(1); opacity: 1; }
+}
 .brand { display: inline-flex; align-items: center; }
+.marca-anim { position: relative; display: inline-flex; align-items: baseline; }
+.marca-o { display: inline-block; width: .52em; text-align: center; }
+.marca-o-txt { display: inline-block; animation: marca-o-sumir 10s ease-in-out infinite; }
+/* a bola começa sobre o G, rola pela palavra e para centrada no "o" (esquerda em % = largura da palavra, então não depende da fonte) */
+.marca-bola { position: absolute; left: 0; bottom: .1em; width: .58em; height: .58em; z-index: 2;
+  pointer-events: none; transform-origin: 50% 50%; animation: marca-bola-rolar 10s cubic-bezier(.45, .05, .35, 1) infinite; }
+/* rola rente à linha de base e, ao chegar no "o", sobe e se encaixa no lugar da letra */
+@keyframes marca-bola-rolar {
+  0%, 45% { left: 0; bottom: .1em; opacity: 0; transform: rotate(0deg) scale(.8); }
+  46% { left: 0; bottom: .1em; opacity: 1; transform: rotate(0deg) scale(1); }
+  68% { left: calc(100% - .55em); bottom: .1em; opacity: 1; transform: rotate(540deg) scale(1); }
+  72% { left: calc(100% - .55em); bottom: .34em; opacity: 1; transform: rotate(540deg) scale(1.08); }
+  77%, 89% { left: calc(100% - .55em); bottom: .30em; opacity: 1; transform: rotate(540deg) scale(1); }
+  94%, 100% { left: calc(100% - .55em); bottom: .30em; opacity: 0; transform: rotate(540deg) scale(.85); }
+}
+@keyframes marca-o-sumir {
+  0%, 64% { opacity: 1; }
+  69%, 91% { opacity: 0; }
+  95%, 100% { opacity: 1; }
+}
 .tema { background: none; border: 1px solid var(--line); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; color: var(--soft); }
 .aviso { color: var(--warn-t); }
 .nav a { white-space: nowrap; }
 @media (max-width: 1360px) { .nav a { padding: 6px 7px; font-size: .9rem; } .top { gap: 10px; } }
-@media (max-width: 1240px) { .top .brand .lbl { display: none; } }
 
 /* login: meia quadra ao fundo, brilho da cor de destaque e bola quicando */
 .login-bg { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
@@ -312,8 +354,11 @@ table.cls .pos { color: var(--muted); width: 18px; }
    prefers-reduced-motion.
    ===================================================================== */
 
-/* tipografia: rótulos e números com cara de dado */
-h1 { font-weight: 600; letter-spacing: -.02em; font-size: 1.6rem; }
+/* tipografia: display esportiva nos títulos/placares e dígitos tabulares nos dados */
+h1 { font-family: var(--display); font-weight: 700; letter-spacing: .01em; font-size: 1.85rem; line-height: 1.2; margin: 0 0 12px; }
+.row > h1, .secao > h1 { margin-bottom: 0; }
+.row:has(> h1), .secao:has(> h1) { margin-bottom: 10px; }
+.game .t, .placarao .pts, .destaque-dia .nm, .hero .n { font-family: var(--display); letter-spacing: .01em; }
 .kpi .v, .gs .v, .prow .ed .v, .hero .n { font-feature-settings: "tnum" 1; }
 .kpi .v { font-weight: 650; font-size: 1.45rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
@@ -407,11 +452,13 @@ table.t tr { transition: background-color var(--m-out) var(--ease); }
 
 /* login: refletores (React Bits LightRays) atrás da quadra */
 .login-bg .raios { position: absolute; inset: 0; z-index: -2; opacity: .9; }
-.login.cartao h1.brand { font-size: 1.5rem; letter-spacing: -.02em; }
+.login.cartao h1.brand { font-size: 1.85rem; letter-spacing: .02em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; animation-iteration-count: 1 !important; }
   .main > .pagina { animation: none; }
+  .brand .logo-quadra { opacity: 1; } .brand .logo-cheia { opacity: 0; }
+  .marca-o-txt { opacity: 1 !important; } .marca-bola { display: none; }
 }
 
 /* painel que recolhe (no celular vem fechado) */
@@ -498,7 +545,9 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .games.hoje { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
 .conf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .conf > span { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
-.conf strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.conf > span b { font-family: var(--display); font-size: 1.25rem; letter-spacing: .02em; }
+.conf strong { font-family: var(--display); font-size: 1.75rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.conf strong.perdeu { color: var(--muted); font-weight: 700; }
 .conf small { color: var(--muted); text-align: center; }
 .game:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* box score: destaque contra a média */
@@ -604,6 +653,58 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .star { display: inline-flex; align-items: center; }
 .gira { animation: gira 1s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
 
+/* ===== inovações de movimento: ao vivo, logo, linha que mexeu, calor, confete e quadra ===== */
+
+/* ponto "ao vivo" que pulsa e o card em andamento que respira de leve */
+.pulse { display: inline-block; color: var(--under); transform-origin: center; animation: pulso-vivo 1.6s ease-in-out infinite; }
+@keyframes pulso-vivo { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.78); } }
+.game.ao-vivo { animation: game-respira 3.6s ease-in-out infinite; }
+@keyframes game-respira { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px var(--brand-soft); } }
+
+/* no hover da marca, a bola do logo para o ciclo e segue o ponteiro */
+.brand .logo-gota { transition: transform .18s var(--ease); }
+.brand:hover .logo-quadra { animation: none; opacity: 1; transform: none; }
+.brand:hover .logo-cheia { animation: none; opacity: 0; }
+.brand:hover .logo-gota { animation: none; transform: translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 10px)); }
+
+/* selo "a linha mexeu": dois toques de pulso por ciclo, sem cansar */
+.chip.mexeu { animation: mexe-pulso 3.6s ease-in-out infinite; }
+@keyframes mexe-pulso {
+  0%, 62%, 100% { box-shadow: 0 0 0 0 transparent; }
+  68% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 30%, transparent); }
+  74% { box-shadow: 0 0 0 0 transparent; }
+  80% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 30%, transparent); }
+  88% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* tabela de calor: a cor cruza em cascata quando troca o stat */
+.heat > div { transition: background-color .42s var(--ease), color .42s var(--ease); transition-delay: calc(var(--i, 0) * 45ms); }
+.dvp-tab tbody tr { --i: 0; }
+.dvp-tab td { transition: background-color .42s var(--ease), color .42s var(--ease); transition-delay: calc(var(--i, 0) * 18ms); }
+.dvp-tab.linhas-entram tbody tr { animation: linha-entra .34s var(--ease-enter) both; animation-delay: calc(var(--i, 0) * 16ms); }
+@keyframes linha-entra { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+/* confete: cai uma vez quando a aposta bate */
+.confete { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 90; }
+.confete i { position: absolute; top: -6vh; border-radius: 2px; animation: confete-cai linear forwards; }
+@keyframes confete-cai {
+  0% { transform: translate3d(0, -6vh, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--dx, 0), 108vh, 0) rotate(var(--giro, 540deg)); opacity: .85; }
+}
+
+/* quadra do jogo ao vivo: a bola corre conforme o relógio */
+.quadra-viva { position: relative; height: 30px; margin-top: 10px; border-radius: 8px; overflow: hidden;
+  background: var(--panel2); border: 1px solid var(--line); }
+.quadra-viva::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--line); border-radius: 4px; opacity: .7; }
+.quadra-viva .linha-meio { position: absolute; top: 4px; bottom: 4px; left: 50%; width: 1px; background: var(--line); }
+.quadra-viva .circulo-meio { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+  border: 1px solid var(--line); border-radius: 50%; }
+.quadra-viva .aro { position: absolute; top: 50%; width: 6px; height: 14px; margin-top: -7px; border: 1.5px solid var(--line); border-radius: 3px; }
+.quadra-viva .aro.esq { left: 8px; border-right: 0; } .quadra-viva .aro.dir { right: 8px; border-left: 0; }
+.quadra-viva .bola { position: absolute; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; transform: translateX(-50%);
+  border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); transition: left 1.4s linear; }
+.quadra-viva .bola::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 1px solid var(--brand-ink); opacity: .5; }
+
 /* ---------- parte 2: cartão do jogo sem pílulas ---------- */
 .game .lj { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: .8rem; font-feature-settings: "tnum" 1; }
 .game .lj th { color: var(--muted); font-weight: 500; font-size: .7rem; text-align: right; padding: 0 0 2px; }
@@ -616,7 +717,6 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .game .d { margin-top: 4px; line-height: 1.35; }
 .game .lj + .d, .game .avisos + .d { margin-top: 8px; }
 .game .d b { color: var(--soft); font-weight: 600; margin-right: 2px; }
-.game .b { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--row); }
 .game .b .pct { font-weight: 700; font-feature-settings: "tnum" 1; }
 
 /* tendências: lista com divisórias, sem uma caixa por linha */
@@ -624,8 +724,12 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
 .frase { background: none; border: 0; border-bottom: 1px solid var(--row); border-radius: 0; padding: 10px 4px; }
 .frase:hover { background: var(--panel2); }
 
-/* celular estreito: só o logo na marca, para o cabeçalho caber (data e tema não cortam) */
-@media (max-width: 480px) { .top .brand .lbl { display: none; } .top .brand .logo { margin-right: 0; } }
+/* celular estreito: a marca (com a bola animada) fica; o rótulo "BetânIAG" vira só a caixinha e a data encolhe */
+@media (max-width: 480px) {
+  .top .toggle { font-size: 0; gap: 0; } .top .toggle input { margin: 0; }
+  .top .toggle::after { content: "IA"; font-size: .72rem; margin-left: 3px; }
+  .top .input[type=date] { width: 104px; font-size: .74rem; padding: 5px 3px; }
+}
 
 /* Props: filtros em linha no computador, folha no celular */
 .filtros-linha > div.row:first-of-type { display: contents; }
@@ -642,4 +746,13 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
   .plist.props-m .prow .nm > small { display: none; }   /* o adversário já está na linha de baixo */
   .plist.props-m .prow .ln { white-space: nowrap; }
   .plist.props-m .prow > svg { width: 64px; }
+}
+/* tablet / janela estreita (menu com 10 itens): só o logo animado (o nome volta acima de 1100 px) e o menu
+   rola de lado no próprio espaço, para a data, o tema e a conta não saírem da tela */
+@media (max-width: 1100px) and (min-width: 761px) {
+  .top .brand .lbl { display: none; } .top .toggle { font-size: 0; } .top .toggle input { margin: 0; }
+  .top .nav { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+  .top .nav::-webkit-scrollbar { display: none; }
+  .top .nav a { flex-shrink: 0; }
+  .top .sp { display: none; }
 }

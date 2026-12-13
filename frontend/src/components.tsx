@@ -80,10 +80,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api, Favoritos } from "./api";
 
-export function DataTable<T>({ data, columns, onRow, cellClass, initialSort, maxHeight = 680 }: {
+export function DataTable<T>({ data, columns, onRow, cellClass, initialSort, maxHeight = 680, stagger = false }: {
   data: T[]; columns: ColumnDef<T, any>[]; onRow?: (r: T) => void;
   cellClass?: (r: T, col: string) => string | React.CSSProperties | undefined;
-  initialSort?: SortingState; maxHeight?: number;
+  initialSort?: SortingState; maxHeight?: number; stagger?: boolean;
 }) {
   const [sorting, setSorting] = useState<SortingState>(initialSort ?? []);
   const table = useReactTable({ data, columns, state: { sorting }, onSortingChange: setSorting,
@@ -98,8 +98,9 @@ export function DataTable<T>({ data, columns, onRow, cellClass, initialSort, max
               {{ asc: " ▲", desc: " ▼" }[h.column.getIsSorted() as string] ?? ""}
             </th>))}</tr>))}
         </thead>
-        <tbody>{table.getRowModel().rows.map((r) => (
-          <tr key={r.id} onClick={onRow ? () => onRow(r.original) : undefined} style={onRow ? { cursor: "pointer" } : undefined}>
+        <tbody>{table.getRowModel().rows.map((r, i) => (
+          <tr key={r.id} onClick={onRow ? () => onRow(r.original) : undefined}
+            style={{ ...(onRow ? { cursor: "pointer" } : {}), ...(stagger ? { "--i": i } : {}) } as React.CSSProperties}>
             {r.getVisibleCells().map((c) => {
               const x = cellClass?.(r.original, c.column.id);
               return <td key={c.id} className={typeof x === "string" ? x : undefined} style={typeof x === "object" ? x : undefined}>

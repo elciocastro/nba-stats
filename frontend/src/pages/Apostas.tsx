@@ -8,6 +8,7 @@ import { Esqueleto } from "../App";
 import { StickyNote, Trash2 } from "lucide-react";
 import { Aviso, StatusIcon } from "../icones";
 import { ListaAlvos } from "../movimento";
+import { confete } from "../confete";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", pr: "PR", pa: "PA", ra: "RA",
   fg3m: "3FM", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers" };
@@ -18,7 +19,11 @@ export default function Apostas() {
   const [todas, setTodas] = useState(false);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["apostas", status, todas], queryFn: () => api2.apostas(status, todas) });
-  const conferir = useMutation({ mutationFn: api2.conferir, onSuccess: () => qc.invalidateQueries({ queryKey: ["apostas"] }) });
+  const conferir = useMutation({ mutationFn: api2.conferir, onSuccess: (r) => {
+    qc.invalidateQueries({ queryKey: ["apostas"] });
+    const ganhas = (r.conferidas["ganha"] ?? 0) + (r.conferidas["múltipla ganha"] ?? 0);
+    if (ganhas > 0) confete(Math.min(70 + ganhas * 25, 200));
+  } });
   const apagar = useMutation({ mutationFn: api2.apagarAposta, onSuccess: () => qc.invalidateQueries({ queryKey: ["apostas"] }) });
 
   if (q.isLoading) return <Esqueleto />;

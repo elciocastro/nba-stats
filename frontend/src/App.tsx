@@ -19,7 +19,7 @@ const Glossario = pagina(() => import("./pages/Glossario"));
 const Tendencias = pagina(() => import("./pages/Tendencias"));
 const MultiplaPage = pagina(() => import("./pages/Multipla"));
 import { BarraMultipla } from "./multipla";
-import { BolaQuicando, BotaoTema, Logo, Site, useMarca } from "./marca";
+import { BolaQuicando, BotaoTema, Logo, MarcaNome, Site, useMarca } from "./marca";
 import { ArrowLeftRight, BookOpen, ChartBar, CircleDollarSign, Ellipsis, Gem, Home, KeyRound, Layers, LayoutGrid, ListOrdered, LucideIcon, Radio, RotateCw,
   LogOut, Settings, Stethoscope, Target, TrendingUp } from "lucide-react";
 import { Aviso } from "./icones";
@@ -56,7 +56,7 @@ function Login({ modo, onOk, site }: { modo: Modo; onOk: () => void; site?: Site
       try { await api.login(login, s); onOk(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
     }}>
       <BolaQuicando />
-      <h1 className="brand" style={{ gap: 8, justifyContent: "center" }}>{site?.nome ?? "NBA Stats"}</h1>
+      <h1 className="brand" style={{ gap: 8, justifyContent: "center" }}><MarcaNome nome={site?.nome ?? "NBA Stats"} /></h1>
       {site?.subtitulo && <p className="muted small" style={{ margin: "-4px 0 4px", textAlign: "center" }}>{site.subtitulo}</p>}
       {modo === "usuarios" && <input className="input" placeholder="Login" value={login} autoFocus autoComplete="username"
         autoCapitalize="none" onChange={(e) => setLogin(e.target.value)} />}
@@ -136,7 +136,7 @@ function Shell() {
   return (
     <Ctx.Provider value={{ data, setData, betaniag, setBetaniag }}>
       <header className="top">
-        <NavLink to="/" className="brand"><Logo /><span className="lbl">{m?.site?.nome ?? "NBA Stats"}</span></NavLink>
+        <NavLink to="/" className="brand"><Logo /><MarcaNome nome={m?.site?.nome ?? "NBA Stats"} /></NavLink>
         <nav className="nav">
           <NavLink to="/" end>Início</NavLink>
           <NavLink to="/props">Props</NavLink>
