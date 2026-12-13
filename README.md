@@ -174,7 +174,7 @@ O IP do WSL muda quando o Windows reinicia; aí refaça o `portproxy`
 
 Fora de casa: use uma VPN privada entre os seus aparelhos (ex.: Tailscale),
 em vez de abrir a porta para a internet. O login é por HTTP simples; na
-rede de casa serve, na internet precisa de HTTPS (6.4 do backlog).
+rede de casa serve, na internet precisa de HTTPS (como na VPS abaixo).
 
 ### Site (API + React)
 
@@ -187,10 +187,12 @@ times e jogos, guardados no banco e separados por usuário (no primeiro acesso\n
 **Ao Vivo**: placar dos jogos e, por jogador, o parcial em pontos, rebotes,
 assistências, bolas de 3 ou PRA contra a linha (ou a média), a projeção do
 final no ritmo atual e a chance de bater; atualiza a cada 30 s.
-**Apostas** (registro, conferência, acerto real × chance calculada, lucro,
+**Apostas** (simples e múltiplas, registro, conferência, acerto real × chance calculada, lucro,
 ROI e desempenho por mercado/unidades/faixa de chance; registra-se pela página
-do jogador), **Comparar** (jogador × jogador, time × time, tendências) e
-**Lesões** (efeito cascata, o que mudou no injury report e quem pode voltar). O botão
+do jogador ou pelo botão rápido `+`), **Valor** (edge sobre as odds das casas),
+**Tendências** (frases contra a linha da casa), **Múltipla** (correlação entre pernas),
+**Comparar** (jogador × jogador, time × time, tendências) e **Lesões** (efeito cascata,
+o que mudou no injury report e quem pode voltar). O botão
 "Atualizar dados" no topo faz a mesma carga do `nbastats atualizar`. Só no
 **Ranking** (temporada, últimos N, diferença, por 36 minutos, playoffs,
 arremesso) e **Jogos** (box score completo). O site antigo

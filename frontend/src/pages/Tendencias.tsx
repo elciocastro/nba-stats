@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { nomeCasa, Tendencia, tendenciasDia } from "../api";
 import { Esqueleto, usePrefs } from "../App";
 import { Photo } from "../components";
+import { StatusIcon } from "../icones";
 import { Registrar } from "../registrar";
 
 const TIPOS: Record<string, string> = { todas: "Todas", L5: "Últimos 5", L10: "Últimos 10/20", H2H: "Contra o adversário",
@@ -26,7 +27,7 @@ export default function Tendencias() {
       <h1>Tendências do dia</h1>
       <p className="muted small" style={{ marginTop: 4 }}>
         O que vem se repetindo contra a <b>linha da casa</b> de hoje: últimos jogos, contra o adversário, em casa ou fora e sem
-        descanso. Tendência não é chance: a casa também vê isso e ajusta a odd. Use junto com a chance do modelo (✓ quando concorda).
+        descanso. Tendência não é chance: a casa também vê isso e ajusta a odd. Use junto com a chance do modelo (<StatusIcon s="ganha" /> quando concorda).
       </p>
       <div className="sticky-tools"><div className="row">
         <div className="tabs">{Object.entries(TIPOS).map(([k, v]) =>
@@ -54,7 +55,7 @@ export function Frase({ t, data, curta }: { t: Tendencia; data: string; curta?: 
         {!curta && t.contra.length > 0 && <div className="small" style={{ color: "var(--warn-t)" }}>Contra: {t.contra.join(" · ")}</div>}
         <div className="small muted">{t.time} × {t.adversario} · <b className={t.lado}>{t.lado === "over" ? "Over" : "Under"} {t.linha}</b>
           {t.odd ? ` @ ${t.odd.toFixed(2)} ${nomeCasa(t.casa)}` : ""}
-          {t.chance != null && <> · modelo {Math.round(100 * t.chance)}% {t.concorda ? "✓" : "✗"}</>}
+          {t.chance != null && <> · modelo {Math.round(100 * t.chance)}% <StatusIcon s={t.concorda ? "ganha" : "perdida"} /></>}
           {t.ev != null && ` · EV ${t.ev > 0 ? "+" : ""}${Math.round(100 * t.ev)}%`}</div>
       </div>
       <Registrar p={t} data={data} rotulo="+" />

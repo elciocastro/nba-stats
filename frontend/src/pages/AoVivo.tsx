@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { aoVivo, ApostaViva, apostasVivas, LinhaViva, linhasVivas, nomeCasa, LiveGame, LivePlayer } from "../api";
 import { Photo, Star, useFavs } from "../components";
 import { Esqueleto } from "../App";
+import { StatusIcon } from "../icones";
 
 const MK: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", fg3m: "3 pts", pra: "PRA", pr: "PR", pa: "PA", ra: "RA" };
 const ST: Record<string, { cls: string; txt: string }> = {
@@ -88,7 +89,7 @@ function ApostaCard({ a }: { a: ApostaViva }) {
   const fim = ["ganhou", "perdeu", "devolvida", "anulada"].includes(a.estado);
   const perto = a.estado === "ao vivo" && cheio >= 75;  // over: perto de bater; under: perto de estourar
   const quando = a.jogo_status === 2 && a.periodo ? ` · ${a.periodo > 4 ? `OT${a.periodo - 4}` : `${a.periodo}º`} ${clock(a.relogio_seg ?? 0)}` : "";
-  const txt = a.estado === "ganhou" ? "✓ ganhou" : a.estado === "perdeu" ? "✗ perdeu" : a.estado === "devolvida" ? "empatou: devolvida"
+  const txt = a.estado === "ganhou" ? <><StatusIcon s="ganha" /> ganhou</> : a.estado === "perdeu" ? <><StatusIcon s="perdida" /> perdeu</> : a.estado === "devolvida" ? "empatou: devolvida"
     : a.estado === "anulada" ? "não jogou: anulada" : a.estado === "encerrado" ? "fim: aguardando conferência"
     : a.estado === "pre" ? (a.jogo_texto ?? "antes do jogo")
     : `${over ? (a.falta === 1 ? "falta 1" : `faltam ${a.falta}`) : `pode fazer mais ${a.falta}`}${a.chance != null ? ` · ${Math.round(100 * a.chance)}%` : ""}`;
@@ -127,7 +128,7 @@ function Vida({ l }: { l: LinhaViva }) {
   const bateu = l.atual > l.alvo, fim = l.jogo_status === 3, cheio = Math.min(100, (100 * l.atual) / Math.max(l.alvo, 0.5));
   const falta = Math.floor(l.alvo) + 1 - l.atual;
   const perto = !bateu && !fim && l.jogo_status === 2 && cheio >= 75;
-  const txt = bateu ? "✓ passou da linha" : fim ? (l.atual === l.alvo ? "empatou: devolvida" : "não passou") : l.jogo_status === 1 ? l.jogo_texto
+  const txt = bateu ? <><StatusIcon s="ganha" /> passou da linha</> : fim ? (l.atual === l.alvo ? "empatou: devolvida" : "não passou") : l.jogo_status === 1 ? l.jogo_texto
     : `${falta === 1 ? "falta" : "faltam"} ${falta}${l.chance != null ? ` · ${Math.round(100 * l.chance)}%` : ""}`;
   return (
     <button className={`vida ${bateu ? "ok" : perto ? "perto" : ""}`} onClick={() => nav(`/jogador/${l.player_id}?mercado=${l.mercado}`)}>
@@ -202,7 +203,7 @@ function GameBlock({ g, keep, alvo }: { g: LiveGame; keep: (p: LivePlayer) => bo
                   {p.faltas >= 5 && <span className="tag"> {p.faltas}F</span>}</span></div></td>
                 <td>{p.minutos}</td><td><b>{p.atual}</b></td><td>{p.alvo ?? "—"}{p.linha_ref && alvo === "linha" ? " ref" : ""}</td>
                 <td>{p.final}</td><td className="pc"><Progress p={p} /></td>
-                <td>{st ? <span className={`chip ${st.cls}`}>{p.status === "bateu" ? "✓ bateu" : `${Math.round(100 * (p.chance ?? 0))}%`}</span> : "—"}</td>
+                <td>{st ? <span className={`chip ${st.cls}`}>{p.status === "bateu" ? <><StatusIcon s="ganha" /> bateu</> : `${Math.round(100 * (p.chance ?? 0))}%`}</span> : "—"}</td>
               </tr>);
           })}</tbody>
         </table></div>
