@@ -10,7 +10,12 @@ export type Jogo = {
   ritmo: { casa: number | null; fora: number | null; liga: number | null } | null;
   desfalques: { casa: string[]; fora: string[] } | null;
   injury_report: string | null; validacao: { status: string; motivo: string } | null;
+  linhas_jogo?: LinhasJogo | null;
 };
+/** Total e handicap das casas (metrics/jogo_linhas.py). */
+export type LinhasJogo = { casa: string; total: number | null; spread_casa: number | null; total_media: number | null;
+  total_vs_media: number | null; total_nivel: "alto" | "baixo" | "normal" | null; favorito: string | null; margem: number | null;
+  pts_casa: number | null; pts_fora: number | null; dif_modelo: number | null; ml_casa: number | null; ml_fora: number | null };
 
 export type Jogador = {
   player_id: number; jogador: string; time: string; adversario: string; game_id: number;
@@ -70,7 +75,7 @@ export type Inicio = {
     favorito: string | null; margem: number | null; blowout: number | null; ritmo_vs_liga: number | null;
     desfalques: { casa: string[]; fora: string[] }; props_boas: number;
     melhor: { jogador: string; player_id: number; mercado: string; lado: string; linha: number; chance: number } | null;
-    validacao: { status: string } | null;
+    validacao: { status: string } | null; linhas_jogo?: LinhasJogo | null;
   }[];
   oportunidades: { com_odd: Oportunidade[]; sem_odd: Oportunidade[] };
   em_alta: { player_id: number; jogador: string; time: string; adversario: string; l5: number;

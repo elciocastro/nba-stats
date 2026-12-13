@@ -360,7 +360,12 @@ def sync_odds(conn, source: OddsSource, now: datetime | None = None, registrar: 
         rows = [{"id": f"{o['date']}:{o['player_id']}:{o['market']}:{o['book']}", **o, "updated_at": stamp}
                 for o in source.odds()]
         _odds_history(conn, rows, stamp)
-        return {"games": 0, "stats": _upsert(conn, "odds", rows)}
+        jogos = []
+        if hasattr(source, "games"):  # total e handicap vêm da mesma resposta (sem consulta extra)
+            jogos = [{"id": f"{g['date']}:{g['home_team_id']}:{g['visitor_team_id']}:{g['book']}", **g, "updated_at": stamp}
+                     for g in source.games()]
+            _upsert(conn, "game_odds", jogos)
+        return {"games": len(jogos), "stats": _upsert(conn, "odds", rows)}
 
     if registrar:
         return _logged(conn, "odds", {}, work)

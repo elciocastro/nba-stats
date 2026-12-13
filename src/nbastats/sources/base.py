@@ -80,6 +80,9 @@ class OddsSource(Protocol):
 
     def odds(self) -> list[dict[str, Any]]: ...
 
+    # opcional: linhas do jogo (total, handicap, vencedor) da mesma busca;
+    # ver sources/propline.PropLine.games. Quem não tem, não implementa.
+
 
 class NewsSource(Protocol):
     """Notícias e transações da liga (só para a página inicial).

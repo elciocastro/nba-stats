@@ -196,6 +196,11 @@ def summary_blocks(day: str, cards: list[dict[str, Any]], opps: dict[str, list[d
             extra.append(f"{c['favorito']} favorito por {c['margem']:.0f}" if c["margem"] >= 0.5 else "jogo equilibrado")
         if (c.get("blowout") or 0) >= 0.4:
             extra.append(f"risco de lavada {round(100 * c['blowout'])}%")
+        lj = c.get("linhas_jogo") or {}
+        if lj.get("total") is not None:
+            nivel = f" ({lj['total_nivel']})" if lj.get("total_nivel") in ("alto", "baixo") else ""
+            casa = f", casa: {lj['favorito']} -{lj['margem']:g}" if lj.get("favorito") else ""
+            extra.append(f"total {lj['total']:g}{nivel}{casa}")
         jogos.append(f"• {_hora_brt(c.get('status'))} {c['fora']} @ {c['casa']}{' · ' + ' · '.join(extra) if extra else ''}")
     if alerta_carga:
         jogos += ["", f"⚠ {alerta_carga}"]

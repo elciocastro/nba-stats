@@ -132,6 +132,26 @@ CREATE TABLE IF NOT EXISTS odds (
 );
 CREATE INDEX IF NOT EXISTS idx_odds_date ON odds (date, market);
 
+-- Linhas do jogo por casa (total, handicap do mandante, vencedor), antes do início.
+CREATE TABLE IF NOT EXISTS game_odds (
+    id               TEXT PRIMARY KEY,   -- data:mandante:visitante:casa
+    date             TEXT NOT NULL,      -- dia do jogo (ET)
+    home_team_id     INTEGER NOT NULL,
+    visitor_team_id  INTEGER NOT NULL,
+    book             TEXT NOT NULL,
+    total            REAL,
+    total_over       REAL,
+    total_under      REAL,
+    spread_home      REAL,               -- -6,5 = mandante favorito por 6,5
+    spread_home_odd  REAL,
+    spread_away_odd  REAL,
+    ml_home          REAL,
+    ml_away          REAL,
+    starts_at        TEXT NOT NULL,
+    updated_at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_game_odds_date ON game_odds (date);
+
 -- Histórico das odds: uma linha cada vez que a casa muda a linha ou a odd (a
 -- primeira vista é a abertura). A tabela odds guarda só a última.
 CREATE TABLE IF NOT EXISTS odds_history (

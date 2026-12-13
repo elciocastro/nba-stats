@@ -146,3 +146,32 @@ def test_historico_guarda_so_o_que_mudou(conn):
     sync_odds(conn, Fixa([_o(over=1.9, linha=19.5)]), now=NOW + timedelta(hours=1))   # repetida: nada
     hist = [tuple(r) for r in conn.execute("SELECT line, odd_over FROM odds_history ORDER BY seen_at")]
     assert hist == [(20.5, 2.0), (20.5, 1.8), (19.5, 1.9)]
+
+
+def _jogo_ev(live=False, inicio="2026-12-04T01:00:00Z"):
+    def tot(p, o, u):
+        return {"key": "totals", "line_type": "main", "period": None, "outcomes": [
+            {"name": "Over", "point": p, "price": o}, {"name": "Under", "point": p, "price": u}]}
+    mercados = [tot(115.5, -105, -125), tot(221.5, -110, -110), tot(106.5, -110, -120),
+                {"key": "spreads", "line_type": "main", "period": None, "outcomes": [
+                    {"name": "ORL Magic", "point": -7.5, "price": -123}, {"name": "PHI 76ers", "point": 7.5, "price": -105}]},
+                {"key": "h2h", "line_type": "main", "period": None, "outcomes": [
+                    {"name": "PHI 76ers", "price": 331}, {"name": "ORL Magic", "price": -463}]},
+                {"key": "totals", "line_type": "alternate", "period": None, "outcomes": []}]
+    return [{"commence_time": inicio, "live": live, "home_team": "Philadelphia 76ers",
+             "home_team_id": "nba:1610612755", "away_team_id": "nba:1610612753",
+             "bookmakers": [{"key": "draftkings", "markets": mercados}, {"key": "outra", "markets": mercados}]}]
+
+
+def test_linhas_do_jogo_da_propline(conn):
+    chamadas = []
+    fonte = PropLine("x", CFG["casas"], get=lambda: chamadas.append(1) or _jogo_ev())
+    g = fonte.games(now=NOW)
+    assert g == [{"date": "2026-12-03", "home_team_id": 1610612755, "visitor_team_id": 1610612753, "book": "draftkings",
+                  "total": 221.5, "total_over": 1.909, "total_under": 1.909, "spread_home": 7.5, "spread_home_odd": 1.952,
+                  "spread_away_odd": 1.813, "ml_home": 4.31, "ml_away": 1.216, "starts_at": "2026-12-04T01:00:00+00:00"}]
+    assert fonte.odds(now=NOW) == [] and len(chamadas) == 1          # props e jogo: uma chamada só
+    assert PropLine("x", CFG["casas"], get=lambda: _jogo_ev(live=True)).games(now=NOW) == []
+    futuro = PropLine("x", CFG["casas"], get=lambda: _jogo_ev(inicio="2099-01-01T01:00:00Z"))  # a carga usa a hora real
+    r = sync_odds(conn, futuro, now=NOW, registrar=False)
+    assert r["games"] == 1 and conn.execute("SELECT total, spread_home FROM game_odds").fetchone()[:] == (221.5, 7.5)

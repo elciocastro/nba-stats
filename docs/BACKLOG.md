@@ -103,7 +103,11 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   amostra; under inverte; jogos diferentes = 0), a chance do conjunto
   (cópula gaussiana), a odd justa e o valor esperado com a odd da casa.
   Falta: registrar a múltipla em Apostas e conferir sozinha.
-- [ ] **12r. Total e handicap do jogo** como contexto.
+- [x] **12r. Total e handicap do jogo** (PropLine, na mesma chamada das props):
+  `game_odds`; chips "total 221.5 · alto" e "casa: ORL −7.5" no Início (âmbar
+  quando difere do nosso modelo em 6+ pontos), linha da casa, nível do total e
+  pontos esperados de cada time na página do jogador, e no bloco de jogos do
+  resumo. Não entra na projeção (só contexto).
 - [x] **12f. Glossário** das siglas (menu ⚙ e "Mais"; link na página do jogador).
 - [x] **12g. Tela branca depois de atualizar o site** (arquivo da versão antiga):
   recarrega sozinho uma vez; outros erros mostram aviso com "Recarregar".

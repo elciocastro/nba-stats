@@ -6,7 +6,7 @@ import {
   Tooltip, XAxis, YAxis,
 } from "recharts";
 import { createColumnHelper, flexRender, getCoreRowModel, getSortedRowModel, SortingState, useReactTable } from "@tanstack/react-table";
-import { api, api2, CasaOdd, Detalhe, JogoLog, LimiteError, nomeCasa } from "../api";
+import { api, api2, CasaOdd, Detalhe, JogoLog, LimiteError, LinhasJogo, nomeCasa } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { HistoricoLinha, MeAvise, Mexeu } from "../movimento";
 import { ddmm, heat, num, pct, Photo, Recolhe, SealBadge, Star, useCelular, useFavs } from "../components";
@@ -256,6 +256,7 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
             {d.com_sem?.map((c) => <div key={c.companheiro} className="small" style={{ marginTop: 6 }}>Com <b>{c.companheiro}</b>: {c.com ?? "—"} em {c.jogos_com} j · sem: {c.sem ?? "—"} em {c.jogos_sem} j</div>)}
             {d.jogo.margem_esperada != null && <div className="muted small" style={{ marginTop: 6 }}>
               Margem esperada: {d.jogo.margem_esperada >= 0 ? d.jogo.casa : d.jogo.fora} por {Math.abs(d.jogo.margem_esperada).toFixed(1)} · blowout {Math.round(100 * (d.jogo.risco_blowout ?? 0))}%</div>}
+            {d.jogo.linhas_jogo && <LinhasDoJogo l={d.jogo.linhas_jogo} casa={d.jogo.casa} fora={d.jogo.fora} />}
           </Recolhe>}
           </>}
           {d.proj_detalhe && (
@@ -271,6 +272,19 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
         </div>
       </div>
     </>
+  );
+}
+
+/** Total e handicap das casas: contexto do jogo (não entra na projeção). */
+function LinhasDoJogo({ l, casa, fora }: { l: LinhasJogo; casa: string; fora: string }) {
+  return (
+    <div className="small" style={{ marginTop: 6 }}>
+      Casa ({nomeCasa(l.casa)}): {l.favorito ? <>{l.favorito} <b>−{l.margem}</b></> : "sem favorito"}
+      {l.total != null && <> · total <b>{l.total}</b>{l.total_vs_media != null && <span className={l.total_nivel === "alto" ? "over" : l.total_nivel === "baixo" ? "under" : "muted"}>
+        {" "}({l.total_vs_media > 0 ? "+" : ""}{l.total_vs_media} vs média{l.total_nivel === "alto" ? ", jogo de muitos pontos" : l.total_nivel === "baixo" ? ", jogo de poucos pontos" : ""})</span>}</>}
+      {l.pts_casa != null && <div className="muted">Pontos esperados: {fora} {l.pts_fora} × {casa} {l.pts_casa}
+        {l.dif_modelo != null && Math.abs(l.dif_modelo) >= 4 && <span style={{ color: "var(--warn-t)" }}> · nosso modelo difere da casa em {Math.abs(l.dif_modelo)} pts de margem</span>}</div>}
+    </div>
   );
 }
 
