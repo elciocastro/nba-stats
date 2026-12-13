@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
-import { api, api2, api3, Atuacao, Classif, Liga, Manchete, nomeCasa, Oportunidade, Resultado, tendenciasDia } from "../api";
+import { api, api2, api3, Atuacao, Classif, Liga, LinhasJogo, Manchete, nomeCasa, Oportunidade, Resultado, tendenciasDia } from "../api";
 import { Frase } from "./Tendencias";
 import { quandoAtualizou, usePrefs } from "../App";
 import { Bars, num, Photo, SealBadge, useFavs, TeamLogo } from "../components";
@@ -243,6 +243,7 @@ function Hoje({ layout }: { layout: Layout }) {
               {g.favorito && <span className="chip">{g.favorito} por {num(g.margem)}</span>}
               {g.blowout != null && <span className={`chip ${g.blowout >= 0.4 ? "bad" : ""}`}>risco de lavada {Math.round(100 * g.blowout)}%</span>}
               {g.ritmo_vs_liga != null && <span className={`chip ${g.ritmo_vs_liga >= 1.5 ? "hot" : ""}`}>ritmo {g.ritmo_vs_liga > 0 ? "+" : ""}{g.ritmo_vs_liga}</span>}
+              <LinhasChips l={g.linhas_jogo} />
               {g.props_boas > 0 && <span className="chip ok">{g.props_boas} props boas</span>}
               {g.validacao?.status === "validada" && <span className="chip ok">validada</span>}
             </div>
@@ -321,6 +322,21 @@ function TendenciasBloco({ data }: { data: string }) {
       <div className="frases">{f.slice(0, 5).map((t) => <Frase key={`${t.player_id}${t.mercado}`} t={t} data={data} curta />)}</div>
     </>
   );
+}
+
+/** Total e handicap das casas no cartão do jogo. */
+function LinhasChips({ l }: { l?: LinhasJogo | null }) {
+  if (!l) return null;
+  const dica = [l.total_media != null && l.total != null ? `Média da temporada: ${l.total_media} pontos por jogo` : "",
+    l.pts_casa != null ? `Pontos esperados: mandante ${l.pts_casa} × visitante ${l.pts_fora}` : "",
+    l.dif_modelo != null && Math.abs(l.dif_modelo) >= 4 ? `Nosso modelo difere da casa em ${Math.abs(l.dif_modelo)} pontos de margem` : "",
+    nomeCasa(l.casa)].filter(Boolean).join("\n");
+  return <>
+    {l.total != null && <span className={`chip ${l.total_nivel === "alto" ? "hot" : ""}`} title={dica}>
+      total {l.total}{l.total_nivel === "alto" ? " · alto" : l.total_nivel === "baixo" ? " · baixo" : ""}</span>}
+    {l.favorito && <span className={`chip ${Math.abs(l.dif_modelo ?? 0) >= 6 ? "hot" : ""}`} title={dica}>casa: {l.favorito} −{l.margem}
+      {Math.abs(l.dif_modelo ?? 0) >= 6 ? " · difere do modelo" : ""}</span>}
+  </>;
 }
 
 function Destaque({ o, data, onClick }: { o: Oportunidade; data: string; onClick: () => void }) {

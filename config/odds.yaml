@@ -12,3 +12,6 @@ margem_max: 0.2
 # Movimento da linha (metrics/movimento.py): "mexeu" = linha diferente da abertura
 # ou chance de over (sem a margem) que mudou isto ou mais, em pontos percentuais
 movimento_min_pp: 4
+# Total do jogo (metrics/jogo_linhas.py): "alto" a partir de tantos pontos acima
+# da média da temporada, "baixo" abaixo
+total_alto_pts: 6

@@ -346,6 +346,7 @@ def _game(g: dict[str, Any]) -> dict[str, Any]:
         "margem_esperada": g.get("margem_esperada"), "risco_blowout": g.get("risco_blowout"),
         "ritmo": g.get("ritmo"), "desfalques": g.get("desfalques"),
         "injury_report": g.get("injury_report"), "validacao": g.get("validacao"),
+        "linhas_jogo": g.get("linhas_jogo"),
     }
 
 

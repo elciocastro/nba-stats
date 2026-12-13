@@ -61,7 +61,7 @@ def game_cards(reports: dict[str, list[dict[str, Any]]], cfg: dict[str, Any] | N
             "favorito": None if m is None else (j["home"] if m >= 0 else j["visitor"]),
             "margem": None if m is None else abs(m), "blowout": g.get("risco_blowout"),
             "ritmo_vs_liga": pace, "desfalques": g["desfalques"], "props_boas": good, "melhor": best,
-            "validacao": g.get("validacao"),
+            "validacao": g.get("validacao"), "linhas_jogo": g.get("linhas_jogo"),
         })
     return cards
 
