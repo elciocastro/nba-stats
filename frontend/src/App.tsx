@@ -19,7 +19,7 @@ const Glossario = pagina(() => import("./pages/Glossario"));
 const Tendencias = pagina(() => import("./pages/Tendencias"));
 const MultiplaPage = pagina(() => import("./pages/Multipla"));
 import { BarraMultipla } from "./multipla";
-import { BolaQuicando, BotaoTema, Logo, MarcaNome, Site, useMarca } from "./marca";
+import { BotaoTema, Logo, MarcaNome, Site, useMarca } from "./marca";
 import { ArrowLeftRight, BookOpen, ChartBar, CircleDollarSign, Ellipsis, Gem, Home, KeyRound, Layers, LayoutGrid, ListOrdered, LucideIcon, Radio, RotateCw,
   LogOut, Settings, Stethoscope, Target, TrendingUp } from "lucide-react";
 import { Aviso } from "./icones";
@@ -50,21 +50,30 @@ function Login({ modo, onOk, site }: { modo: Modo; onOk: () => void; site?: Site
           lightSpread={0.9} rayLength={1.6} intensity={0.75} followMouse mouseInfluence={0.06} noiseAmount={0.05} />
       </Suspense>)}
     <Quadra />
-    <form className="login cartao" onSubmit={async (e) => {
+    <div className="login-grade">
+      <section className="login-intro">
+        <h1 className="brand"><Logo size={44} /><MarcaNome nome={site?.nome ?? "NBA Stats"} /></h1>
+        {site?.subtitulo && <p className="login-sub">{site.subtitulo}</p>}
+        <ul className="login-itens">
+          <li><Target size={18} strokeWidth={1.75} />Props com a linha e a odd das casas, e a chance do modelo</li>
+          <li><TrendingUp size={18} strokeWidth={1.75} />Tendências do dia contra a linha da casa</li>
+          <li><Radio size={18} strokeWidth={1.75} />Apostas acompanhadas ao vivo, com aviso no Telegram</li>
+        </ul>
+      </section>
+      <form className="login cartao" onSubmit={async (e) => {
       e.preventDefault();
       setBusy(true);
       try { await api.login(login, s); onOk(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
     }}>
-      <BolaQuicando />
-      <h1 className="brand" style={{ gap: 8, justifyContent: "center" }}><MarcaNome nome={site?.nome ?? "NBA Stats"} /></h1>
-      {site?.subtitulo && <p className="muted small" style={{ margin: "-4px 0 4px", textAlign: "center" }}>{site.subtitulo}</p>}
+      <h2 className="login-tit">Entrar</h2>
       {modo === "usuarios" && <input className="input" placeholder="Login" value={login} autoFocus autoComplete="username"
         autoCapitalize="none" onChange={(e) => setLogin(e.target.value)} />}
       <input className="input" type="password" placeholder="Senha" value={s} autoFocus={modo !== "usuarios"}
         autoComplete="current-password" onChange={(e) => setS(e.target.value)} />
       <button className="btn primary" disabled={busy}>Entrar</button>
       {err && <div className="err">{err}</div>}
-    </form>
+      </form>
+    </div>
     </div>
   );
 }
