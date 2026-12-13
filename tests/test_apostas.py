@@ -181,3 +181,52 @@ def test_clv_antes_do_jogo_usa_a_odd_de_agora():
                       {"dist": "nb", "r": 10.0}, datetime(2026, 11, 6, 12, 30, tzinfo=timezone.utc),
                       timedelta(minutes=90))
     assert not c["fechada"] and c["linha_dif"] == 0 and str(c["linha_dif"]) == "0.0"
+
+
+def test_multipla_regras_do_resultado():
+    from nbastats.metrics.apostas import parlay_outcome
+    g, p, d = {"status": "ganha", "odd": 1.9}, {"status": "perdida"}, {"status": "devolvida", "odd": 2.0}
+    assert parlay_outcome(6.0, [g, g, p]) == ("perdida", 6.0)
+    assert parlay_outcome(6.0, [g, {"status": "pendente"}]) == ("pendente", None)
+    assert parlay_outcome(6.0, [g, g]) == ("ganha", 6.0)
+    assert parlay_outcome(6.0, [g, d]) == ("ganha", 3.0)                    # sai da conta: 6 / 2
+    assert parlay_outcome(6.0, [g, {"status": "anulada"}]) == ("ganha", 6.0)  # sem a odd da perna: fica
+    assert parlay_outcome(6.0, [d, d]) == ("devolvida", 1.0)
+
+
+def test_multipla_confere_com_as_apostas(loaded):
+    from nbastats.metrics.apostas import add_parlay, delete_parlay, list_parlays
+    # 11-05 (jogo 102): Novato Sobe 25 pts / PRA 41; Veterano 25 pts; Nao Jogou 0 min
+    perna = lambda pid, m, s, ln, odd=1.9: {"player_id": pid, "market": m, "side": s, "line": ln, "odd": odd}  # noqa: E731
+    a = add_parlay(loaded, day="2026-11-05", legs=[perna(1, "pts", "over", 19.5), perna(3, "pts", "over", 20.5)],
+                   odd=3.4, units=1, prob=0.4, prob_ind=0.3)
+    b = add_parlay(loaded, day="2026-11-05", legs=[perna(1, "pts", "over", 19.5), perna(2, "pts", "over", 10.5)],
+                   odd=3.4, units=2)
+    c = add_parlay(loaded, day="2026-11-05", legs=[perna(1, "pts", "over", 19.5), perna(4, "pts", "over", 0.5, 2.0)],
+                   odd=3.8, units=1)
+    e = add_parlay(loaded, day="2026-11-09", legs=[perna(1, "pts", "over", 1), perna(3, "pts", "over", 1)],
+                   odd=2.0, units=1)
+    assert settle_bets(loaded) == {"múltipla ganha": 2, "múltipla perdida": 1}
+    m = {x["id"]: x for x in list_parlays(loaded)}
+    assert (m[a]["status"], m[a]["profit_units"], m[a]["ev"]) == ("ganha", pytest.approx(2.4), pytest.approx(0.36))
+    assert [lg["status"] for lg in m[a]["pernas"]] == ["ganha", "ganha"] and m[a]["pernas"][0]["actual"] == 25
+    assert (m[b]["status"], m[b]["profit_units"]) == ("perdida", -2)
+    assert (m[c]["status"], m[c]["odd_final"], m[c]["profit_units"]) == ("ganha", 1.9, pytest.approx(0.9))  # anulada sai
+    assert m[e]["status"] == "pendente"
+    assert settle_bets(loaded) == {}
+    perf = performance(loaded)["multiplas"]
+    assert (perf["apostas"], perf["ganhas"], perf["lucro_unidades"]) == (4, 2, pytest.approx(1.3))
+    assert performance(loaded)["geral"]["apostas"] == 0                       # simples à parte
+    with pytest.raises(ValueError):
+        add_parlay(loaded, day="2026-11-05", legs=[perna(1, "pts", "over", 1)], odd=2, units=1)
+    delete_parlay(loaded, e)
+    assert len(list_parlays(loaded)) == 3
+
+
+def test_multipla_conta_no_limite(loaded):
+    from nbastats.metrics.apostas import add_parlay, limits
+    add_parlay(loaded, day="2026-11-05", legs=[{"player_id": 1, "market": "pts", "side": "over", "line": 1},
+                                               {"player_id": 3, "market": "pts", "side": "over", "line": 1}],
+               odd=2, units=2)
+    lim = limits(loaded, "2026-11-05", {"jogo_responsavel": {"limite_unidades_dia": 2.5}}, extra_units=1)
+    assert lim["dia"]["unidades"] == 3 and lim["avisos"]

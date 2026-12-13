@@ -102,7 +102,10 @@ cada carga; 41 s → 4,7 s na VPS) e CLV nas apostas.
   cada perna, a correlação de cada par (jogos passados; encolhida com pouca
   amostra; under inverte; jogos diferentes = 0), a chance do conjunto
   (cópula gaussiana), a odd justa e o valor esperado com a odd da casa.
-  Falta: registrar a múltipla em Apostas e conferir sozinha.
+  Registro em Apostas ("Registrar múltipla" com a odd da casa): tabelas
+  `parlays`/`parlay_legs`, conferida junto com as simples (uma perna perdida
+  perde tudo; devolvida/anulada sai da conta e a odd é recalculada), resumo
+  à parte e unidades contando no jogo responsável.
 - [x] **12r. Total e handicap do jogo** (PropLine, na mesma chamada das props):
   `game_odds`; chips "total 221.5 · alto" e "casa: ORL −7.5" no Início (âmbar
   quando difere do nosso modelo em 6+ pontos), linha da casa, nível do total e

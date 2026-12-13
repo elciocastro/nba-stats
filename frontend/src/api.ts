@@ -192,7 +192,8 @@ export type Resumo = { apostas: number; pendentes: number; conferidas: number; g
   chance_media_pct: number | null; unidades_apostadas: number; lucro_unidades: number; roi_pct: number | null;
   clv_n: number; clv_medio_pct: number | null; clv_positivo_pct: number | null };
 export type Desempenho = { geral: Resumo; mercado: Record<string, Resumo>; unidades: Record<string, Resumo>;
-  faixa_chance: Record<string, Resumo>; lado: Record<string, Resumo>; etiqueta: Record<string, Resumo>; curva: { data: string; lucro_acumulado: number }[] };
+  faixa_chance: Record<string, Resumo>; lado: Record<string, Resumo>; etiqueta: Record<string, Resumo>; curva: { data: string; lucro_acumulado: number }[];
+  multiplas?: Resumo };
 export type TeamSide = { time: string; jogos: number; ritmo: number | null; saldo: number | null; pts_feitos: number | null;
   pts_cedidos: number | null; dvp: { grupo: string; stat: string; media: number | null; rank: number | null; media_rec: number | null; rank_rec: number | null }[] };
 export type Trend = { player_id: number; jogador: string; time: string; l5: number; temporada: number; dif: number; pra_l5: number };
@@ -381,3 +382,20 @@ export type MultiplaCalc = { data: string; pernas: PernaCalc[]; pares: ParCalc[]
   fator: number | null; odd_justa: number | null; odd_produto: number | null; odd: number | null; ev: number | null; faltando: (string | number)[] };
 export const calcularMultipla = (data: string, pernas: { player_id: number; mercado: string; lado: string; linha: number; odd?: number | null }[], odd?: number | null) =>
   call<MultiplaCalc>("/api/multipla", { method: "POST", body: JSON.stringify({ data, pernas, odd: odd || null }) });
+
+// ---------- múltiplas registradas ----------
+export type PernaReg = { id: number; player_id: number; jogador: string | null; market: string; side: "over" | "under"; line: number;
+  odd: number | null; prob: number | null; status: string; actual: number | null };
+export type MultiplaReg = { id: number; date: string; odd: number; units: number; bookmaker: string | null; prob: number | null;
+  prob_ind: number | null; ev: number | null; note: string | null; status: string; odd_final: number | null; profit_units: number | null;
+  usuario: string | null; pernas: PernaReg[] };
+export const multiplas = (todas = false) => call<{ multiplas: MultiplaReg[] }>(`/api/multiplas?${qs({ todas })}`);
+export const apagarMultipla = (id: number) => call<{ ok: boolean }>(`/api/multiplas/${id}`, { method: "DELETE" });
+export async function registrarMultipla(b: { data: string; pernas: { player_id: number; mercado: string; lado: string; linha: number; odd?: number | null }[];
+  odd: number; unidades: number; casa?: string; confirmar?: boolean }) {
+  const r = await fetch("/api/multiplas", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify(b) });
+  const body = await r.json().catch(() => ({}));
+  if (r.status === 409 && body.avisos) throw new LimiteError(body.avisos);
+  if (!r.ok) throw new Error(body.detail ?? r.statusText);
+  return body as { id: number; chance: number | null; ev: number | null; avisos: string[] };
+}

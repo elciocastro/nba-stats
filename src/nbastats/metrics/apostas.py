@@ -105,32 +105,130 @@ def _find_game(conn: sqlite3.Connection, bet: sqlite3.Row) -> sqlite3.Row | None
         (bet["date"], team["team_id"], team["team_id"])).fetchone()
 
 
+def _leg_result(conn: sqlite3.Connection, bet: sqlite3.Row, void_if_dnp: bool) -> tuple[str, float | None, int] | None:
+    """(status, valor real, jogo) de uma aposta ou perna; None se o jogo não acabou."""
+    game = _find_game(conn, bet)
+    if game is None:
+        return None
+    # com o jogo em andamento a carga já traz um parcial: só o status diz que acabou
+    finished = conn.execute("SELECT 1 FROM games g JOIN player_game_stats s ON s.game_id = g.id"
+                            " WHERE g.id = ? AND g.status LIKE 'Final%' LIMIT 1", (game["id"],)).fetchone()
+    if not finished:
+        return None  # ainda não aconteceu (ou sem carga)
+    cols = ", ".join(f"COALESCE({c}, 0) AS {c}" for c in _COLS)
+    row = conn.execute(f"SELECT {cols} FROM player_game_stats WHERE game_id = ? AND player_id = ?",
+                       (game["id"], bet["player_id"])).fetchone()
+    played = bool(row) and row["minutes"] > 0
+    actual = _derive(dict(row))[bet["market"]] if played else None
+    return outcome(bet["side"], bet["line"], actual, played, void_if_dnp), actual, game["id"]
+
+
 def settle_bets(conn: sqlite3.Connection, config: dict[str, Any] | None = None) -> dict[str, int]:
-    """Confere as apostas pendentes cujo jogo já terminou (tem estatística)."""
+    """Confere as apostas pendentes cujo jogo já terminou (tem estatística) e,
+    junto, as múltiplas (``múltipla ganha`` etc. no resultado)."""
     config = config or {}
     void_if_dnp = config.get("anular_se_nao_jogou", True)
     done = defaultdict(int)
-    cols = ", ".join(f"COALESCE({c}, 0) AS {c}" for c in _COLS)
     for bet in conn.execute("SELECT * FROM bets WHERE status = 'pendente'").fetchall():
-        game = _find_game(conn, bet)
-        if game is None:
+        res = _leg_result(conn, bet, void_if_dnp)
+        if res is None:
             continue
-        # com o jogo em andamento a carga já traz um parcial: só o status diz que acabou
-        finished = conn.execute("SELECT 1 FROM games g JOIN player_game_stats s ON s.game_id = g.id"
-                                " WHERE g.id = ? AND g.status LIKE 'Final%' LIMIT 1", (game["id"],)).fetchone()
-        if not finished:
-            continue  # ainda não aconteceu (ou sem carga)
-        row = conn.execute(f"SELECT {cols} FROM player_game_stats WHERE game_id = ? AND player_id = ?",
-                           (game["id"], bet["player_id"])).fetchone()
-        played = bool(row) and row["minutes"] > 0
-        actual = _derive(dict(row))[bet["market"]] if played else None
-        status = outcome(bet["side"], bet["line"], actual, played, void_if_dnp)
+        status, actual, game_id = res
         conn.execute("UPDATE bets SET status = ?, actual = ?, profit_units = ?, settled_at = ?,"
                      " game_id = ? WHERE id = ?",
-                     (status, actual, profit(status, bet["odd"], bet["units"]), _now(), game["id"], bet["id"]))
+                     (status, actual, profit(status, bet["odd"], bet["units"]), _now(), game_id, bet["id"]))
+        done[status] += 1
+    conn.commit()
+    for k, v in settle_parlays(conn, config).items():
+        done[f"múltipla {k}"] += v
+    return dict(done)
+
+
+# ---------- múltiplas ----------
+
+def add_parlay(conn: sqlite3.Connection, *, day: str, legs: list[dict[str, Any]], odd: float, units: float,
+               bookmaker: str | None = None, prob: float | None = None, prob_ind: float | None = None,
+               note: str | None = None, user_id: int | None = None) -> int:
+    """``legs`` = [{player_id, market, side, line, odd?, prob?, game_id?}]."""
+    if len(legs) < 2:
+        raise ValueError("Uma múltipla precisa de pelo menos 2 pernas.")
+    if odd <= 1 or units <= 0:
+        raise ValueError("Odd decimal deve ser maior que 1 e unidades maiores que 0.")
+    if any(lg["side"] not in SIDES for lg in legs):
+        raise ValueError("Lado inválido: use over ou under.")
+    ev = None if prob is None else round(prob * odd - 1, 4)
+    cur = conn.execute("INSERT INTO parlays (created_at, date, odd, units, bookmaker, prob, prob_ind, ev, note, user_id)"
+                       " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       (_now(), day, odd, units, bookmaker, prob, prob_ind, ev, note, user_id))
+    pid = cur.lastrowid
+    conn.executemany("INSERT INTO parlay_legs (parlay_id, date, game_id, player_id, market, side, line, odd, prob)"
+                     " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     [(pid, day, lg.get("game_id"), lg["player_id"], lg["market"], lg["side"], lg["line"],
+                       lg.get("odd"), lg.get("prob")) for lg in legs])
+    conn.commit()
+    return pid
+
+
+def delete_parlay(conn: sqlite3.Connection, parlay_id: int) -> None:
+    conn.execute("DELETE FROM parlay_legs WHERE parlay_id = ?", (parlay_id,))
+    conn.execute("DELETE FROM parlays WHERE id = ?", (parlay_id,))
+    conn.commit()
+
+
+def parlay_outcome(odd: float, legs: list[dict[str, Any]]) -> tuple[str, float | None]:
+    """(status, odd final) da múltipla pelas pernas. Uma perdida perde tudo;
+    devolvida/anulada sai da conta (odd dividida pela odd dela, se houver);
+    todas fora = devolvida; alguma pendente = pendente."""
+    st = [lg["status"] for lg in legs]
+    if "perdida" in st:
+        return "perdida", odd
+    if "pendente" in st:
+        return "pendente", None
+    fora = [lg for lg in legs if lg["status"] in ("devolvida", "anulada")]
+    if len(fora) == len(legs):
+        return "devolvida", 1.0
+    final = odd
+    for lg in fora:
+        if lg.get("odd") and lg["odd"] > 1:
+            final /= lg["odd"]
+    return "ganha", round(max(final, 1.0), 3)
+
+
+def settle_parlays(conn: sqlite3.Connection, config: dict[str, Any] | None = None) -> dict[str, int]:
+    config = config or {}
+    void_if_dnp = config.get("anular_se_nao_jogou", True)
+    done = defaultdict(int)
+    for p in conn.execute("SELECT * FROM parlays WHERE status = 'pendente'").fetchall():
+        for lg in conn.execute("SELECT * FROM parlay_legs WHERE parlay_id = ? AND status = 'pendente'", (p["id"],)).fetchall():
+            res = _leg_result(conn, lg, void_if_dnp)
+            if res is not None:
+                conn.execute("UPDATE parlay_legs SET status = ?, actual = ?, game_id = ? WHERE id = ?", (*res, lg["id"]))
+        legs = [dict(r) for r in conn.execute("SELECT * FROM parlay_legs WHERE parlay_id = ?", (p["id"],))]
+        status, final = parlay_outcome(p["odd"], legs)
+        if status == "pendente":
+            continue
+        conn.execute("UPDATE parlays SET status = ?, odd_final = ?, profit_units = ?, settled_at = ? WHERE id = ?",
+                     (status, final, profit(status, final or p["odd"], p["units"]), _now(), p["id"]))
         done[status] += 1
     conn.commit()
     return dict(done)
+
+
+def list_parlays(conn: sqlite3.Connection, user_id: int | None = None, since: str | None = None) -> list[dict[str, Any]]:
+    out = [dict(r) for r in conn.execute(
+        "SELECT p.*, u.nome AS usuario FROM parlays p LEFT JOIN users u ON u.id = p.user_id"
+        " WHERE (:u IS NULL OR p.user_id = :u) AND (:s IS NULL OR p.date >= :s) ORDER BY p.date DESC, p.id DESC",
+        {"u": user_id, "s": since})]
+    if out:
+        marks = ",".join("?" * len(out))
+        legs: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        for r in conn.execute(f"SELECT l.*, pl.first_name || ' ' || pl.last_name AS jogador FROM parlay_legs l"
+                              f" LEFT JOIN players pl ON pl.id = l.player_id WHERE l.parlay_id IN ({marks}) ORDER BY l.id",
+                              [p["id"] for p in out]):
+            legs[r["parlay_id"]].append(dict(r))
+        for p in out:
+            p["pernas"] = legs[p["id"]]
+    return out
 
 
 # ---------- CLV (linha de fechamento) ----------
@@ -280,6 +378,7 @@ def performance(conn: sqlite3.Connection, since: str | None = None, user_id: int
         "geral": _summary(bets),
         **{k: {name: _summary(v) for name, v in sorted(g.items())} for k, g in groups.items()},
         "curva": curve,
+        "multiplas": _summary(list_parlays(conn, user_id, since)),  # à parte: risco e acerto são outros
     }
 
 
@@ -296,8 +395,9 @@ def limits(conn: sqlite3.Connection, day: str, config: dict[str, Any] | None = N
     week0 = (d - timedelta(days=6)).isoformat()
     bets = list_bets(conn, user_id=user_id, since=week0)
     bets = [b for b in bets if b["date"] <= day and b["status"] != "anulada"]
-    dia = sum(b["units"] for b in bets if b["date"] == day) + extra_units
-    semana = sum(b["units"] for b in bets) + extra_units
+    ps = [p for p in list_parlays(conn, user_id, week0) if p["date"] <= day and p["status"] != "anulada"]
+    dia = sum(b["units"] for b in [*bets, *ps] if b["date"] == day) + extra_units
+    semana = sum(b["units"] for b in [*bets, *ps]) + extra_units
     streak = 0
     for b in sorted((b for b in list_bets(conn, user_id=user_id) if b["status"] in ("ganha", "perdida")),
                     key=lambda b: (b["settled_at"] or "", b["id"]), reverse=True):
