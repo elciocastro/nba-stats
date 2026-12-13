@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api2, LimiteError, nomeCasa } from "./api";
+import { useMultipla } from "./multipla";
 
 export type Prop = { player_id: number; jogador: string; mercado: string; lado: string | null; linha: number | null;
   linha_ref?: boolean; odd?: number | null; odd_over?: number | null; odd_under?: number | null; casa?: string | null };
@@ -35,6 +36,13 @@ function Janela({ p, data, fechar }: { p: Prop; data: string; fechar: () => void
   const [un, setUn] = useState(() => Number(ler("unidades", "1")) || 1);
   const [casa, setCasa] = useState(() => (p.casa && p.casa !== "manual" ? nomeCasa(p.casa) : ler("casa", "")));
   const qc = useQueryClient();
+  const mult = useMultipla();
+  const [naMultipla, setNaMultipla] = useState(false);
+  const paraMultipla = () => {
+    mult.adicionar({ player_id: p.player_id, jogador: p.jogador, mercado: p.mercado, lado, linha: Number(linha),
+      odd: Number(odd) > 1 ? Number(odd) : null }, data);
+    setNaMultipla(true); setTimeout(fechar, 700);
+  };
   const corpo = (confirmar = false) => ({ data, player_id: p.player_id, mercado: p.mercado, lado, linha: Number(linha),
     odd: Number(odd), unidades: un, casa: casa || undefined, confirmar });
   const m = useMutation({
@@ -80,6 +88,8 @@ function Janela({ p, data, fechar }: { p: Prop; data: string; fechar: () => void
         <button className="btn primary" style={{ marginTop: 12, width: "100%" }} disabled={!ok || m.isPending || m.isSuccess} autoFocus={!!odd}>
           {m.isSuccess ? `Registrada ✓${m.data?.chance != null ? ` · chance ${Math.round(100 * m.data.chance)}%` : ""}`
             : `Registrar ${lado} ${linha} · ${un}u`}</button>
+        <button type="button" className="btn" style={{ marginTop: 8, width: "100%" }} disabled={linha === "" || naMultipla}
+          onClick={paraMultipla}>{naMultipla ? `Na múltipla ✓ (${mult.pernas.length})` : "+ Adicionar à múltipla"}</button>
         {m.error && !(m.error instanceof LimiteError) && <div className="err small">{String((m.error as Error).message)}</div>}
         {m.data?.avisos?.length ? <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}>⚠ {m.data.avisos.join(" ")}</div> : null}
       </form>
