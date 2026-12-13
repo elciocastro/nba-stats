@@ -728,6 +728,61 @@ def add_bet(body: Aposta, request: Request, conn=Depends(get_conn)):
     return {"id": bet_id, "chance": prob, "avisos": lim["avisos"]}
 
 
+class Perna(BaseModel):
+    player_id: int
+    mercado: str
+    lado: str
+    linha: float
+    odd: float | None = None
+    jogador: str | None = None
+
+
+class MultiplaIn(BaseModel):
+    data: str
+    pernas: list[Perna]
+    odd: float
+    unidades: float = 1.0
+    casa: str | None = None
+    obs: str | None = None
+    confirmar: bool = False
+
+
+@app.get("/api/multiplas")
+def multiplas(request: Request, todas: bool = False, conn=Depends(get_conn)):
+    uid = None if todas else _uid(request)
+    return {"multiplas": ap.list_parlays(conn, uid)}
+
+
+@app.post("/api/multiplas")
+def registrar_multipla(body: MultiplaIn, request: Request, conn=Depends(get_conn)):
+    """Registra a múltipla com a chance do momento (com a correlação). Passando
+    dos limites do jogo responsável, 409 como nas apostas simples."""
+    from nbastats.metrics import multipla as mp
+    if any(p.mercado not in MARKETS for p in body.pernas):
+        raise HTTPException(400, "mercado inválido")
+    cfg = ap.load_bet_config()
+    lim = ap.limits(conn, body.data, cfg, _uid(request), extra_units=body.unidades)
+    if lim["avisos"] and not body.confirmar:
+        return JSONResponse({"detail": " ".join(lim["avisos"]), "avisos": lim["avisos"], "limites": lim}, status_code=409)
+    mercados = sorted({p.mercado for p in body.pernas})
+    reps = day_reports(conn, body.data, mercados, last_refresh(conn), None)
+    calc = mp.build(conn, body.data, [p.model_dump() for p in body.pernas], reps, load_projection_params(), body.odd)
+    legs = [{"player_id": p["player_id"], "market": p["mercado"], "side": p["lado"], "line": p["linha"], "odd": p.get("odd"),
+             "prob": p["chance"], "game_id": p["game_id"]} for p in calc["pernas"]]
+    try:
+        pid = ap.add_parlay(conn, day=body.data, legs=legs, odd=body.odd, units=body.unidades, bookmaker=body.casa,
+                            prob=calc["chance"], prob_ind=calc["chance_independente"], note=body.obs, user_id=_uid(request))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"id": pid, "chance": calc["chance"], "ev": calc["ev"], "avisos": lim["avisos"]}
+
+
+@app.delete("/api/multiplas/{parlay_id}")
+def apagar_multipla(parlay_id: int, conn=Depends(get_conn)):
+    ap.delete_parlay(conn, parlay_id)
+    return {"ok": True}
+
+
 @app.delete("/api/apostas/{bet_id}")
 def del_bet(bet_id: int, conn=Depends(get_conn)):
     ap.delete_bet(conn, bet_id)
@@ -1178,15 +1233,6 @@ def movimento(player_id: int, mercado: str, data: str | None = None, conn=Depend
     from nbastats.metrics import movimento as mvt
     day = _day(data)
     return {"data": day, "casas": mvt.history(conn, day, player_id, mercado)}
-
-
-class Perna(BaseModel):
-    player_id: int
-    mercado: str
-    lado: str
-    linha: float
-    odd: float | None = None
-    jogador: str | None = None
 
 
 class Multipla(BaseModel):

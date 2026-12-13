@@ -1,8 +1,8 @@
 // Criar aposta (múltipla): a chance real do conjunto, com a correlação entre as pernas (metrics/multipla.py).
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { calcularMultipla, ParCalc, PernaCalc } from "../api";
+import { calcularMultipla, LimiteError, ParCalc, PernaCalc, registrarMultipla } from "../api";
 import { usePrefs } from "../App";
 import { Photo } from "../components";
 import { useMultipla } from "../multipla";
@@ -79,6 +79,7 @@ export default function Multipla() {
                 <span className="muted small"> ({pc(r.chance, 1)} × {dec(r.odd)} − 1)</span></span>}
             </div>
             <div className="muted small" style={{ marginTop: 6 }}>O “Criar aposta” da casa costuma pagar menos que as odds multiplicadas quando as pernas andam juntas: digite a odd que ela mostra.</div>
+            {r.pernas.length >= 2 && <Registrar data={data} pernas={corpo} odd={Number(odd) > 1 ? Number(odd) : null} limpar={mult.limpar} />}
           </div>
           {r.pares.length > 0 && <>
             <h2>Correlação entre as pernas</h2>
@@ -93,5 +94,39 @@ export default function Multipla() {
           </>}
         </>))}
     </>
+  );
+}
+
+/** Registra a múltipla em Apostas (conferida sozinha com as simples). */
+function Registrar({ data, pernas, odd, limpar }: { data: string; pernas: { player_id: number; mercado: string; lado: string; linha: number; odd?: number | null }[];
+  odd: number | null; limpar: () => void }) {
+  const [un, setUn] = useState(1);
+  const [casa, setCasa] = useState(() => { try { return localStorage.getItem("casa") ?? ""; } catch { return ""; } });
+  const qc = useQueryClient();
+  const corpo = (confirmar = false) => ({ data, pernas, odd: odd ?? 0, unidades: un, casa: casa || undefined, confirmar });
+  const m = useMutation({
+    mutationFn: async () => {
+      try { return await registrarMultipla(corpo()); } catch (e) {
+        if (e instanceof LimiteError && confirm(`${e.avisos.join("\n")}\n\nRegistrar mesmo assim?`)) return registrarMultipla(corpo(true));
+        throw e;
+      }
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["multiplas"] }); qc.invalidateQueries({ queryKey: ["apostas"] }); },
+  });
+  if (m.isSuccess) return (
+    <div className="row" style={{ marginTop: 12 }}>
+      <span className="over">Registrada em Apostas ✓</span>
+      <Link to="/apostas" className="small">ver em Apostas ›</Link>
+      <button className="btn" onClick={limpar}>Limpar boletim</button>
+    </div>);
+  return (
+    <div className="row" style={{ marginTop: 12, alignItems: "flex-end" }}>
+      <div className="seg">{[0.5, 1, 2].map((u) => <button key={u} className={u === un ? "on" : ""} onClick={() => setUn(u)}>{u}u</button>)}</div>
+      <label className="field">Casa<input className="input" value={casa} placeholder="opcional" onChange={(e) => setCasa(e.target.value)} /></label>
+      <button className="btn primary" disabled={!odd || odd <= 1 || m.isPending} onClick={() => m.mutate()}>
+        Registrar múltipla{odd ? ` @ ${odd.toFixed(2).replace(".", ",")}` : ""} · {un}u</button>
+      {!odd && <span className="muted small">Digite acima a odd que a casa paga pela múltipla.</span>}
+      {m.error && !(m.error instanceof LimiteError) && <div className="err small">{String((m.error as Error).message)}</div>}
+    </div>
   );
 }

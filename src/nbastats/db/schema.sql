@@ -209,6 +209,43 @@ CREATE TABLE IF NOT EXISTS bets (
 );
 CREATE INDEX IF NOT EXISTS idx_bets_date ON bets (date);
 
+-- Múltiplas (criar aposta): a aposta e as pernas. Conferida com as apostas
+-- simples: uma perna perdida perde tudo; devolvida/anulada sai da conta e a
+-- odd é recalculada sem ela (odd_final).
+CREATE TABLE IF NOT EXISTS parlays (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at    TEXT NOT NULL,
+    date          TEXT NOT NULL,
+    odd           REAL NOT NULL,          -- odd da casa para a múltipla
+    units         REAL NOT NULL,
+    bookmaker     TEXT,
+    prob          REAL,                   -- chance com a correlação, no registro
+    prob_ind      REAL,                   -- chance se as pernas fossem independentes
+    ev            REAL,
+    note          TEXT,
+    user_id       INTEGER,
+    status        TEXT NOT NULL DEFAULT 'pendente',
+    odd_final     REAL,
+    profit_units  REAL,
+    settled_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_parlays_date ON parlays (date);
+CREATE TABLE IF NOT EXISTS parlay_legs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    parlay_id   INTEGER NOT NULL,
+    date        TEXT NOT NULL,
+    game_id     INTEGER,
+    player_id   INTEGER NOT NULL,
+    market      TEXT NOT NULL,
+    side        TEXT NOT NULL,
+    line        REAL NOT NULL,
+    odd         REAL,                     -- odd da perna sozinha (para recalcular sem ela)
+    prob        REAL,
+    status      TEXT NOT NULL DEFAULT 'pendente',
+    actual      REAL
+);
+CREATE INDEX IF NOT EXISTS idx_parlay_legs ON parlay_legs (parlay_id);
+
 -- Favoritos (jogadores, times e jogos). Site de senha única: a lista é compartilhada.
 CREATE TABLE IF NOT EXISTS favorites (
     id          TEXT PRIMARY KEY,     -- tipo:entidade (jogador:203999)

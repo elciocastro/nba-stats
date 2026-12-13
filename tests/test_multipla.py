@@ -80,3 +80,27 @@ def test_api_multipla(monkeypatch):
         assert c.post("/api/multipla", json={"pernas": [{**perna, "lado": "x"}]}).status_code == 400
     finally:
         api.app.dependency_overrides.clear()
+
+
+def test_api_registra_multipla(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from nbastats import db
+    from nbastats.api import app as api
+    conn = db.connect(":memory:", threads=True)
+    db.init_db(conn)
+    api.app.dependency_overrides[api.get_conn] = lambda: conn
+    monkeypatch.setenv("NBASTATS_PASSWORD", "")
+    c = TestClient(api.app)
+    pernas = [{"player_id": 1, "mercado": "pts", "lado": "over", "linha": 20.5, "odd": 1.9},
+              {"player_id": 2, "mercado": "reb", "lado": "under", "linha": 8.5, "odd": 1.8}]
+    try:
+        r = c.post("/api/multiplas", json={"data": "2026-12-12", "pernas": pernas, "odd": 3.3, "unidades": 1, "confirmar": True})
+        assert r.status_code == 200 and r.json()["chance"] is None             # sem projeção nesse banco vazio
+        lista = c.get("/api/multiplas").json()["multiplas"]
+        assert len(lista) == 1 and [p["market"] for p in lista[0]["pernas"]] == ["pts", "reb"]
+        uma = {"data": "2026-12-12", "pernas": pernas[:1], "odd": 3, "confirmar": True}
+        assert c.post("/api/multiplas", json=uma).status_code == 400
+        assert c.delete(f"/api/multiplas/{lista[0]['id']}").json() == {"ok": True}
+    finally:
+        api.app.dependency_overrides.clear()

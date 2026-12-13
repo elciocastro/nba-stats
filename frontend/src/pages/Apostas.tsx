@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api2, Bet, Resumo } from "../api";
+import { api2, apagarMultipla, Bet, MultiplaReg, multiplas, Resumo } from "../api";
 import { baixarCsv, ddmm, Num } from "../components";
 import { Esqueleto } from "../App";
 import { ListaAlvos } from "../movimento";
@@ -42,7 +42,7 @@ export default function Apostas() {
       </div>
       <Limites l={lim} />
       {!g.apostas ? (
-        <p className="muted">Nenhuma aposta registrada. Registre pela página do jogador (“Registrar aposta”).</p>
+        <p className="muted">Nenhuma aposta simples registrada. Registre pela página do jogador ou pelo “+” das listas; múltiplas ficam mais abaixo.</p>
       ) : (
         <>
           <div className="kpis" style={{ marginTop: 12 }}>
@@ -98,6 +98,8 @@ export default function Apostas() {
         {!apostas.length && <div className="muted" style={{ padding: 12 }}>Nada aqui.</div>}
       </div>
 
+      <Multiplas todas={todas} resumo={d.multiplas} />
+
       {g.conferidas > 0 && (
         <>
           <h2>Desempenho por grupo</h2>
@@ -152,5 +154,42 @@ function Limites({ l }: { l: import("../api").Limites }) {
       {l.avisos.length > 0 && <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}>⚠ {l.avisos.join(" ")}</div>}
       <div className="muted small" style={{ marginTop: 4 }}>Limites em config/apostas.yaml. Ao passar, o site pede confirmação antes de registrar.</div>
     </div>
+  );
+}
+
+/** Múltiplas registradas (página Criar aposta), com as pernas e o resumo à parte. */
+function Multiplas({ todas, resumo }: { todas: boolean; resumo?: Resumo }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["multiplas", todas], queryFn: () => multiplas(todas) });
+  const apagar = useMutation({ mutationFn: apagarMultipla, onSuccess: () => { qc.invalidateQueries({ queryKey: ["multiplas"] }); qc.invalidateQueries({ queryKey: ["apostas"] }); } });
+  const lista = q.data?.multiplas ?? [];
+  if (!lista.length) return null;
+  const r = resumo;
+  return (
+    <>
+      <h2>Múltiplas</h2>
+      {r && r.conferidas > 0 && <p className="small" style={{ marginTop: 0 }}>{r.conferidas} conferidas · {r.ganhas} ganhas
+        {r.acerto_pct != null ? ` (${String(r.acerto_pct).replace(".", ",")}%)` : ""}{r.chance_media_pct != null ? ` · chance média calculada ${String(r.chance_media_pct).replace(".", ",")}%` : ""}
+        {" · lucro "}<b className={r.lucro_unidades > 0 ? "over" : r.lucro_unidades < 0 ? "under" : ""}>{r.lucro_unidades > 0 ? "+" : ""}{r.lucro_unidades} u</b>
+        {r.roi_pct != null ? ` · ROI ${r.roi_pct > 0 ? "+" : ""}${String(r.roi_pct).replace(".", ",")}%` : ""}</p>}
+      <div className="tw"><table className="t">
+        <thead><tr><th style={{ textAlign: "left" }}>Pernas</th><th>Odd</th><th>Unid.</th><th title="Com a correlação, no registro">Chance</th><th>EV</th><th>Lucro</th><th>Data</th><th>Casa</th>{todas && <th>Quem</th>}<th></th></tr></thead>
+        <tbody>{lista.map((m: MultiplaReg) => (
+          <tr key={m.id}>
+            <td style={{ textAlign: "left", whiteSpace: "normal", minWidth: 260 }}>{ICON[m.status]} <b>{m.pernas.length} pernas</b>
+              {m.pernas.map((p) => <div key={p.id} className="small">{ICON[p.status]} {p.jogador} {p.side === "over" ? "over" : "under"} {p.line} {MK[p.market] ?? p.market}
+                {p.actual != null ? <span className="muted"> · fez {p.actual}</span> : null}</div>)}</td>
+            <td>{m.odd.toFixed(2)}{m.odd_final != null && m.odd_final !== m.odd && m.status === "ganha" ? <div className="small muted">paga {m.odd_final.toFixed(2)}</div> : null}</td>
+            <td>{m.units}</td>
+            <td>{m.prob == null ? "—" : `${Math.round(100 * m.prob)}%`}{m.prob_ind != null && <div className="small muted">indep. {Math.round(100 * m.prob_ind)}%</div>}</td>
+            <td className={m.ev == null ? "" : m.ev > 0 ? "over" : "under"}>{m.ev == null ? "—" : `${m.ev > 0 ? "+" : ""}${Math.round(100 * m.ev)}%`}</td>
+            <td className={m.profit_units == null ? "" : m.profit_units > 0 ? "over" : m.profit_units < 0 ? "under" : ""}>
+              {m.profit_units == null ? "—" : `${m.profit_units > 0 ? "+" : ""}${m.profit_units.toFixed(2)}`}</td>
+            <td>{ddmm(m.date)}</td><td>{m.bookmaker ?? ""}</td>
+            {todas && <td className="small">{m.usuario ?? "—"}</td>}
+            <td><button className="star" title="Apagar" onClick={() => confirm("Apagar esta múltipla?") && apagar.mutate(m.id)}>🗑</button></td>
+          </tr>))}
+        </tbody></table></div>
+    </>
   );
 }
