@@ -1,6 +1,8 @@
 // Área Props integrada (sugestão do Coni): Props, Linhas, Matchups, DvP e
 // Potenciais como abas, com o mesmo dia, mercado, jogos, busca e favoritos.
-import { useMemo, useState } from "react";
+import { ReactNode, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { SlidersHorizontal } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
@@ -76,8 +78,9 @@ export default function Props() {
             <>
               <div className="tabs">{q.data.jogos.map((g) => <GameChip key={g.id} g={g} on={jogos.includes(g.id)}
                 onClick={() => setJogos(jogos.includes(g.id) ? jogos.filter((x) => x !== g.id) : [...jogos, g.id])} />)}</div>
+              <Filtros ativos={[soFav, chanceMin > 0, !!lado, soCasa, semDuvida].filter(Boolean).length} total={players.length}
+                busca={busca} setBusca={setBusca}>
               <div className="row">
-                <input className="input" placeholder="Buscar jogador" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ width: 180 }} />
                 <label className="toggle"><input type="checkbox" checked={soFav} onChange={(e) => setSoFav(e.target.checked)} />Só favoritos ★</label>
                 <select className="input" value={chanceMin} onChange={(e) => setChanceMin(Number(e.target.value))} title="Chance mínima do lado mais provável">
                   {[0, 55, 60, 65, 70].map((c) => <option key={c} value={c}>{c ? `Chance ≥ ${c}%` : "Qualquer chance"}</option>)}</select>
@@ -88,6 +91,7 @@ export default function Props() {
                   <input type="checkbox" checked={semDuvida} onChange={(e) => setSemDuvida(e.target.checked)} />Sem dúvida de lesão</label>
               </div>
               <FiltrosSalvos atual={atual} aplicar={aplicar} />
+              </Filtros>
             </>
           )}
         </div>
@@ -101,6 +105,32 @@ export default function Props() {
       {aba === "matchups" && q.data && <MatchupsTab players={players} mercado={mercado} jogos={q.data.jogos} />}
       {aba === "dvp" && <DvpTab mercado={mercado} />}
       {aba === "potenciais" && <PotenciaisTab busca={busca} setBusca={setBusca} />}
+    </>
+  );
+}
+
+/** Busca e filtros: em linha no computador; no celular, atrás de um botão "Filtros" que abre uma folha de baixo. */
+function Filtros({ ativos, total, busca, setBusca, children }: { ativos: number; total: number; busca: string;
+  setBusca: (s: string) => void; children: ReactNode }) {
+  const mobile = useMobile();
+  const [aberto, setAberto] = useState(false);
+  const campo = <input className="input" placeholder="Buscar jogador" value={busca} onChange={(e) => setBusca(e.target.value)}
+    style={{ width: mobile ? undefined : 180, flex: mobile ? 1 : undefined, minWidth: 0 }} />;
+  if (!mobile) return <div className="row filtros-linha">{campo}{children}</div>;
+  return (
+    <>
+      <div className="row" style={{ flexWrap: "nowrap" }}>{campo}
+        <button className={`btn ${ativos ? "on" : ""}`} onClick={() => setAberto(true)}>
+          <SlidersHorizontal size={15} strokeWidth={1.75} /> Filtros{ativos ? ` (${ativos})` : ""}</button></div>
+      {aberto && createPortal(
+        <div className="janela-fundo" onClick={() => setAberto(false)}>
+          <div className="janela panel folha-filtros" onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginTop: 0 }}>Filtros</h2>
+            <div className="filtros-col">{children}</div>
+            <button className="btn primary" style={{ width: "100%", marginTop: 12 }} onClick={() => setAberto(false)}>
+              Ver {total} {total === 1 ? "jogador" : "jogadores"}</button>
+          </div>
+        </div>, document.body)}
     </>
   );
 }
@@ -206,7 +236,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
         <span className="muted small">% = jogos acima da linha · verde favorece o over, vermelho o under · clique no cabeçalho para ordenar e na linha para abrir o jogador</span>
       </div>
       {mobile ? (
-        <div className="plist">{players.map((p) => (
+        <div className="plist props-m">{players.map((p) => (
           <div className="prow" key={p.player_id} onClick={() => open(p)}>
             <Photo id={p.player_id} />
             <div className="who">
@@ -215,7 +245,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
             </div>
             <div className="ed"><div className="l">proj.</div><div className={`v ${(p.diff ?? 0) > 0 ? "over" : "under"}`}>{num(p.proj)}</div>
               <div className="small"><SealBadge s={p.selo}>{sideTxt(p)}</SealBadge></div></div>
-            <Bars values={vals(p)} line={p.linha} w={84} h={32} />
+            <Bars values={vals(p)} line={p.linha} w={64} h={30} />
             <Registrar p={{ ...p, mercado }} data={data} rotulo="+" />
           </div>))}
         </div>
