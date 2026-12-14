@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { corTime } from "../cores";
 import { Aviso } from "../icones";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -126,7 +127,7 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
 
   return (
     <>
-      <div className="hero">
+      <div className="hero" style={{ "--cor-time": corTime(d.time) } as CSSProperties}>
         <Photo id={d.player_id} big />
         <div>
           <div className="n">{d.jogador} <SealBadge s={d.selo} />

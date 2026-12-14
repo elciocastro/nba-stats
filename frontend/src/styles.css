@@ -756,3 +756,33 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
   .top .nav a { flex-shrink: 0; }
   .top .sp { display: none; }
 }
+
+/* ---------- parte 3: cor dos times ---------- */
+/* cartão do jogo: faixa fina em cima, metade de cada time (visitante à esquerda, como no cartão) */
+.game.times { position: relative; overflow: hidden; }
+.game.times::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, var(--cor-fora) 0 50%, var(--cor-casa) 50% 100%); opacity: .9; }
+/* resultado da última rodada: filete à esquerda na cor de quem venceu */
+.res { box-shadow: inset 3px 0 0 var(--cor-venc, transparent), inset 0 1px 0 var(--edge); }
+/* página do jogador: filete na cor do time ao lado da foto */
+.hero { border-left: 3px solid var(--cor-time, transparent); padding-left: 12px; }
+
+/* ---------- parte 3: login em duas colunas (nome e o que tem no site | formulário) ---------- */
+.login-grade { width: 100%; max-width: 880px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: center; }
+.login-intro .brand { display: flex; align-items: center; gap: 14px; font-size: 3rem; line-height: 1; margin: 0; }
+.login-intro .brand .logo { width: 52px; height: 52px; margin: 0; }
+.login-sub { color: var(--soft); font-size: 1.05rem; margin: 14px 0 22px; max-width: 30ch; }
+.login-itens { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.login-itens li { display: flex; align-items: flex-start; gap: 10px; color: var(--soft); font-size: .95rem; line-height: 1.35; }
+.login-itens svg { color: var(--brand); flex-shrink: 0; margin-top: 1px; }
+.login-tit { margin: 0 0 4px; font-size: 1.1rem; }
+.login-grade .login.cartao { max-width: 360px; justify-self: end; }
+@media (max-width: 760px) {
+  .login-grade { grid-template-columns: 1fr; gap: 22px; max-width: 360px; }
+  .login-intro { text-align: center; }
+  .login-intro .brand { justify-content: center; font-size: 2.3rem; }
+  .login-intro .brand .logo { width: 40px; height: 40px; }
+  .login-sub { margin: 10px auto 0; }
+  .login-itens { display: none; }      /* no celular, direto ao formulário */
+  .login-grade .login.cartao { justify-self: stretch; max-width: none; }
+}

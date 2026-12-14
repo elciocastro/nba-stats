@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
+import { corTime } from "../cores";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useNavigate } from "react-router-dom";
 import { api, api2, api3, Atuacao, Classif, Inicio as InicioT, Liga, Manchete, nomeCasa, Oportunidade, Resultado, tendenciasDia } from "../api";
@@ -78,7 +79,8 @@ function Rodada({ l }: { l: Liga }) {
     <>
       <div className="secao"><h2>Última rodada · {dataCurta(l.rodada!)}</h2><NavLink to="/jogos">box scores ›</NavLink></div>
       <div className="rodada grade">{l.resultados.map((r) => (
-        <div key={r.game_id} className="res" onClick={() => nav(`/jogos/${r.game_id}`)} title="Abrir o box score">
+        <div key={r.game_id} className="res" onClick={() => nav(`/jogos/${r.game_id}`)} title="Abrir o box score"
+          style={{ "--cor-venc": corTime(r.vencedor) } as CSSProperties}>
           {lado(r, false)}{lado(r, true)}
           <span className="top">{top(r.cestinha_fora)} · {top(r.cestinha_casa)}</span>
         </div>))}
@@ -234,7 +236,8 @@ function Hoje({ layout }: { layout: Layout }) {
         {d.jogos.map((g) => { const ao = vivo(g.game_id); const ir = () => nav(`/jogos/${g.game_id}?dia=${data}`);
           const pf = ao?.placar_fora, pc = ao?.placar_casa;
           return (
-          <div className={`game ${ao?.ao_vivo ? "ao-vivo" : ""}`} key={g.game_id} role="link" tabIndex={0} style={{ cursor: "pointer" }} title="Ver detalhes da partida"
+          <div className={`game times ${ao?.ao_vivo ? "ao-vivo" : ""}`} key={g.game_id} role="link" tabIndex={0} title="Ver detalhes da partida"
+            style={{ cursor: "pointer", "--cor-fora": corTime(g.fora), "--cor-casa": corTime(g.casa) } as CSSProperties}
             onClick={ir} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && ir()}>
             <div className="conf">
               <span><TeamLogo id={g.fora_id} size={36} /><b>{g.fora}</b>{pf != null && <strong className={pc != null && pf < pc ? "perdeu" : ""}><Num v={pf} /></strong>}</span>
