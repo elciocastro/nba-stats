@@ -95,8 +95,10 @@ def buscar_odds(conn) -> int | None:
     from nbastats.ingest.sync import sync_odds
     from nbastats.metrics.linhas import load_odds_config
     from nbastats.sources import build_odds_source
-    fonte = build_odds_source(load_odds_config())
-    return None if fonte is None else sync_odds(conn, fonte, registrar=False)["stats"]
+    cfg = load_odds_config()
+    fonte = build_odds_source(cfg)
+    return None if fonte is None else sync_odds(conn, fonte, registrar=False,
+                                                historico_dias=int(cfg.get("historico_dias", 14)))["stats"]
 
 
 def _odds_loop(minutos: float) -> None:

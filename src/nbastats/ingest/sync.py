@@ -367,15 +367,19 @@ def refresh(conn, source: DataSource, injury_source: InjurySource | None,
     return {"pulado": False, "ultima": last_refresh(conn), **result}
 
 
-def sync_odds(conn, source: OddsSource, now: datetime | None = None, registrar: bool = True) -> dict[str, int]:
+def sync_odds(conn, source: OddsSource, now: datetime | None = None, registrar: bool = True,
+              historico_dias: int = 14) -> dict[str, int]:
     """Grava as odds das casas (uma linha por jogador, mercado e casa).
     ``registrar=False`` (VPS): não grava no sync_log, que vem do computador
-    pela importação e teria os ids misturados."""
+    pela importação e teria os ids misturados. O histórico de movimento só
+    guarda os últimos ``historico_dias`` dias (config/odds.yaml)."""
     def work() -> dict[str, int]:
-        stamp = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
+        quando = now or datetime.now(timezone.utc)
+        stamp = quando.isoformat(timespec="seconds")
         rows = [{"id": f"{o['date']}:{o['player_id']}:{o['market']}:{o['book']}", **o, "updated_at": stamp}
                 for o in source.odds()]
         _odds_history(conn, rows, stamp)
+        prune_odds_history(conn, (quando.date() - timedelta(days=historico_dias)).isoformat())
         jogos = []
         if hasattr(source, "games"):  # total e handicap vêm da mesma resposta (sem consulta extra)
             jogos = [{"id": f"{g['date']}:{g['home_team_id']}:{g['visitor_team_id']}:{g['book']}", **g, "updated_at": stamp}
@@ -403,6 +407,14 @@ def _odds_history(conn, rows: list[dict], stamp: str) -> int:
                           "market": r["market"], "book": r["book"], "line": r["line"], "odd_over": r["odd_over"],
                           "odd_under": r["odd_under"], "seen_at": stamp})
     return _upsert(conn, "odds_history", novos) if novos else 0
+
+
+def prune_odds_history(conn, before: str) -> int:
+    """Apaga o histórico de movimento de dias anteriores a ``before``. A tela só
+    usa o movimento do próprio dia; a linha final de cada dia continua em ``odds``
+    (é ela que entra na conferência e na calibração). Cada mudança de odd vira
+    uma linha (~15 mil por dia): sem isso o banco crescia ~10 MB por dia."""
+    return conn.execute("DELETE FROM odds_history WHERE date < ?", (before,)).rowcount
 
 
 def sync_shot_zones(conn, source: DataSource, season: int, today: date | None = None) -> dict[str, int]:

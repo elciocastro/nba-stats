@@ -148,6 +148,16 @@ def test_historico_guarda_so_o_que_mudou(conn):
     assert hist == [(20.5, 2.0), (20.5, 1.8), (19.5, 1.9)]
 
 
+def test_historico_guarda_so_os_ultimos_dias(conn):
+    from datetime import timedelta
+    velho, novo = _o(over=2.0, linha=20.5), _o(over=1.9, linha=21.5)
+    velho["date"], novo["date"] = "2026-11-10", NOW.date().isoformat()
+    sync_odds(conn, Fixa([velho]), now=NOW - timedelta(days=30))
+    sync_odds(conn, Fixa([novo]), now=NOW, historico_dias=14)
+    assert [r[0] for r in conn.execute("SELECT date FROM odds_history")] == [NOW.date().isoformat()]
+    assert conn.execute("SELECT COUNT(*) FROM odds").fetchone()[0] == 2   # a linha final do dia velho fica
+
+
 def _jogo_ev(live=False, inicio="2026-12-04T01:00:00Z"):
     def tot(p, o, u):
         return {"key": "totals", "line_type": "main", "period": None, "outcomes": [
