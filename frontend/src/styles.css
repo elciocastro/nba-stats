@@ -798,3 +798,8 @@ table.escada tbody tr:hover { background: var(--panel2); }
 table.escada tr.principal td:first-child { font-weight: 700; color: var(--brand); }
 table.escada tr.atual { background: var(--panel2); }
 @media (max-width: 640px) { table.escada th:nth-child(5), table.escada td:nth-child(5) { display: none; } }
+
+/* idioma: PT/EN no cabeçalho (no celular fica em Mais) e no canto do login */
+.tema.idioma { font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
+@media (max-width: 760px) { .top .idioma { display: none; } }
+.login-idioma { position: absolute; top: 16px; right: 16px; }
