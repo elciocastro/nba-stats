@@ -329,7 +329,7 @@ def _player_row(p: dict[str, Any], stat: str, n: int = 20) -> dict[str, Any]:
         "min_l5": p.get("min_l5"), "min_l10": p.get("min_l10"),
         "usg_l5": p.get("usg_l5"), "usg_l10": p.get("usg_l10"),
         "dvp_rank": p.get("dvp_rank"), "dvp_rec_rank": p.get("dvp_rec_rank"),
-        "selo": p.get("selo"), "janelas": p.get("janelas"), "time_id": p.get("time_id"),
+        "selo": p.get("selo"), "janelas": p.get("janelas"), "recortes": p.get("recortes"), "time_id": p.get("time_id"),
         "jogos": p.get("jogos"), "proj_vs_l10": p.get("proj_vs_l10"),
         "encaixe_zonas": p.get("encaixe_zonas"), "com_sem": p.get("com_sem"),
         "fora_ultimo_jogo": p.get("fora_ultimo_jogo"), "real": p.get("real"),

@@ -1,6 +1,8 @@
 // Cliente da API (FastAPI em /api). Sessão: Authorization Bearer; senha única (sem usuários): X-Senha.
 
 export type Janela = { jogos: number; over: number; empates?: number; pct: number | null; media: number | null };
+/** Recortes do jogo de hoje: onde joga (casa/fora) e sem descanso, se hoje for o 2º jogo seguido. */
+export type Recortes = { local: (Janela & { lado: "casa" | "fora" }) | null; b2b: Janela | null };
 export type Selo = { nivel: string; cor: string; texto: string; unidade: number | null };
 
 export type Jogo = {
@@ -28,7 +30,7 @@ export type Jogador = {
   l5: number | null; l10: number | null; temporada: number | null;
   min_l5: number | null; min_l10: number | null; usg_l5: number | null; usg_l10: number | null;
   dvp_rank: number | null; dvp_rec_rank: number | null; selo: Selo | null;
-  janelas: Record<string, Janela>; valores: { data: string; valor: number; casa: boolean }[];
+  janelas: Record<string, Janela>; recortes?: Recortes; valores: { data: string; valor: number; casa: boolean }[];
   time_id: number; jogos: number; proj_vs_l10: number | null; encaixe_zonas: number | null;
   com_sem: { companheiro: string; com: number | null; jogos_com: number; sem: number | null; jogos_sem: number }[] | null;
   fora_ultimo_jogo: boolean; real: number | null;

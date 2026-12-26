@@ -127,6 +127,20 @@ def windows(log: list[dict[str, Any]], stat: str, line: float | None, opp_id: in
     }
 
 
+def splits_today(log: list[dict[str, Any]], stat: str, line: float | None, season: int,
+                 em_casa: bool | None, day: str) -> dict[str, Any]:
+    """Recortes do jogo de hoje contra a linha: ``local`` = na temporada, jogando
+    onde joga hoje (casa ou fora); ``b2b`` = sem descanso (todas as temporadas),
+    só quando hoje é o 2º jogo seguido; senão None."""
+    cur = [g for g in log if g["season"] == season]
+    local = None if em_casa is None else {**_rate([g for g in cur if g["em_casa"] == em_casa], stat, line),
+                                          "lado": "casa" if em_casa else "fora"}
+    b2b = None
+    if log and (date.fromisoformat(day) - date.fromisoformat(str(log[0]["date"])[:10])).days == 1:
+        b2b = _rate(split(log, "b2b"), stat, line)
+    return {"local": local, "b2b": b2b}
+
+
 def h2h_games(log: list[dict[str, Any]], opp_id: int | None, limit: int = 10) -> list[dict[str, Any]]:
     """Os últimos jogos contra o adversário, de qualquer temporada."""
     return [g for g in log if opp_id is not None and g["opp_id"] == opp_id][:limit]
@@ -191,6 +205,9 @@ def attach_history(report: list[dict[str, Any]], conn: sqlite3.Connection | None
             log = logs.get(p["player_id"], [])
             p["historico_total"] = log
             p["janelas"] = windows(log, stat, p.get("linha"), p.get("adversario_id"), season)
+            casa_id = g["jogo"].get("home_team_id")
+            em_casa = None if not p.get("time_id") or not casa_id else p["time_id"] == casa_id
+            p["recortes"] = splits_today(log, stat, p.get("linha"), season, em_casa, day)
             p["temporada_atual"] = season
     return report
 

@@ -249,3 +249,17 @@ def test_destaques_do_dia():
     assert card["melhor"]["jogador"] == "Cai" and card["props_boas"] == 2   # Cai é Boa em 2 mercados
     assert len([o for o in opp["sem_odd"] if o["jogador"] == "Cai"]) == 1   # um destaque por jogador
     assert dq.opportunities(reports, CFG, min_media={"pra": 25, "pts": 25})["sem_odd"] == []
+
+
+def test_recortes_de_hoje_local_e_sem_descanso():
+    from nbastats.metrics.historico import splits_today
+    log = [{"season": 2026, "date": "2026-12-25", "em_casa": True, "pts": 30, "descanso": 0},
+           {"season": 2026, "date": "2026-12-24", "em_casa": False, "pts": 10, "descanso": 2},
+           {"season": 2026, "date": "2026-12-21", "em_casa": True, "pts": 28, "descanso": 0},
+           {"season": 2025, "date": "2026-04-01", "em_casa": True, "pts": 5, "descanso": None}]
+    r = splits_today(log, "pts", 20.5, 2026, True, "2026-12-26")          # ontem jogou: hoje é b2b
+    assert r["local"]["lado"] == "casa" and (r["local"]["over"], r["local"]["jogos"]) == (2, 2)
+    assert (r["b2b"]["over"], r["b2b"]["jogos"]) == (2, 2)
+    r = splits_today(log, "pts", 20.5, 2026, False, "2026-12-28")
+    assert r["b2b"] is None and r["local"]["pct"] == 0
+    assert splits_today(log, "pts", 20.5, 2026, None, "2026-12-28")["local"] is None
