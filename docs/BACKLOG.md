@@ -240,7 +240,7 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   pela amostra.
 - [x] 2e. Zonas de arremesso e encaixe com o adversário (ainda sem validação
   retroativa: é uma fotografia da temporada).
-- [ ] 2f. Recalibrar com a temporada 2026-27. *Testado em 2026-12-03 e adiado:*
+- [x] 2f. Recalibrar com a temporada 2026-27. *Testado em 2026-12-03 e adiado:*
   com 1667 a 2119 jogador-jogo de novembro, pts, reb, ast e pra erraram 0,2% a
   0,5% mais do que com os parâmetros de 2025. Tentar de novo em janeiro.
   *Testado em 2026-12-04:* a projeção média sai 1% a 2% baixa em todas as
@@ -254,14 +254,28 @@ ritmo, saldo, desfalques, nota por critério, agenda, telas Matchups e DvP,
   20–30% modelo. Agora, com odd da casa, a chance final é 30% modelo + 70% casa
   sem margem (`mistura_mercado.peso_modelo`, editável na tela). As previsões
   seguem guardando a chance pura do modelo. **Recalibrar o peso por volta de
-  20/12** (e ver se algum mercado merece mais peso do modelo). **Agendado
-  para 20/12/2026**, junto com a revisão dos pesos das tendências (abaixo).
+  20/12** (e ver se algum mercado merece mais peso do modelo).
+  *Recalibrado em 2026-12-26* (6.420 linhas da casa de 05 a 25/12, chance
+  gravada antes do jogo × casa sem margem × resultado): o modelo sozinho errou
+  mais que a casa em todos os mercados (Brier 0,2499 × 0,2466); o melhor peso
+  ficou em 0,1-0,2 nas duas metades do período (até 15/12 e depois). **Peso
+  baixou de 0,3 para 0,2.** Peso por mercado não se sustentou: escolhido na
+  primeira metade (pts 0,3, pra 0) e medido na segunda, ficou igual ao fixo.
+  Valor esperado ≥5% na segunda metade: 0,3 deu 178 apostas e −3,6%; 0,2 deu
+  58 e −0,7%. Ou seja, o modelo não bate a casa com folga; o peso menor só tira
+  "valor" falso da tela. Rever em janeiro com mais dados.
 - [x] 2h. Pesos das tendências por tipo (`config/tendencias.yaml`, `pesos` e
   `h2h_sozinho`). Backtest 04–10/12 (300 frases × resultado, odd da casa):
   casa/fora 79% de acerto (+37%), L10 63% (+9%), H2H 53% (−4%), "5 de 5" 50%
   (−13%); todas juntas 57% e 0%. Com os pesos novos: 63% e +9% (as 10 do dia:
   72% e +25%). Pesos ajustados nos mesmos dias que mediram, então **rever em
-  20/12 com 11–19/12**, que o ajuste não viu.
+  20/12 com 11–19/12**, que o ajuste não viu. *Revisto em 2026-12-26* (11 a
+  25/12, 14 rodadas, dias que o ajuste não viu): as frases perdem para a linha
+  da casa com qualquer peso. Antes do ajuste: 769 frases, 51%, −10%; com os
+  pesos de 13/12: 748, 54%, −6% (as 10 do dia: −19%). O +9% de 13/12 era
+  sobreajuste. Nem "modelo concorda" salva (−7%; com valor esperado ≥0, −17%).
+  Pesos mantidos (perdem menos que os antigos); tendência é informação, não
+  palpite.
 - [x] 2g. Fotografia diária das zonas (`shot_zones_daily`, desde 15/11/2026);
   validar o encaixe quando houver alguns meses.
 

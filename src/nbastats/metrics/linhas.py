@@ -218,8 +218,9 @@ def market_prob(odd_over: float | None, odd_under: float | None) -> float | None
 
 def model_weight(params: dict[str, Any] | None) -> float:
     """Peso do modelo na chance final quando há odd da casa (config/projecao.yaml,
-    mistura_mercado.peso_modelo). Medido em 05 a 07/12/2026: o modelo sozinho
-    errava mais que a casa e exagerava o valor esperado (+20% rendia -11%)."""
+    mistura_mercado.peso_modelo). Medido em 05 a 07/12/2026 (0,3) e de novo em
+    05 a 25/12/2026 (0,2): o modelo sozinho erra mais que a casa e exagera o
+    valor esperado."""
     return float(((params or {}).get("mistura_mercado") or {}).get("peso_modelo", 1.0))
 
 
