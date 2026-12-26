@@ -6,12 +6,11 @@ import { createPortal } from "react-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api2, LimiteError, nomeCasa } from "./api";
 import { useMultipla } from "./multipla";
+import { t, nomeMk } from "./i18n";
 
 export type Prop = { player_id: number; jogador: string; mercado: string; lado: string | null; linha: number | null;
   linha_ref?: boolean; odd?: number | null; odd_over?: number | null; odd_under?: number | null; casa?: string | null };
 
-const NOME: Record<string, string> = { pts: "Pontos", reb: "Rebotes", ast: "Assist.", pra: "PRA", fg3m: "3FM", pr: "PR", pa: "PA",
-  ra: "RA", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA", ftm: "FTM", fta: "FTA", stl: "Roubos", blk: "Tocos", turnover: "Turnovers" };
 
 const ler = (k: string, padrao: string) => { try { return localStorage.getItem(k) ?? padrao; } catch { return padrao; } };
 const gravar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sem storage */ } };
@@ -22,7 +21,7 @@ export function Registrar({ p, data, rotulo = "+ apostar" }: { p: Prop; data: st
   if (p.linha == null) return null;
   return (
     <>
-      <button className="btn apostar" title="Registrar esta aposta" onClick={(e) => { e.stopPropagation(); setAberto(true); }}>{rotulo}</button>
+      <button className="btn apostar" title={t("rg.title")} onClick={(e) => { e.stopPropagation(); setAberto(true); }}>{rotulo}</button>
       {/* no body: dentro de um card com animação o "fixed" ficaria preso a ele, atrás da barra de baixo */}
       {aberto && createPortal(<Janela p={p} data={data} fechar={() => setAberto(false)} />, document.body)}
     </>
@@ -49,7 +48,7 @@ function Janela({ p, data, fechar }: { p: Prop; data: string; fechar: () => void
   const m = useMutation({
     mutationFn: async () => {
       try { return await api2.apostar(corpo()); } catch (e) {
-        if (e instanceof LimiteError && confirm(`${e.avisos.join("\n")}\n\nRegistrar mesmo assim?`)) return api2.apostar(corpo(true));
+        if (e instanceof LimiteError && confirm(`${e.avisos.join("\n")}\n\n${t("rg.mesmoAssim")}`)) return api2.apostar(corpo(true));
         throw e;
       }
     },
@@ -71,9 +70,9 @@ function Janela({ p, data, fechar }: { p: Prop; data: string; fechar: () => void
       <form className="janela panel" onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => { e.preventDefault(); if (ok && !m.isPending && !m.isSuccess) m.mutate(); }}>
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <b>{p.jogador}</b><button type="button" className="btn" onClick={fechar} aria-label="Fechar">×</button>
+          <b>{p.jogador}</b><button type="button" className="btn" onClick={fechar} aria-label={t("rg.fechar")}>×</button>
         </div>
-        <div className="muted small">{NOME[p.mercado] ?? p.mercado}{p.linha_ref ? " · linha de referência (L10): confira a da casa" : ""}</div>
+        <div className="muted small">{nomeMk(p.mercado)}{p.linha_ref ? t("rg.ref") : ""}</div>
         <div className="row" style={{ marginTop: 10 }}>
           <div className="seg">{(["over", "under"] as const).map((l) =>
             <button type="button" key={l} className={l === lado ? "on" : ""} onClick={() => trocar(l)}>{l === "over" ? "Over" : "Under"}</button>)}</div>
@@ -81,16 +80,16 @@ function Janela({ p, data, fechar }: { p: Prop; data: string; fechar: () => void
             <button type="button" key={u} className={u === un ? "on" : ""} onClick={() => setUn(u)}>{u}u</button>)}</div>
         </div>
         <div className="row" style={{ marginTop: 10, alignItems: "flex-end" }}>
-          <label className="field">Linha<input className="input" type="number" step={0.5} value={linha} onChange={(e) => setLinha(e.target.value)} /></label>
+          <label className="field">{t("rg.linha")}<input className="input" type="number" step={0.5} value={linha} onChange={(e) => setLinha(e.target.value)} /></label>
           <label className="field">Odd<input className="input" type="number" step={0.01} value={odd} autoFocus={!odd}
             onChange={(e) => setOdd(e.target.value)} /></label>
-          <label className="field">Casa<input className="input" value={casa} placeholder="opcional" onChange={(e) => setCasa(e.target.value)} /></label>
+          <label className="field">{t("rg.casa")}<input className="input" value={casa} placeholder={t("rg.opcional")} onChange={(e) => setCasa(e.target.value)} /></label>
         </div>
         <button className="btn primary" style={{ marginTop: 12, width: "100%" }} disabled={!ok || m.isPending || m.isSuccess} autoFocus={!!odd}>
-          {m.isSuccess ? `Registrada ✓${m.data?.chance != null ? ` · chance ${Math.round(100 * m.data.chance)}%` : ""}`
-            : `Registrar ${lado} ${linha} · ${un}u`}</button>
+          {m.isSuccess ? `${t("rg.ok")}${m.data?.chance != null ? t("rg.chance", { n: Math.round(100 * m.data.chance) }) : ""}`
+            : t("rg.registrar", { lado, linha, un })}</button>
         <button type="button" className="btn" style={{ marginTop: 8, width: "100%" }} disabled={linha === "" || naMultipla}
-          onClick={paraMultipla}>{naMultipla ? `Na múltipla ✓ (${mult.pernas.length})` : "+ Adicionar à múltipla"}</button>
+          onClick={paraMultipla}>{naMultipla ? t("rg.naMult", { n: mult.pernas.length }) : t("rg.addMult")}</button>
         {m.error && !(m.error instanceof LimiteError) && <div className="err small">{String((m.error as Error).message)}</div>}
         {m.data?.avisos?.length ? <div className="small" style={{ color: "var(--warn-t)", marginTop: 6 }}><Aviso /> {m.data.avisos.join(" ")}</div> : null}
       </form>

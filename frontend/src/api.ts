@@ -365,7 +365,10 @@ export const apostasVivas = () => call<{ data: string | null; apostas: ApostaViv
 export type Tendencia = { player_id: number; jogador: string; time: string; adversario: string; game_id: number | null; mercado: string;
   linha: number; casa: string | null; lado: "over" | "under"; odd: number | null; odd_over: number | null; odd_under: number | null;
   ev: number | null; chance: number | null; concorda: boolean; lesao: string | null; tipo: string; forca: number; frase: string;
-  reforcos: string[]; contra: string[] };
+  reforcos: string[]; contra: string[];
+  /** Os mesmos fatos em dados, para montar a frase no idioma da tela. */
+  em_casa?: boolean | null; fato?: FatoTendencia; reforcos_d?: FatoTendencia[]; contra_d?: FatoTendencia[] };
+export type FatoTendencia = { tipo: string; k: number; n: number };
 export const tendenciasDia = (data: string) => call<{ data: string; frases: Tendencia[] }>(`/api/tendencias/dia?data=${data}`);
 
 // ---------- movimento da linha e alvos ----------

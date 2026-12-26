@@ -1,6 +1,7 @@
 // Pernas da múltipla guardadas no aparelho (o "boletim"). A conta da chance com correlação fica em metrics/multipla.py.
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { tn } from "./i18n";
 
 export type Perna = { player_id: number; jogador: string; mercado: string; lado: "over" | "under"; linha: number; odd?: number | null };
 type Boletim = { data: string | null; pernas: Perna[] };
@@ -48,5 +49,5 @@ export function BarraMultipla() {
   const { pernas } = useMultipla();
   const { pathname } = useLocation();
   if (!pernas.length || pathname === "/multipla") return null;
-  return <NavLink to="/multipla" className="barra-multipla">Múltipla · {pernas.length} {pernas.length === 1 ? "perna" : "pernas"} ›</NavLink>;
+  return <NavLink to="/multipla" className="barra-multipla">{tn(pernas.length, "mu.barraUm", "mu.barraVarias")}</NavLink>;
 }
