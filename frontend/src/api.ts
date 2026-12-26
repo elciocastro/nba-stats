@@ -60,7 +60,12 @@ export type Detalhe = Omit<Jogador, "adversario"> & {
   com_sem: { companheiro: string; com: number | null; jogos_com: number; sem: number | null; jogos_sem: number }[] | null;
   medias: Record<string, number>; log: JogoLog[]; adversario_id: number; playoffs: JogoLog[];
   checklist: { item: string; valor: string; ok: boolean | null; nota: string }[] | null;
+  escada?: Degrau[];
 };
+/** Escada de linhas (metrics/escada.py). Taxas em % de jogos acima da linha. */
+export type Degrau = { linha: number; principal: boolean; p_over: number; p_under: number;
+  justa_over: number | null; justa_under: number | null; l10: number | null; l20: number | null; temporada: number | null;
+  casa: { nome: string; odd_over: number; odd_under: number; ev_over: number | null; ev_under: number | null } | null };
 
 export type Oportunidade = {
   player_id: number; jogador: string; time: string; adversario: string; mercado: string;
