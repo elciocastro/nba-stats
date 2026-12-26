@@ -136,6 +136,10 @@ def _texto(f: dict[str, Any], nome: str, linha: float, stat: str, adv: str, em_c
     return f"Sem descanso (2º jogo seguido), {nome} {verbo} {alvo} em {k} de {n} jogos"
 
 
+def _dado(f: dict[str, Any]) -> dict[str, Any]:
+    return {"tipo": f["tipo"], "k": f["k"], "n": f["n"]}
+
+
 def _reforco(f: dict[str, Any], adv: str, em_casa: bool | None) -> str:
     k, n = f["k"], f["n"]
     return {"L5": f"{k} de {n} nos últimos 5", "L10": f"{k} de {n} nos últimos 10", "L20": f"{k} de {n} nos últimos 20",
@@ -174,6 +178,10 @@ def day_trends(reports: dict[str, list[dict[str, Any]]], day: str, cfg: dict[str
                     "ev": p.get(f"ev_{lado}"), "chance": chance, "concorda": chance is not None and chance >= 0.5,
                     "lesao": p.get("lesao"), "tipo": top["tipo"], "forca": round(top["forca"] + 0.02 * len(extras), 3),
                     "frase": _texto(top, p["jogador"], p["linha"], stat, p["adversario"], em_casa),
-                    "reforcos": extras, "contra": contra})
+                    "reforcos": extras, "contra": contra,
+                    # os mesmos fatos em dados, para a tela montar a frase no idioma escolhido
+                    "em_casa": em_casa, "fato": _dado(top),
+                    "reforcos_d": [_dado(f) for f in fatos[1:] if f["lado"] == lado],
+                    "contra_d": [_dado(f) for f in fatos[1:] if f["lado"] != lado]})
     out.sort(key=lambda r: r["forca"], reverse=True)
     return out[: cfg["max_frases"]]

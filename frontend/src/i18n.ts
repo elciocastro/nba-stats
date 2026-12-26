@@ -36,3 +36,9 @@ export function t(chave: Chave, vars?: Record<string, string | number>): string 
 export function tn(n: number, um: Chave, varios: Chave, vars?: Record<string, string | number>): string {
   return t(n === 1 ? um : varios, { n, ...vars });
 }
+
+/** Nome curto do mercado (Pontos, Rebotes…); siglas como PRA ficam como estão. */
+export function nomeMk(m: string): string {
+  const k = `mk.${m}`;
+  return k in TEXTOS ? t(k as Chave) : ({ fg3m: "3FM", fg3a: "3FA", fg2m: "2FM", fg2a: "2FA" } as Record<string, string>)[m] ?? m.toUpperCase();
+}

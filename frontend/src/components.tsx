@@ -79,6 +79,7 @@ import { ColumnDef, flexRender, getCoreRowModel, getSortedRowModel, SortingState
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api, Favoritos } from "./api";
+import { t } from "./i18n";
 
 export function DataTable<T>({ data, columns, onRow, cellClass, initialSort, maxHeight = 680, stagger = false }: {
   data: T[]; columns: ColumnDef<T, any>[]; onRow?: (r: T) => void;
@@ -108,7 +109,7 @@ export function DataTable<T>({ data, columns, onRow, cellClass, initialSort, max
             })}</tr>))}
         </tbody>
       </table>
-      {!data.length && <div className="muted" style={{ padding: 14 }}>Nada com esses filtros.</div>}
+      {!data.length && <div className="muted" style={{ padding: 14 }}>{t("cp.nada")}</div>}
     </div>
   );
 }
@@ -131,7 +132,7 @@ export function useFavs() {
 }
 
 export function Star({ on, onClick, title }: { on: boolean; onClick: () => void; title?: string }) {
-  return <button className={`star ${on ? "on" : ""}`} title={title ?? (on ? "Tirar dos favoritos" : "Favoritar")}
+  return <button className={`star ${on ? "on" : ""}`} title={title ?? (on ? t("cp.tirarFav") : t("cp.favoritar"))}
     onClick={(e) => { e.stopPropagation(); onClick(); }}><StarIcon size={15} fill={on ? "currentColor" : "none"} /></button>;
 }
 

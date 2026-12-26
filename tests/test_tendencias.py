@@ -26,6 +26,7 @@ def test_frase_principal_e_reforcos():
     assert len(r) == 1 and r[0]["frase"] == "Sengun passou de 9.5 rebotes em 9 dos últimos 10 jogos"
     assert r[0]["lado"] == "over" and r[0]["odd"] == 1.9 and r[0]["concorda"]
     assert r[0]["reforcos"] == []                 # 2 de 2 no H2H é pouca amostra
+    assert r[0]["fato"] == {"tipo": "L10", "k": 9, "n": 10} and r[0]["em_casa"] is True
 
 
 def test_under_h2h_e_cinco_de_cinco():
@@ -33,6 +34,7 @@ def test_under_h2h_e_cinco_de_cinco():
     r = td.day_trends(_rep(p), "2026-12-12", CFG)[0]
     assert r["lado"] == "under" and r["frase"] == "Sengun ficou abaixo de 9.5 rebotes em 5 de 5 jogos contra o MIA"
     assert r["reforcos"] == ["5 de 5 nos últimos 5"] and not r["concorda"]
+    assert r["fato"]["tipo"] == "H2H" and r["reforcos_d"] == [{"tipo": "L5", "k": 5, "n": 5}]
 
 
 def test_h2h_sozinho_fica_de_fora_quando_desligado():
