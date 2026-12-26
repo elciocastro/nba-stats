@@ -112,7 +112,8 @@ def player_facts(p: dict[str, Any], stat: str, day: str, em_casa: bool | None, c
     if todos and todos[0].get("date"):
         descanso = (date.fromisoformat(day) - date.fromisoformat(str(todos[0]["date"])[:10])).days
         if descanso == 1:
-            fatos.append(_fato("b2b", *_contar([g for g in todos if g.get("descanso") == 1], stat, linha), cfg))
+            # "descanso" no histórico = dias entre os jogos menos 1: 0 é o 2º jogo seguido
+            fatos.append(_fato("b2b", *_contar([g for g in todos if g.get("descanso") == 0], stat, linha), cfg))
     fatos = [f for f in fatos if f]
     pesos = cfg.get("pesos") or DEFAULTS["pesos"]
     for f in fatos:

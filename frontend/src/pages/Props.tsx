@@ -196,6 +196,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
   const vals = (p: Jogador) => { const v = p.valores.map((x) => x.valor); return WIN[win] ? v.slice(-WIN[win]!) : v; };
   const temOdd = players.some((p) => p.odd_over != null || p.odd_under != null);  // sem odd no dia, some a coluna vazia
   const temSelo = players.some((p) => p.selo);
+  const temB2b = players.some((p) => p.recortes?.b2b);  // coluna só existe em dia com alguém sem descanso
   const rateCols = [temp, "H2H", "L5", "L10", "L20", ant];
   const columns = useMemo<ColumnDef<Jogador, any>[]>(() => [
     ch.accessor("jogador", { header: "Jogador", cell: (c) => <PlayerName p={c.row.original} /> }),
@@ -211,6 +212,17 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
       cell: (c) => { const j = c.row.original.janelas?.[k];
         return <Taxa v={j?.pct} dica={j?.jogos ? `${j.over} de ${j.jogos - (j.empates ?? 0)} jogos acima da linha` : undefined} />; },
     })),
+    ch.accessor((p) => p.recortes?.local?.pct ?? -1, {
+      id: "r_local", header: "Local", meta: "Over na temporada jogando onde joga hoje (em casa ou fora)",
+      cell: (c) => { const j = c.row.original.recortes?.local;
+        return <Taxa v={j?.pct} dica={j?.jogos ? `${j.over} de ${j.jogos - (j.empates ?? 0)} jogos ${j.lado === "casa" ? "em casa" : "fora"} acima da linha` : undefined} />; },
+    }),
+    ...(!temB2b ? [] : [ch.accessor((p) => p.recortes?.b2b?.pct ?? -1, {
+      id: "r_b2b", header: "S/desc", meta: "Hoje é o 2º jogo seguido: over nos jogos sem descanso (todas as temporadas)",
+      cell: (c) => { const j = c.row.original.recortes?.b2b;
+        return j ? <Taxa v={j.pct} dica={j.jogos ? `${j.over} de ${j.jogos - (j.empates ?? 0)} jogos sem descanso acima da linha` : undefined} />
+          : <span className="muted">—</span>; },
+    })]),
     ch.accessor("proj", { header: "Proj", cell: (c) => num(c.getValue()) }),
     ch.accessor("diff", { header: "Diff", cell: (c) => c.getValue() == null ? "—" : `${c.getValue() > 0 ? "+" : ""}${c.getValue().toFixed(1)}`, meta: "Projeção − linha" }),
     ch.accessor((p) => p.chance ?? 0, { id: "chance", header: "Chance", cell: (c) => { const p = c.row.original;
@@ -219,7 +231,7 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
     ch.accessor("dvp_rank", { header: "DvP", cell: (c) => c.getValue() ? `${c.getValue()}º` : "—", meta: "Rank da defesa na posição (30 = cede mais)" }),
     ch.display({ id: "bars", header: `${win} vs linha`, cell: (c) => <Bars values={vals(c.row.original)} line={c.row.original.linha} w={140} h={30} /> }),
     ch.display({ id: "apostar", header: "", cell: (c) => <Registrar p={{ ...c.row.original, mercado }} data={data} rotulo="+" /> }),
-  ], [mercado, win, temp, ant, temOdd, temSelo, data]); // eslint-disable-line
+  ], [mercado, win, temp, ant, temOdd, temSelo, temB2b, data]); // eslint-disable-line
 
   const cls = (p: Jogador, col: string) => {
     if (col.startsWith("r_")) return "ctaxa";
@@ -241,7 +253,9 @@ function PropsTab({ players, mercado, temp, ant }: { players: Jogador[]; mercado
             <Photo id={p.player_id} />
             <div className="who">
               <div className="nm">{p.jogador}<small>{p.time}</small> {p.lesao && <span className="tag">{p.lesao}</span>}</div>
-              <div className="ln">{p.linha ?? "—"}{p.linha_ref ? " ref" : ""} <Mexeu m={p.movimento} /> · x {p.adversario}{p.janelas?.H2H?.jogos ? ` · H2H ${p.janelas.H2H.over}/${p.janelas.H2H.jogos}` : ""}</div>
+              <div className="ln">{p.linha ?? "—"}{p.linha_ref ? " ref" : ""} <Mexeu m={p.movimento} /> · x {p.adversario}{p.janelas?.H2H?.jogos ? ` · H2H ${p.janelas.H2H.over}/${p.janelas.H2H.jogos}` : ""}
+                {p.recortes?.local?.jogos ? ` · ${p.recortes.local.lado} ${p.recortes.local.over}/${p.recortes.local.jogos}` : ""}
+                {p.recortes?.b2b?.jogos ? ` · s/desc ${p.recortes.b2b.over}/${p.recortes.b2b.jogos}` : ""}</div>
             </div>
             <div className="ed"><div className="l">proj.</div><div className={`v ${(p.diff ?? 0) > 0 ? "over" : "under"}`}>{num(p.proj)}</div>
               <div className="small"><SealBadge s={p.selo}>{sideTxt(p)}</SealBadge></div></div>

@@ -64,7 +64,7 @@ def test_linha_de_referencia_e_sem_tendencia_ficam_de_fora():
 
 def test_em_casa_e_sem_descanso():
     casa = [{"season": 2026, "em_casa": True, "reb": 12, "date": f"2026-11-{d:02d}", "descanso": 2} for d in range(1, 10)]
-    b2b = [{"season": 2025, "em_casa": False, "reb": 4, "date": "2025-03-01", "descanso": 1} for _ in range(5)]
+    b2b = [{"season": 2025, "em_casa": False, "reb": 4, "date": "2025-03-01", "descanso": 0} for _ in range(5)]
     hist = [{**casa[0], "date": "2026-12-11"}] + casa[1:] + b2b   # jogou ontem: hoje é o 2º seguido
     p = _p(janelas={"L10": _j(10, 5)}, historico_total=hist)
     r = td.day_trends(_rep(p), "2026-12-12", CFG)[0]
