@@ -21,6 +21,11 @@ lavada: {margem: 20}
 # nas duas metades do período. Peso por mercado não se sustentou (muda de uma
 # metade para a outra). Era 0,3 (05-07/12). Rever em janeiro (BACKLOG 2f).
 mistura_mercado: {peso_modelo: 0.2}
+# Escada de linhas (metrics/escada.py): degraus acima e abaixo da linha principal
+# e o passo entre eles, por mercado (o que não estiver aqui anda de 1 em 1)
+escada:
+  degraus: 3
+  passo: {pts: 2, pra: 3, pr: 2, pa: 2, reb: 1, ast: 1, ra: 1, fg3m: 1}
 mercados:
   pts: {nivel: 0.925, ausencia: 0.574, erro_tipico: 5.14, dist: normal, sd_k: 3.048,
     sd_e: 0.291, brier: 0.2399, encolhimento: 0.8}

@@ -8,7 +8,7 @@ import {
   Tooltip, XAxis, YAxis,
 } from "recharts";
 import { createColumnHelper, flexRender, getCoreRowModel, getSortedRowModel, SortingState, useReactTable } from "@tanstack/react-table";
-import { api, api2, CasaOdd, Detalhe, JogoLog, LimiteError, LinhasJogo, nomeCasa } from "../api";
+import { api, api2, CasaOdd, Degrau, Detalhe, JogoLog, LimiteError, LinhasJogo, nomeCasa } from "../api";
 import { usePrefs, Esqueleto } from "../App";
 import { HistoricoLinha, MeAvise, Mexeu } from "../movimento";
 import { ddmm, heat, num, pct, Photo, Recolhe, SealBadge, Star, useCelular, useFavs } from "../components";
@@ -240,6 +240,8 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
             {ev && <div className="kpi"><div className="l">Valor esp.</div><div className={`v ${ev[1] > 0 ? "over" : "under"}`}>{ev[1] > 0 ? "+" : ""}{(100 * ev[1]).toFixed(1)}%</div><div className="s">no {ev[0]}</div></div>}
             <div className="kpi"><div className="l">DvP</div><div className={`v ${(d.dvp_rank ?? 15) >= 21 ? "over" : (d.dvp_rank ?? 15) <= 10 ? "under" : ""}`}>{d.dvp_rank ?? "—"}º</div><div className="s">30 = cede mais</div></div>
           </div>
+          {(d.escada?.length ?? 0) > 0 && <Escada degraus={d.escada!} linha={line}
+            usar={(g) => { setLine(g.linha); if (g.casa) { setOo(g.casa.odd_over); setOu(g.casa.odd_under); } }} />}
           <div className="o-extra"><BetForm d={d} mercado={mercado} data={data} line={line} oo={oo} ou={ou} po={po} /></div>
           <MeAvise playerId={d.player_id} mercado={mercado} linha={line} oo={oo} ou={ou} />
           <HistoricoLinha playerId={d.player_id} mercado={mercado} data={data} />
@@ -274,6 +276,31 @@ function Body({ d, mercado, data }: { d: Detalhe; mercado: string; data: string 
         </div>
       </div>
     </>
+  );
+}
+
+/** Escada de linhas: chance, odd justa e quanto bateu em cada linha em volta da principal. */
+function Escada({ degraus, linha, usar }: { degraus: Degrau[]; linha: number; usar: (g: Degrau) => void }) {
+  const p = (v: number | null) => (v == null ? "—" : `${v}%`);
+  const ev = (v: number | null | undefined) => (v == null ? "" : ` · ${v > 0 ? "+" : ""}${Math.round(100 * v)}%`);
+  return (
+    <Recolhe className="o-extra" titulo="Escada de linhas" extra="clique numa linha para usar">
+      <table className="escada">
+        <thead><tr><th>Linha</th><th>Over</th><th>Under</th><th>L10</th><th>L20</th><th>Temp.</th><th>Casa</th></tr></thead>
+        <tbody>{degraus.map((g) => (
+          <tr key={g.linha} className={`${g.principal ? "principal" : ""} ${g.linha === linha ? "atual" : ""}`} onClick={() => usar(g)}>
+            <td>{g.linha}</td>
+            <td><b>{Math.round(100 * g.p_over)}%</b><small> {g.justa_over?.toFixed(2)}</small></td>
+            <td><b>{Math.round(100 * g.p_under)}%</b><small> {g.justa_under?.toFixed(2)}</small></td>
+            <td>{p(g.l10)}</td><td>{p(g.l20)}</td><td>{p(g.temporada)}</td>
+            <td className="small">{g.casa ? <>{nomeCasa(g.casa.nome)} {g.casa.odd_over.toFixed(2)}/{g.casa.odd_under.toFixed(2)}
+              <span className="muted">{ev(Math.max(g.casa.ev_over ?? -9, g.casa.ev_under ?? -9))}</span></> : <span className="muted">—</span>}</td>
+          </tr>))}
+        </tbody>
+      </table>
+      <p className="muted small" style={{ margin: "6px 0 0" }}>Over e under: chance do modelo (na linha da casa, igual à de cima) e a odd justa.
+        L10, L20 e Temp.: % de jogos acima da linha. Casa: odd de quem tem essa linha como principal e o valor esperado do melhor lado.</p>
+    </Recolhe>
   );
 }
 

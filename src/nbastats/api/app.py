@@ -32,6 +32,7 @@ from nbastats.metrics import calibracao as cb
 from nbastats.metrics import cascata as cs
 from nbastats.metrics import comparar as cp
 from nbastats.metrics import destaques as dq
+from nbastats.metrics import escada
 from nbastats.metrics import favoritos as fv
 from nbastats.metrics import filtros as fl
 from nbastats.metrics import historico as hs
@@ -521,6 +522,7 @@ def jogador(player_id: int, data: str | None = None, mercado: str = "pts",
                  "faixas": {k: hs.band(x[k], p.get("linha") if k == mercado else medias.get(k))
                             for k in medias}} for x in log],
         "checklist": bt.checklist(p, cfg, g.get("validacao")) if cfg else None,
+        "escada": escada.ladder(p, mercado, load_projection_params()),
         "minutos": hs.minutes_profile(log, season),
         # playoffs ficam fora das janelas e da projeção; aparecem como janela própria
         "playoffs": [{**{k: x.get(k) for k in LOG_FIELDS}, "adv": abbr.get(x["opp_id"], ""),

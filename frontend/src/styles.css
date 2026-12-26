@@ -786,3 +786,15 @@ table.t td.ctaxa { padding: 5px 4px; text-align: center; }
   .login-itens { display: none; }      /* no celular, direto ao formulário */
   .login-grade .login.cartao { justify-self: stretch; max-width: none; }
 }
+
+/* escada de linhas (página do jogador) */
+table.escada { width: 100%; border-collapse: collapse; font-size: .84rem; font-feature-settings: "tnum" 1; }
+table.escada th { color: var(--muted); font-weight: 500; font-size: .72rem; text-align: right; padding: 0 6px 4px; }
+table.escada td { text-align: right; padding: 5px 6px; border-top: 1px solid var(--row); white-space: nowrap; }
+table.escada th:first-child, table.escada td:first-child { text-align: left; }
+table.escada td small { color: var(--muted); }
+table.escada tbody tr { cursor: pointer; }
+table.escada tbody tr:hover { background: var(--panel2); }
+table.escada tr.principal td:first-child { font-weight: 700; color: var(--brand); }
+table.escada tr.atual { background: var(--panel2); }
+@media (max-width: 640px) { table.escada th:nth-child(5), table.escada td:nth-child(5) { display: none; } }
